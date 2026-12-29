@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zNDGG5J2AGYQo/9Wqgww0hysGD89i/CBqds5bUn/B8I='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E8qN5wz/JxTjp+93rxxSB2XyYrwRH4y3d8L0JpxTHkQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -40,7 +40,8 @@ ul{list-style:none;margin:12px 0;padding:0}li+li{border-top:1px solid var(--line
 .kb #tabs{visibility:hidden}.ver{padding-bottom:14px}
 .card{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px;scroll-margin:90px 0}.card.off>:not(.ch){opacity:.6}.ch{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px}.ch input{flex:none}
 .ln{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;background:none;font-weight:400;border-radius:8px;padding:7px 6px;border-top:1px solid var(--line);scroll-margin:90px 0 400px;touch-action:manipulation}.ln i{font-style:normal;font-weight:700;font-size:13px;text-align:center;background:var(--y);color:var(--k);border-radius:6px;padding:4px 2px}.k-memo i{background:var(--field);color:var(--ink)}.k-skip i{background:none;color:var(--mut)}.k-skip span{text-decoration:line-through;color:var(--mut)}.ln.on{outline:3px solid #2f6fde;outline-offset:-1px}
-.adf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:10px;border-top:1px solid var(--line)}.adf select,.adf input{grid-column:1/-1}.edl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:8px}.card .err{font-size:14px;margin-top:6px}.cf{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cf button{font-size:15px;min-height:44px}
+.adf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:10px;border-top:1px solid var(--line)}.adf select,.adf input{grid-column:1/-1}.edl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:8px}.card .err{font-size:14px;margin-top:6px}.tagf{margin-left:auto;font-weight:700;font-size:13px;background:var(--k);color:var(--y);border-radius:6px;padding:3px 8px;flex:0 1 auto}.hl{background:var(--field);border-radius:10px}
+.cf{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cf button{font-size:15px;min-height:44px}
 #sheet{position:fixed;inset:auto 0 0;z-index:4;background:var(--bg);border-top:3px solid var(--y);padding:10px max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(14px,env(safe-area-inset-left));display:grid;gap:10px;max-height:70%;overflow:auto;box-shadow:0 -6px 24px #0003}#sheet>*{width:100%;max-width:644px;margin-inline:auto}.sh main{padding-bottom:440px}.sh #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 76px)}
 .st{display:flex;align-items:center;gap:10px}.st b{flex:1;max-height:3em;overflow:auto}.st button{flex:none}.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kinds .used{box-shadow:inset 0 0 0 2px var(--y)}.three{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px}.three button{padding-inline:10px;font-size:15px}.st #undo,.st #rdo{font-size:15px;padding-inline:12px}.kinds button{padding-inline:4px;font-size:15px}.acts,.chips{display:flex;flex-wrap:wrap;gap:8px}.acts button,.chips button{flex:1 1 auto;font-size:15px;padding-inline:10px}.chips{max-height:30vh;overflow:auto}#sheet button{touch-action:manipulation}
 dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:0}
@@ -69,7 +70,7 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=9,VDATE='2026年12月29日',SK='temoto-kinko';
+const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=10,VDATE='2026年12月29日',SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -91,7 +92,7 @@ async function sealed(s,a){const t=await seal(s,a),o=JSON.parse(t),d=await crypt
 function store(t){const old=get('');put('',t);if(get('')!==t){if(old!==null)put('',old);throw Error('保存できませんでした。')}}
 const clean=a=>(Array.isArray(a)?a:[]).map(x=>({id:String(x.id||crypto.randomUUID()),name:String(x.name||''),uname:String(x.uname||''),user:String(x.user||''),mail:String(x.mail||''),tel:String(x.tel||''),pw:String(x.pw||''),url:String(x.url||''),memo:String(x.memo||''),folder:String(x.folder||'').trim(),up:+x.up||0}));
 
-let S=null,items=[],busy=false,seen=Date.now(),mins=+(get('-mins')||3),q='',pending=null,fold=null,dirty=false,tops={},D=null,U=[],H=null;
+let S=null,items=[],busy=false,seen=Date.now(),mins=+(get('-mins')||3),q='',pending=null,fold=null,dirty=false,tops={},D=null,U=[],H=null,hl=null;
 async function commit(next,what,ns=S,draft){if(!ns)throw Error('ロックされています。');const t=await sealed(ns,next);if(!S)throw Error('ロックされたため保存していません。');store(t);S=ns;if(what){U.push({items,what,draft});if(U.length>20)U.shift()}items=next}
 /* 直前の操作を取り消す。戻した分は新しい変更として扱う */
 async function undoVault(){const u=U[U.length-1];if(!u)return;const m=new Map(items.map(x=>[x.id,JSON.stringify(x)])),up=Date.now();await commit(u.items.map(x=>m.get(x.id)===JSON.stringify(x)?x:{...x,up}));U.pop();if(u.draft&&!D?.cards){D=u.draft;H=null;saveDraft()}changed();list();toast('元に戻しました：'+u.what)}
@@ -200,7 +201,7 @@ const norm=s=>s.normalize('NFKC').toLowerCase(),byName=(a,b)=>a.name.localeCompa
 const folders=()=>[...new Set(items.map(x=>x.folder).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
 const changed=()=>put('-ch',Date.now());
 const FI=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('width','26');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d','M2 5.5A1.5 1.5 0 0 1 3.5 4H9l2.5 3h9A1.5 1.5 0 0 1 22 8.500V18.500A1.500 1.500 0 0 1 20.500 20h-17A1.500 1.500 0 0 1 2 18.500z');p.setAttribute('fill','currentColor');s.append(p);return s};
-const row=(x,where)=>el('li',{class:'it'},el('button',{class:'row',onclick:()=>{tops[fold??'']=scrollY;detail(x.id)}},el('i',{'aria-hidden':'true'},[...x.name][0]||'?'),el('b',{},x.name),el('span',{},[where&&x.folder,x.user||x.uname||x.mail||x.tel||'ID未登録'].filter(Boolean).join(' / '))),...(x.pw?[el('button',{class:'cp','aria-label':x.name+'のパスワードをコピー',onclick:()=>copy(x.pw,'パスワード')},'コピー')]:[]));
+const row=(x,where)=>el('li',{class:'it','data-id':x.id},el('button',{class:'row',onclick:()=>{tops[fold??'']=scrollY;detail(x.id)}},el('i',{'aria-hidden':'true'},[...x.name][0]||'?'),el('b',{},x.name),el('span',{},[where&&x.folder,x.user||x.uname||x.mail||x.tel||'ID未登録'].filter(Boolean).join(' / '))),...(x.pw?[el('button',{class:'cp','aria-label':x.name+'のパスワードをコピー',onclick:()=>copy(x.pw,'パスワード')},'コピー')]:[]));
 function list(f=fold){
  if(f&&!folders().includes(f))f=null;fold=f;
  const ul=el('ul'),inp=el('input',{id:'search',type:'search',placeholder:f?'このフォルダの中を検索':'名前・ID・フォルダで検索',value:q,autocomplete:'off',autocapitalize:'off','aria-label':'検索'});
@@ -222,9 +223,9 @@ function folder(old){
   await commit(items.map(x=>{const g=on.has(x.id)?v:x.folder==old&&old?'':x.folder;return g==x.folder?x:{...x,folder:g,up:Date.now()}}),'フォルダ「'+v+'」の保存');changed();q='';list(v);toast('フォルダを保存しました')})},
   el('label',{},'フォルダの名前',n),el('div',{},el('p',{style:'font-weight:700'},'入れるものを選ぶ'),...bx.map(b=>b[2])),el('button',{id:'fsave',class:'main'},'保存'),...(old?[del]:[])))}
 let ct;async function copy(v,n){try{await navigator.clipboard.writeText(v);toast(n+'をコピーしました');clearTimeout(ct);ct=setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30000)}catch{toast('コピーできませんでした。表示して長押しでコピーしてください。')}}
-const back2=()=>{const y=tops[fold??'']||0;list();scrollTo(0,y)};
+const back2=()=>{const y=tops[fold??'']||0;list();scrollTo(0,y);const e=hl&&[...$('view').querySelectorAll('.it')].find(x=>x.dataset.id==hl);if(e){const b=e.getBoundingClientRect();if(b.top<70||b.bottom>innerHeight-80)e.scrollIntoView({block:'center'});e.classList.add('hl')}hl=null};
 function detail(id){
- const x=items.find(i=>i.id==id);if(!x)return list();
+ const x=items.find(i=>i.id==id);if(!x)return list();hl=id;
  const f=(n,v)=>v?[el('div',{class:'f'},el('small',{},n),el('div',{},v),el('button',{onclick:()=>copy(v,n)},'コピー'))]:[];
  const pv=el('div',{class:'mono'},'••••••••'),sh=el('button',{id:'show',onclick:()=>{const on=sh.textContent=='表示';pv.textContent=on?x.pw:'••••••••';sh.textContent=on?'隠す':'表示'}},'表示');
  let arm=false;const del=el('button',{id:'del',class:'del',onclick:guard(async()=>{if(!arm){arm=true;del.textContent='本当に削除する';return}await commit(items.filter(i=>i.id!=id),'「'+x.name+'」の削除');changed();back2();toast('削除しました')})},'削除');
@@ -238,7 +239,7 @@ function edit(x){
  const len=el('input',{id:'len',type:'range',min:8,max:40,value:20,'aria-label':'文字数'}),out=el('b',{},'20文字'),sy=el('input',{id:'sym',type:'checkbox',checked:true}),go=()=>{out.textContent=len.value+'文字';p.value=gen(+len.value,sy.checked);dirty=true};
  const leave=()=>x?detail(x.id):back2();let arm=false;const dl=x?'変更を破棄':'入力を破棄',drop=el('button',{id:'drop',type:'button',class:'del',onclick:()=>{if(dirty&&!arm){arm=true;drop.textContent='本当に破棄する';return}const d=dirty;leave();if(d)toast(x?'変更を破棄しました':'入力を破棄しました')}},dl);
  len.oninput=()=>out.textContent=len.value+'文字';
- page(x?'編集':'追加',leave,'list',el('form',{oninput:()=>{dirty=true;arm=false;drop.textContent=dl},onsubmit:guard(async()=>{const g=sel.value=='-'?'':sel.value=='+'?nf.value.trim():fs[+sel.value];if(sel.value=='+'&&!g)throw Error('新しいフォルダの名前を入力してください。');const o={id:x?.id||crypto.randomUUID(),name:n.value.trim(),uname:un.value.trim(),user:u.value.trim(),mail:em.value.trim(),tel:tl.value.trim(),pw:p.value,url:w.value.trim(),memo:m.value,folder:g,up:Date.now()};if(!o.name)throw Error('名前を入力してください。');await commit([...items.filter(i=>i.id!=o.id),o],'「'+o.name+'」の'+(x?'変更':'追加'));changed();detail(o.id);toast('保存しました')})},a,bn,b,bm,bt,c,el('details',{class:'gen'},el('summary',{id:'gopen'},'パスワードを自動で作る'),el('div',{class:'chk'},out,len),el('label',{class:'chk'},sy,'記号を入れる'),el('button',{id:'gen',type:'button',onclick:go},'作って入れる')),el('label',{},'フォルダ',sel),nf,d,e,el('div',{class:'two bar'},drop,el('button',{id:'save',class:'main'},'保存'))))}
+ page(x?'編集':'追加',leave,'list',el('form',{oninput:()=>{dirty=true;arm=false;drop.textContent=dl},onsubmit:guard(async()=>{const g=sel.value=='-'?'':sel.value=='+'?nf.value.trim():fs[+sel.value];if(sel.value=='+'&&!g)throw Error('新しいフォルダの名前を入力してください。');const o={id:x?.id||crypto.randomUUID(),name:n.value.trim(),uname:un.value.trim(),user:u.value.trim(),mail:em.value.trim(),tel:tl.value.trim(),pw:p.value,url:w.value.trim(),memo:m.value,folder:g,up:Date.now()};if(!o.name)throw Error('名前を入力してください。');await commit([...items.filter(i=>i.id!=o.id),o],'「'+o.name+'」の'+(x?'変更':'追加'));changed();if(!q&&g!=(fold||''))fold=g||null;detail(o.id);toast('保存しました')})},a,bn,b,bm,bt,c,el('details',{class:'gen'},el('summary',{id:'gopen'},'パスワードを自動で作る'),el('div',{class:'chk'},out,len),el('label',{class:'chk'},sy,'記号を入れる'),el('button',{id:'gen',type:'button',onclick:go},'作って入れる')),el('label',{},'フォルダ',sel),nf,d,e,el('div',{class:'two bar'},drop,el('button',{id:'save',class:'main'},'保存'))))}
 
 /* 取り込みの下書き。途中の作業も暗号化して端末に残す */
 let chain=Promise.resolve(),dt;
@@ -263,7 +264,7 @@ function imp(){
 /* 取り込み 2: 整える */
 function tidy(){
  $('toast').hidden=true;
- let sel=null,ed=null,fo=null,only=false,ask=null,ad=null,arm=false,narm=false;if(H?.d!=D)H={d:D,past:[],next:[]};const C=()=>D.cards;
+ let sel=null,ed=null,fo=null,only=false,ask=null,ad=null,at=0,arm=false,narm=false;if(H?.d!=D)H={d:D,past:[],next:[]};const C=()=>D.cards;
  let host=el('div',{class:'cards'});const sh=$('sheet'),btn=el('button',{id:'impok',class:'main'}),bar=el('div',{class:'bar three'}),head=el('p',{id:'sum'});
  const snap=()=>({c:JSON.stringify(C()),sel});
  const act=(what,f)=>{H.past.push({...snap(),what});if(H.past.length>100)H.past.shift();H.next=[];ask=ad=null;f();D.cards=C().filter(c=>c.lines.length);saveDraft();draw()};
@@ -286,6 +287,8 @@ function tidy(){
    if(how=='cut'){const n=cut(ci,li);regu(n);if(n.lines[0].k!='name')put2(n.lines[0],'name')}
    else{if(o){put2(o,l.k=='skip'?'memo':l.k);o.hand=1}put2(l,k);l.hand=1;touch(c)}
    move(1)})}
+ /* その1件の名前が画面に見えるようにする。キーボードが閉じた後にも確かめる */
+ const show=i=>{const f=()=>{if(!D?.cards||!host.isConnected)return;const e=[...host.children].find(x=>x.card===C()[i]);if(!e?.isConnected)return;const t=e.getBoundingClientRect().top;if(t<70||t>innerHeight*.4)e.scrollIntoView({block:'start'})};f();setTimeout(f,120);setTimeout(f,450)};
  const same=(c)=>{const n=c.lines.length,p=c.lines.map(l=>l.k).join();return C().filter(x=>x!=c&&!x.lines.some(l=>l.hand)&&x.lines.length==n&&x.lines.map(l=>l.k).join()!=p)};
  /* 項目を足す。1つしか持てない種類は、入力済みなら選べない */
  function addf(c){const has=k=>c.lines.some(l=>l.k==k),ks=['name','uname','user','mail','tel','pw','url','memo'],k=el('select',{id:'adk','aria-label':'種類'},...ks.map(x=>el('option',{value:x,disabled:x!='memo'&&has(x),selected:x=='memo'},KN[x]+(x!='memo'&&has(x)?'（入力済み）':'')))),i=el('input',{id:'adv',placeholder:'内容',autocomplete:'off',autocapitalize:'off',spellcheck:false,enterKeyHint:'done','aria-label':'内容'});i.setAttribute('autocorrect','off');
@@ -294,16 +297,17 @@ function tidy(){
  function draw(){
   const have=new Set(items.map(x=>JSON.stringify([x.name,x.uname,x.user,x.mail,x.tel,x.pw]))),E=C().map(c=>{const e=entry(c),k=JSON.stringify([e.name,e.uname,e.user,e.mail,e.tel,e.pw]);if(have.has(k)){e.dup=true;e.warn.push('同じものがすでにあります')}have.add(k);e.on=c.on??(e.ok&&!e.dup);return e});
   const nh=el('div',{class:'cards'},...C().flatMap((c,ci)=>{
-   const e=E[ci],s=sel?.[0]==ci||ed?.[0]==ci||fo==ci||ad==ci;if(only&&!e.warn.length&&!s)return[];
+   const e=E[ci],s=sel?.[0]==ci||ed?.[0]==ci||fo==ci||ad==ci||at==ci;if(only&&!e.warn.length&&!s)return[];
    const cb=el('input',{type:'checkbox',checked:e.on,'aria-label':e.name+'を追加する',onchange:()=>act('「'+sh1(e.name)+'」の選択',()=>c.on=cb.checked)});
-   return[el('section',{class:'card'+(e.on?'':' off')},el('label',{class:'ch'},cb,el('b',{},e.name)),
+   return[el('section',{class:'card'+(e.on?'':' off'),card:c},el('label',{class:'ch'},cb,el('b',{},e.name),...(e.folder?[el('small',{class:'tagf'},e.folder)]:[])),
     ...c.lines.map((l,li)=>{
      if(ed?.[0]==ci&&ed[1]==li){const i=el('input',{id:'eline',value:l.v,autocomplete:'off',autocapitalize:'off',spellcheck:false,enterKeyHint:'done','aria-label':'文字を直す'}),done=()=>{if(!ed)return;ed=null;const v=i.value.trim();v==l.v?draw():act('文字の修正',()=>{l.v=l.raw=v;delete l.lab;l.set=1;if(!v)c.lines.splice(li,1);touch(c)})};i.setAttribute('autocorrect','off');i.onkeydown=k=>{if(k.key=='Enter'&&!k.isComposing){k.preventDefault();done()}};return el('div',{class:'edl'},i,el('button',{id:'edone',class:'main',onclick:done},'決定'))}
      const on=sel?.[0]==ci&&sel[1]==li;return el('button',{class:'ln k-'+l.k+(on?' on':''),'aria-pressed':String(on),onclick:()=>{sel=on?null:[ci,li];ed=fo=ask=ad=null;draw()}},el('i',{},KN[l.k]),el('span',{},l.v))}),
     ...e.warn.map(w=>el('p',{class:'err'},w)),
     ...(ad==ci?[addf(c)]:[]),
-    el('div',{class:'cf'},el('button',{class:'adb',onclick:()=>{ad=ad==ci?null:ci;sel=ed=fo=null;draw()}},'項目を足す'),el('button',{class:'fob',onclick:()=>{fo=fo==ci?null:ci;sel=ed=ad=null;draw()}},'フォルダ: '+(e.folder||'なし'))))]}));
-  host.replaceWith(nh);host=nh;
+    el('div',{class:'cf'},el('button',{class:'adb',onclick:()=>{ad=ad==ci?null:ci;sel=ed=fo=null;draw()}},'項目を足す'),el('button',{class:'fob',onclick:()=>{fo=fo==ci?null:ci;sel=ed=ad=null;draw();show(ci)}},'フォルダ: '+(e.folder||'なし'))))]}));
+  at=sel?.[0]??fo??ed?.[0]??ad??at;const A=C()[at],find=()=>[...host.children].find(x=>x.card===A)||host.children[at],was=find()?.getBoundingClientRect().top;
+  host.replaceWith(nh);host=nh;const now=find()?.getBoundingClientRect().top;if(was!=null&&now!=null)scrollBy(0,now-was);
   const n=E.filter(e=>e.on).length,w=E.filter(e=>e.warn.length).length;
   head.textContent=E.length+'件あります。'+(w?'確認してほしいものが'+w+'件あります。':'このまま追加できます。');btn.textContent=n+'件を追加する';btn.disabled=!n;
   btn.onclick=guard(async()=>{const up=Date.now(),add=E.filter(e=>e.on),rest=C().filter((c,i)=>!E[i].on),before={text:D.text,cards:JSON.parse(JSON.stringify(C()))};if(D.pasted)navigator.clipboard?.writeText('').catch(()=>{});
@@ -313,7 +317,7 @@ function tidy(){
   bar.hidden=!!sel||fo!=null;bar.replaceChildren(...(bar.hidden?[]:[...ub(),btn]));sh.hidden=!sel&&fo==null;document.body.classList.toggle('sh',!sh.hidden);if(sh.hidden)return sh.replaceChildren();
   const x=el('button',{class:'cls',onclick:()=>{sel=fo=null;draw()}},'閉じる');
   if(fo!=null){const ci0=fo,c=C()[fo],i=el('input',{id:'fnew2',placeholder:'新しいフォルダの名前',autocomplete:'off','aria-label':'新しいフォルダの名前'});let pickd=entry(c).folder;const all=[...new Set([...folders(),...C().map(k=>entry(k).folder)].filter(Boolean))],ch=el('div',{class:'chips'}),dc=()=>ch.replaceChildren(...['',...all].map(n=>el('button',{class:n==pickd&&!i.value?'main':'',onclick:()=>{pickd=n;i.value='';dc()}},n||'なし')));dc();i.oninput=dc;
-   const set=all=>act('フォルダの変更',()=>{const v=i.value.trim()||pickd;C().slice(fo,all?undefined:fo+1).forEach(k=>{k.folder=v;k.lines=k.lines.filter(l=>l.k!='folder')});fo=null;if(all)toast('ここから下の'+C().slice(ci0).length+'件を、同じフォルダにしました')});
+   const set=all=>{document.activeElement?.blur?.();act('フォルダの変更',()=>{const v=i.value.trim()||pickd;C().slice(fo,all?undefined:fo+1).forEach(k=>{k.folder=v;k.lines=k.lines.filter(l=>l.k!='folder')});fo=null;if(all)toast('ここから下の'+C().slice(ci0).length+'件を、同じフォルダにしました')});show(ci0)};
    return sh.replaceChildren(el('div',{class:'st'},el('b',{},'入れるフォルダ'),...ub(),x),ch,i,el('div',{class:'two'},el('button',{id:'fone',class:'main',onclick:()=>set(false)},'この1件だけ'),el('button',{id:'fall',onclick:()=>set(true)},'ここから下も全部')))}
   const[ci,li]=sel,c=C()[ci],m=same(c),l=c.lines[li],parts=l.v.split(/[\s\u3000]+|\s*[\/／]\s*(?!\/)/).filter(Boolean),sp=!isUrl(l.v)&&parts.length>1;
   const top=el('div',{class:'st'},...ub(),el('span',{style:'flex:1'}),x);

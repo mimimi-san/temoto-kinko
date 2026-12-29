@@ -1,6 +1,6 @@
 // 初回に全ファイルを端末へ保存し、以後は保存済みのものだけを返す（通信しない）
 // 保存前に index.html の版を確かめ、古いものが混ざったら更新を取りやめる
-const V=9,C='temoto-kinko-v'+V,F=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
+const V=10,C='temoto-kinko-v'+V,F=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const got=await Promise.all(F.map(async u=>{const r=await fetch(new Request(u,{cache:'reload'}));if(!r.ok)throw Error(u);return r}));
   for(const r of got.slice(0,2))if(!(await r.clone().text()).includes('VER='+V+','))throw Error('version');
