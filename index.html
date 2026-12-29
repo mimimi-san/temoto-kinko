@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YoTnRR8Nq2KNeEUnMO4AEHlXgb1qHZc/05UdVLiNKbU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RKn+VB5FRQG2DTVV8wvwCnxVEqty6u/y5bhSd3+7lmw='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
@@ -9,7 +9,7 @@
 <style>
 :root{color-scheme:light dark;--y:#f4bd1a;--k:#1d1a12;--bg:light-dark(#fff,#1d1a12);--ink:light-dark(#1d1a12,#fff7e0);--mut:light-dark(#625b49,#c2b894);--line:light-dark(#ddd6c2,#453e2c);--field:light-dark(#f6f2e6,#2c2719);--bad:light-dark(#b3261e,#ff9a8f)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;width:100%}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}body{position:fixed;inset:0;width:100%}
 #gate,#app{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%)}#app{display:flex;flex-direction:column}#app>*{flex:none}
 #app>#scr{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
@@ -76,7 +76,7 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),SC=document.getElementById('scr'),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=19,VDATE='2026年12月29日',SK='temoto-kinko';
+const $=i=>document.getElementById(i),SC=document.getElementById('scr'),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=20,VDATE='2026年12月29日',SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -871,6 +871,10 @@ function lift(){const a=document.activeElement,sc=scOf(a);if(!sc)return;const r=
 const reveal=()=>{const a=document.activeElement,sc=scOf(a);if(!sc)return;const r=a.getBoundingClientRect(),v=sc.getBoundingClientRect(),b=barOf(sc,a),t=v.top,z=v.bottom-(b?b.offsetHeight:0);if(r.top>=t&&r.bottom<=z)return;sc.scrollTop+=r.height>z-t?r.top-t-8:r.bottom>z?r.bottom-z+12:r.top-t-8};
 const stopReveal=()=>{rt.forEach(clearTimeout);rt=[]},revealSoon=()=>{stopReveal();rt=[60,300].map(d=>setTimeout(reveal,d))};
 const vv=window.visualViewport;
+/* 2本指の拡大・縮小を止める。iPhoneは設定だけでは止まらないので、動きそのものを受け付けない */
+for(const n of['gesturestart','gesturechange','gestureend'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault());
 function fit(){if(!vv||vv.scale>1.01)return;const R=document.documentElement.style,d=FULL()-vv.height,kb=typing(document.activeElement)&&d>100;
  if(kb){const first=KH!=d;KH=d;R.setProperty('--vh',vv.height+'px');R.setProperty('--vt',Math.max(0,vv.offsetTop)+'px');if(first||!fit.on)revealSoon();fit.on=true}
  else{fit.on=false;R.removeProperty('--vh');if(vv.offsetTop<1||d<=100)R.removeProperty('--vt');if(d<=100&&scrollY)scrollTo(0,0)}}
