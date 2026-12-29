@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RfElTCrKIfH2duWkbZhVEQ/ETIef71/HNyxBldsMZaI='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Bk5jRQwblVFpF/W8XSOyVkca7ZDI1KKHduke5C6qTlY='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -42,7 +42,7 @@ ul{list-style:none;margin:12px 0;padding:0}li+li{border-top:1px solid var(--line
 .kb #tabs,.sh #tabs{display:none}.ver{padding-bottom:14px}
 .card{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px;scroll-margin:8px 0}.card.off>:not(.ch,.err,.cf){opacity:.6}.ch{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px}.ch input{flex:none}
 .ln{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;background:none;font-weight:400;border-radius:8px;padding:7px 6px;border-top:1px solid var(--line);scroll-margin:56px 0 16px;touch-action:manipulation}.ln i{font-style:normal;font-weight:700;font-size:13px;text-align:center;background:var(--y);color:var(--k);border-radius:6px;padding:4px 2px}.k-memo i{background:var(--field);color:var(--ink)}.k-skip i{background:none;color:var(--mut)}.k-skip span{text-decoration:line-through;color:var(--mut)}.ln.on{outline:3px solid #2f6fde;outline-offset:-1px}
-.adf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:10px;border-top:1px solid var(--line)}.adf select,.adf input{grid-column:1/-1}.edl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:8px}.card .err{font-size:14px;margin-top:6px}.tagf{margin-left:auto;font-weight:700;font-size:13px;background:var(--k);color:var(--y);border-radius:6px;padding:3px 8px;flex:0 1 auto}.tagc{font-weight:700;font-size:13px;color:var(--bad);flex:none}.tl{margin-top:10px}.tl #add{grid-column:1/-1}.ln span{white-space:pre-wrap}.hl{background:var(--field);border-radius:10px}
+.adf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:10px;border-top:1px solid var(--line)}.adf select,.adf input{grid-column:1/-1}.edl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:8px}.card .err{font-size:14px;margin-top:6px}.tagf{margin-left:auto;font-weight:700;font-size:13px;background:var(--k);color:var(--y);border-radius:6px;padding:3px 8px;flex:0 1 auto}.tagc{font-weight:700;font-size:13px;color:var(--bad);flex:none}.tl{margin-top:10px}.tl #add{grid-column:1/-1}.ln span{white-space:pre-wrap}.sr{position:relative}.sr input{padding-right:52px}.sr input::-webkit-search-cancel-button{display:none}.sx{position:absolute;right:2px;top:0;width:48px;padding:0;background:none;font-size:24px;line-height:1}.hl{background:var(--field);border-radius:10px}
 .cf{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cf button{font-size:15px;min-height:44px}
 #sheet{z-index:4;overscroll-behavior:contain;background:var(--bg);border-top:3px solid var(--y);padding:10px max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(14px,env(safe-area-inset-left));display:grid;gap:10px;max-height:68%;overflow:auto;box-shadow:0 -6px 24px #0003}#sheet>*{width:100%;max-width:644px;margin-inline:auto}
 .st{display:flex;align-items:center;gap:10px}.st b{flex:1;max-height:3em;overflow:auto}.st button{flex:none}.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kinds .used{box-shadow:inset 0 0 0 2px var(--y)}.three{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px}.three button{padding-inline:10px;font-size:15px}.st #undo,.st #rdo{font-size:15px;padding-inline:12px}.kinds button{padding-inline:4px;font-size:15px}.acts,.chips{display:flex;flex-wrap:wrap;gap:8px}.acts button,.chips button{flex:1 1 auto;font-size:15px;padding-inline:10px}.chips{max-height:30vh;overflow:auto}#sheet button{touch-action:manipulation}
@@ -72,7 +72,7 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),SC=document.getElementById('scr'),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=14,VDATE='2026年12月29日',SK='temoto-kinko';
+const $=i=>document.getElementById(i),SC=document.getElementById('scr'),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=15,VDATE='2026年12月29日',SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -203,6 +203,8 @@ const norm=s=>s.normalize('NFKC').toLowerCase(),byName=(a,b)=>a.name.localeCompa
 const folders=()=>[...new Set(items.map(x=>x.folder).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
 const changed=()=>put('-ch',Date.now());
 const FI=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('width','26');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d','M2 5.5A1.5 1.5 0 0 1 3.5 4H9l2.5 3h9A1.5 1.5 0 0 1 22 8.500V18.500A1.500 1.500 0 0 1 20.500 20h-17A1.500 1.500 0 0 1 2 18.500z');p.setAttribute('fill','currentColor');s.append(p);return s};
+/* 検索欄に、文字を一度で消す×を付ける */
+const withX=i=>{const x=el('button',{type:'button',class:'sx','aria-label':'検索の文字を消す',onclick:()=>{i.value='';i.dispatchEvent(new Event('input'));f()}},'×'),f=()=>{x.hidden=!i.value};x.onpointerdown=e=>e.preventDefault();i.addEventListener('input',f);f();return el('div',{class:'sr'},i,x)};
 const row=(x,where)=>el('li',{class:'it','data-id':x.id},el('button',{class:'row',onclick:()=>{tops[fold??'']=SC.scrollTop;detail(x.id)}},el('i',{'aria-hidden':'true'},[...x.name][0]||'?'),el('b',{},x.name),el('span',{},[where&&x.folder,x.user||x.uname||x.mail||x.tel||'ID未登録'].filter(Boolean).join(' / '))),...(x.pw?[el('button',{class:'cp','aria-label':x.name+'のパスワードをコピー',onclick:()=>copy(x.pw,'パスワード')},'コピー')]:[]));
 function list(f=fold){
  if(f&&!folders().includes(f))f=null;fold=f;
@@ -213,7 +215,7 @@ function list(f=fold){
   if(!items.length)ul.append(el('div',{class:'empty'},el('p',{},'まだ何も入っていません。'),el('button',{class:'main',onclick:()=>imp()},'メモからまとめて取り込む')))};
  inp.oninput=()=>{q=inp.value;draw()};draw();
  const need=items.length&&(+get('-ch')||0)>(+get('-bk')||0);
- page(f||'てもと金庫',f?()=>{q='';list(null);SC.scrollTop=tops['']||0}:null,'list',inp,el('div',{class:'two tl'},el('button',{id:'add',class:'main',onclick:()=>edit()},'追加'),f?el('button',{id:'fed',onclick:()=>folder(f)},'フォルダを編集'):el('button',{id:'fnew',onclick:()=>folder(null)},'フォルダを作る'),el('button',{id:'bulkgo',onclick:()=>bulk(f)},'まとめて編集')),
+ page(f||'てもと金庫',f?()=>{q='';list(null);SC.scrollTop=tops['']||0}:null,'list',withX(inp),el('div',{class:'two tl'},el('button',{id:'add',class:'main',onclick:()=>edit()},'追加'),f?el('button',{id:'fed',onclick:()=>folder(f)},'フォルダを編集'):el('button',{id:'fnew',onclick:()=>folder(null)},'フォルダを作る'),el('button',{id:'bulkgo',onclick:()=>bulk(f)},'まとめて編集')),
  ...(B?.dirty?[el('div',{class:'warn'},el('span',{},'まとめて編集の途中です。まだ保存していません。'),el('button',{onclick:()=>bulk()},'続ける'))]:[]),
  ...(U.length?[el('div',{class:'warn'},el('span',{},'直前の操作: '+U[U.length-1].what),el('button',{id:'uv',onclick:guard(undoVault)},'元に戻す'))]:[]),
  ...(need&&!f?[el('div',{class:'warn'},el('span',{},'バックアップしていない変更があります。'),el('button',{onclick:async e=>{await exp(e);list()}},'書き出す'))]:[]),ul)}
@@ -284,7 +286,7 @@ function imp(){
 function tidy(M){
  $('toast').hidden=true;
  let sel=null,ed=null,fo=null,only=false,ask=null,ad=null,at=-1,find1='',vis=new Set(),arm=false,narm=false;const X=M?B:D,C=()=>X.cards,save=()=>{if(M){X.dirty=true;saveEdit()}else saveDraft()},H=HS.get(X)||{past:[],next:[]},memo=new WeakMap();HS.set(X,H);
- let host=el('div',{class:'cards'});const sh=$('sheet'),btn=el('button',{id:'impok',class:'main'}),bar=el('div',{class:'bar three'}),head=el('p',{id:'sum'}),nb=el('button',{id:'nums',hidden:true},'同じ名前に番号を付ける');
+ let host=el('div',{class:'cards'});const sh=$('sheet'),btn=el('button',{id:'impok',class:'main'}),bar=el('div',{class:'bar three'}),head=el('p',{id:'sum'}),nb=el('button',{id:'nums',hidden:true},'同じ名前に番号を付ける'),xb=el('button',{id:'offdel',class:'del',hidden:true}),eb=el('button',{id:'more',class:'main',hidden:true,onclick:()=>{D=null;saveDraft();imp()}},'新しく貼り付ける');
  const snap=()=>({c:JSON.stringify(C()),sel});
  const act=(what,f)=>{H.past.push({...snap(),what});if(H.past.length>100)H.past.shift();H.next=[];ask=ad=null;f();X.cards=C().filter(c=>c.lines.length||c.id);save();draw()};
  const go=(a,b,m)=>{const h=a.pop();if(!h)return;b.push({...snap(),what:h.what});X.cards=JSON.parse(h.c);sel=h.sel;ed=fo=ask=ad=null;save();draw();toast(m+'：'+h.what)};
@@ -330,12 +332,12 @@ function tidy(M){
      const on=sel?.[0]==ci&&sel[1]==li;return el('button',{class:'ln k-'+l.k+(on?' on':''),'aria-pressed':String(on),onclick:()=>{sel=on?null:[ci,li];ed=fo=ask=ad=null;draw()}},el('i',{},KN[l.k]),el('span',{},l.v))}),
     ...e.warn.map(w=>el('p',{class:'err'},w)),
     ...(ad==ci?[addf(c)]:[]),
-    el('div',{class:'cf'},el('button',{class:'adb',onclick:()=>{ad=ad==ci?null:ci;sel=ed=fo=null;draw()}},'項目を足す'),el('button',{class:'fob',onclick:()=>{fo=fo==ci?null:ci;sel=ed=ad=null;draw();show(ci)}},'フォルダ: '+(e.folder||'なし')),...(M?[el('button',{class:'del dl1',onclick:()=>act('「'+sh1(e.name)+'」の'+(c.del?'削除の取りやめ':'削除'),()=>{at=ci;sel=null;c.del=!c.del})},c.del?'削除をやめる':'削除')]:[])));memo.set(c,{sig,el:box});return[box]}));
+    el('div',{class:'cf'},el('button',{class:'adb',onclick:()=>{ad=ad==ci?null:ci;sel=ed=fo=null;draw()}},'項目を足す'),el('button',{class:'fob',onclick:()=>{fo=fo==ci?null:ci;sel=ed=ad=null;draw();show(ci)}},'フォルダ: '+(e.folder||'なし')),...(M?[el('button',{class:'del dl1',onclick:()=>act('「'+sh1(e.name)+'」の'+(c.del?'削除の取りやめ':'削除'),()=>{at=ci;sel=null;c.del=!c.del})},c.del?'削除をやめる':'削除')]:[el('button',{class:'del dl1',onclick:()=>act('「'+sh1(e.name)+'」の削除',()=>{at=ci;sel=ed=fo=null;C().splice(ci,1)})},'削除')])));memo.set(c,{sig,el:box});return[box]}));
   host.replaceWith(nh);host=nh;const now=find()?.getBoundingClientRect().top;if(was!=null&&now!=null)SC.scrollTop+=now-was;
   if(M){const d=C().filter(c=>c.del&&c.id).length,n=C().filter((c,i)=>E[i].ch&&!c.del).length,w=E.filter(e=>e.warn.length).length;head.textContent=(vis.size<E.length?E.length+'件のうち'+vis.size+'件を表示中。':E.length+'件あります。')+(n||d?'変更'+n+'件、削除'+d+'件。':'まだ変更はありません。')+(w?'確認してほしいものが'+w+'件あります。':'');btn.textContent=n+d+'件の変更を保存';btn.disabled=!(n+d);
    btn.onclick=guard(async()=>{const bad=E.filter(e=>e.bad).length;if(bad)throw Error('同じフォルダに同じ名前のものがあるため、保存できません（'+bad+'件）。名前を変えるか、フォルダで分けてください。');const up=Date.now(),m=new Map(items.map(x=>[x.id,x]));C().forEach((c,i)=>{const e=E[i];if(!e.ch)return;if(c.del){if(c.id)m.delete(c.id);return}const id=c.id||crypto.randomUUID(),x={id};for(const k of FK)x[k]=e[k];x.folder=e.folder;x.up=up;m.set(id,x)});await commit([...m.values()],'まとめて編集（'+(n+d)+'件）');changed();const f=X.scope;B=null;saveEdit();q='';list(f||null);toast(n+d+'件の変更を保存しました')});
-  }else{const n=E.filter(e=>e.on).length,w=E.filter(e=>e.warn.length).length;
-  head.textContent=E.length+'件あります。'+(w?'確認してほしいものが'+w+'件あります。':'このまま追加できます。');btn.textContent=n+'件を追加する';btn.disabled=!n;
+  }else{const off=E.filter(e=>!e.on).length;xb.hidden=!off;xb.textContent='チェックのない'+off+'件を削除';xb.onclick=()=>{act('チェックのない'+off+'件の削除',()=>{sel=ed=fo=null;at=-1;X.cards=C().filter((c,i)=>E[i].on)});toast(off+'件を削除しました。「元に戻す」で戻せます。')};eb.hidden=!!E.length;const n=E.filter(e=>e.on).length,w=E.filter(e=>e.warn.length).length;
+  head.textContent=!E.length?'残っているものはありません。':E.length+'件あります。'+(w?'確認してほしいものが'+w+'件あります。':'このまま追加できます。');btn.textContent=n+'件を追加する';btn.disabled=!n;
   btn.onclick=guard(async()=>{const up=Date.now(),add=E.filter(e=>e.on),rest=C().filter((c,i)=>{c.on=E[i].dup?null:false;return!E[i].on&&!E[i].same}),sk=E.filter(e=>e.same).length,before={text:D.text,cards:JSON.parse(JSON.stringify(C()))};if(D.pasted)navigator.clipboard?.writeText('').catch(()=>{});
    await commit([...items,...add.map(e=>({id:crypto.randomUUID(),name:e.name,uname:e.uname,user:e.user,mail:e.mail,tel:e.tel,pw:e.pw,url:e.url,memo:e.memo,folder:e.folder,up}))],add.length+'件の取り込み',S,before);changed();D=rest.length?{text:'',cards:rest}:null;saveDraft();q='';list(null);toast(add.length+'件を追加しました'+(sk?'。同じもの'+sk+'件は省きました':'')+(rest.length?'。残り'+rest.length+'件は「取り込み」にあります':''))})}
   const dn=E.filter(e=>e.dup&&!e.same).length;nb.hidden=!dn;nb.onclick=()=>{const u=new Set(M?[...cnt.keys()]:[...cnt.keys(),...E.map(nkey)]),seen=new Set();let n=0;
@@ -364,16 +366,16 @@ function tidy(M){
   let da=false;const drop=el('button',{id:'bdrop',class:'del',onclick:()=>{if(X.cards.some(altered)&&!da){da=true;drop.textContent='本当に破棄する';return}B=null;saveEdit();list();toast('変更を破棄しました')}},'変更を破棄して終わる'),
    fs=el('input',{id:'bq',type:'search',placeholder:'名前・ID・メモなどで絞り込む',autocomplete:'off',autocapitalize:'off','aria-label':'絞り込み',oninput:()=>{find1=fs.value;sel=ed=fo=ad=ask=null;at=-1;draw()}}),
    vw=el('select',{id:'bv','aria-label':'表示するもの',onchange:()=>{only=vw.value;sel=ed=fo=ad=ask=null;at=-1;draw()}},el('option',{value:''},'すべて表示'),el('option',{value:'w'},'確認が必要なものだけ'),el('option',{value:'c'},'変更したものだけ'));
-  page('まとめて編集',()=>{if(!X.cards.some(altered)){B=null;saveEdit()}list()},'list',el('div',{class:'stack'},head,el('p',{class:'mut'},'行を押すと、文字や種類を直せます。「保存」を押すまで、元の内容は変わりません。途中でやめても、続きから再開できます。'),fs,vw,nb,drop,host,bar));return draw()}
+  page('まとめて編集',()=>{if(!X.cards.some(altered)){B=null;saveEdit()}list()},'list',el('div',{class:'stack'},head,el('p',{class:'mut'},'行を押すと、文字や種類を直せます。「保存」を押すまで、元の内容は変わりません。途中でやめても、続きから再開できます。'),withX(fs),vw,nb,drop,host,bar));return draw()}
  page('整える',null,'imp',el('div',{class:'stack'},head,el('p',{class:'mut'},'種類が違う行を押して、下から選び直します。1件の途中に別のサービスが混ざっていたら、その行を押して「ここから別の1件」を選びます。間違えても「元に戻す」で戻せます。途中でやめても、続きから再開できます。'),
-  el('details',{class:'gen'},el('summary',{id:'bulk'},'まとめて直す'),el('label',{class:'chk'},oc,'確認が必要なものだけ表示'),el('p',{},'空の行がなく、1件の行数が決まっている文章は、行数で区切れます。'),el('div',{class:'two'},num,el('button',{id:'numgo',onclick:e=>{if(!narm&&C().some(c=>c.lines.some(l=>l.hand))){narm=true;e.target.textContent='手で直した分も変わります。もう一度押す';return}narm=false;e.target.textContent='区切り直す';act('行数で区切り直す',()=>{const r=C().flatMap(c=>c.lines.filter(l=>!l.auto).map(l=>l.raw)),n=+num.value,o=[];for(let i=0;i<r.length;i+=n)o.push(r.slice(i,i+n).join('\n'));X.cards=cards(o.join('\n\n'));sel=null})}},'区切り直す')),redo),nb,host,bar));draw()}
+  el('details',{class:'gen'},el('summary',{id:'bulk'},'まとめて直す'),el('label',{class:'chk'},oc,'確認が必要なものだけ表示'),el('p',{},'空の行がなく、1件の行数が決まっている文章は、行数で区切れます。'),el('div',{class:'two'},num,el('button',{id:'numgo',onclick:e=>{if(!narm&&C().some(c=>c.lines.some(l=>l.hand))){narm=true;e.target.textContent='手で直した分も変わります。もう一度押す';return}narm=false;e.target.textContent='区切り直す';act('行数で区切り直す',()=>{const r=C().flatMap(c=>c.lines.filter(l=>!l.auto).map(l=>l.raw)),n=+num.value,o=[];for(let i=0;i<r.length;i+=n)o.push(r.slice(i,i+n).join('\n'));X.cards=cards(o.join('\n\n'));sel=null})}},'区切り直す')),redo),nb,xb,eb,host,bar));draw()}
 
 /* 使い方 */
 function help(){
  const h=(t,d,b,f)=>el('details',{class:'h'},el('summary',{},t),el('p',{},d),...(b?[el('button',{onclick:f},b)]:[]));
  page('使い方',null,'help',el('p',{class:'mut'},'できることの一覧です。押すと説明が開きます。'),el('div',{},
  h('パスワードを追加する','一覧の「追加」から登録します。「パスワードを自動で作る」で、推測されにくいものも作れます。','追加を開く',()=>edit()),
- h('メモからまとめて取り込む','メモを貼り付けて「次へ」を押し、行を押して種類を選びます。見出しを書き足す必要はありません。1件を直したら「この並びをほかの○件にも使う」で、同じ行数のものをまとめて直せます。足りない内容は「項目を足す」で書き足せます。間違えたときは「元に戻す」を押します。途中の作業は暗号化して残るので、続きから再開できます。','取り込みを開く',imp),
+ h('メモからまとめて取り込む','メモを貼り付けて「次へ」を押し、行を押して種類を選びます。見出しを書き足す必要はありません。いらないものは「削除」や「チェックのない○件を削除」で消せます。1件を直したら「この並びをほかの○件にも使う」で、同じ行数のものをまとめて直せます。足りない内容は「項目を足す」で書き足せます。間違えたときは「元に戻す」を押します。途中の作業は暗号化して残るので、続きから再開できます。','取り込みを開く',imp),
  h('まとめて編集する','登録済みのものを、取り込みと同じ形で一覧にして、続けて直せます。フォルダを開いてから押すと、そのフォルダの中だけになります。検索や「変更したものだけ」で絞り込めます。「保存」を押すまで、元の内容は変わりません。','まとめて編集を開く',()=>bulk()),
  h('操作を元に戻す','追加・変更・削除・フォルダ・取り込みは、一覧の上に出る「元に戻す」で、直前のものから順に20回分まで戻せます。ロックすると戻せなくなります。整える画面にも「元に戻す」と「やり直す」があります。','一覧を開く',()=>list(null)),
  h('コピーして使う','一覧の「コピー」でパスワードをコピーします。名前を押すと、ユーザー名・ID・メールアドレス・電話番号・メモも見られます。30秒後にコピーを消そうとしますが、端末によっては残ります。','一覧を開く',()=>list(null)),
