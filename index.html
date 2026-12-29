@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UcFKTNO6Z+GFnKXPE2LT1kbf7JFiPBRbNDAPETa3sa0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B3kIn7Fqk4SWmNAQHtssR4FOAkCZ8jFgCIMLCgGGOBA='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -36,6 +36,7 @@ ul{list-style:none;margin:12px 0;padding:0}li+li{border-top:1px solid var(--line
 .it{display:flex;align-items:center;gap:8px}.row{flex:1;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;text-align:left;background:none;border-radius:0;padding:12px 0;align-items:center}.cp{flex:none;font-size:15px;padding-inline:12px}
 .fo i{background:var(--y)!important;color:var(--k)!important}
 .warn{display:flex;align-items:center;gap:10px;background:var(--field);border-radius:10px;padding:8px 8px 8px 14px;margin-top:12px;font-size:15px}.warn span{flex:1}.warn button{background:var(--k);color:#fff7e0;flex:none}
+.bar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 61px);background:var(--bg);padding-block:10px;border-top:1px solid var(--line);z-index:1}
 .empty{display:grid;gap:12px;padding-block:20px}
 .pick{display:flex;align-items:flex-start;gap:12px;padding-block:12px;border-top:1px solid var(--line)}.pick input{flex:none;margin:0}.pick span{color:inherit;font-size:16px;flex:1}.pick small{display:block;font-size:14px;font-weight:400;white-space:pre-wrap}.pick .mono{font-size:16px}
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:'';width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:rotate(-45deg);flex:none}[open]>summary::before{transform:rotate(45deg)}
@@ -48,7 +49,7 @@ li span{grid-column:2;font-weight:400;font-size:14px;color:var(--mut)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gen{background:var(--field);border-radius:12px;padding:4px 14px}.gen[open]{padding-bottom:14px}.gen>*+*{margin-top:8px}.gen button{background:var(--bg)}.chk{display:flex;align-items:center;gap:10px}.chk b{flex:none;width:4em}
 section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--line)}section.s:first-child{border:0;padding-top:0}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);background:var(--k);color:#fff7e0;border:2px solid var(--y);border-radius:10px;padding:10px 16px;z-index:5;width:max-content;max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 144px);background:var(--k);color:#fff7e0;border:2px solid var(--y);border-radius:10px;padding:10px 16px;z-index:5;width:max-content;max-width:calc(100% - 32px)}
 #cover{position:fixed;inset:0;background:var(--y);z-index:9}
 </style></head><body>
 <div id="gate" hidden><div class="pad">
@@ -61,7 +62,7 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=5,SK='temoto-kinko';
+const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=6,SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -204,8 +205,9 @@ function edit(x){
  const[a,n]=mk('n','名前',x?.name),[bn,un]=mk('un','ユーザー名',x?.uname),[b,u]=mk('u','ユーザーID',x?.user),[bm,em]=mk('em','メールアドレス',x?.mail),[bt,tl]=mk('tl','電話番号',x?.tel),[c,p]=mk('p','パスワード',x?.pw),[d,w]=mk('w','サイト',x?.url),[e,m]=mk('m','メモ',x?.memo,{area:1});n.required=true;em.inputMode='email';tl.inputMode='tel';p.classList.add('mono');
  const fs=folders(),now=x?x.folder:fold||'',nf=el('input',{id:'nf',placeholder:'新しいフォルダの名前',autocomplete:'off',hidden:true,'aria-label':'新しいフォルダの名前'}),sel=el('select',{id:'fsel',onchange:()=>{nf.hidden=sel.value!='+';if(!nf.hidden)nf.focus()}},el('option',{value:'-'},'なし'),...fs.map((k,i)=>el('option',{value:String(i),selected:k==now},k)),el('option',{value:'+'},'新しいフォルダを作る…'));
  const len=el('input',{id:'len',type:'range',min:8,max:40,value:20,'aria-label':'文字数'}),out=el('b',{},'20文字'),sy=el('input',{id:'sym',type:'checkbox',checked:true}),go=()=>{out.textContent=len.value+'文字';p.value=gen(+len.value,sy.checked);dirty=true};
+ const leave=()=>x?detail(x.id):back2();let arm=false;const dl=x?'変更を破棄':'入力を破棄',drop=el('button',{id:'drop',type:'button',class:'del',onclick:()=>{if(dirty&&!arm){arm=true;drop.textContent='本当に破棄する';return}const d=dirty;leave();if(d)toast(x?'変更を破棄しました':'入力を破棄しました')}},dl);
  len.oninput=()=>out.textContent=len.value+'文字';
- page(x?'編集':'追加',()=>x?detail(x.id):back2(),'list',el('form',{oninput:()=>dirty=true,onsubmit:guard(async()=>{const g=sel.value=='-'?'':sel.value=='+'?nf.value.trim():fs[+sel.value];if(sel.value=='+'&&!g)throw Error('新しいフォルダの名前を入力してください。');const o={id:x?.id||crypto.randomUUID(),name:n.value.trim(),uname:un.value.trim(),user:u.value.trim(),mail:em.value.trim(),tel:tl.value.trim(),pw:p.value,url:w.value.trim(),memo:m.value,folder:g,up:Date.now()};if(!o.name)throw Error('名前を入力してください。');await commit([...items.filter(i=>i.id!=o.id),o]);changed();detail(o.id);toast('保存しました')})},a,bn,b,bm,bt,c,el('details',{class:'gen'},el('summary',{id:'gopen'},'パスワードを自動で作る'),el('div',{class:'chk'},out,len),el('label',{class:'chk'},sy,'記号を入れる'),el('button',{id:'gen',type:'button',onclick:go},'作って入れる')),el('label',{},'フォルダ',sel),nf,d,e,el('button',{id:'save',class:'main'},'保存')))}
+ page(x?'編集':'追加',leave,'list',el('form',{oninput:()=>{dirty=true;arm=false;drop.textContent=dl},onsubmit:guard(async()=>{const g=sel.value=='-'?'':sel.value=='+'?nf.value.trim():fs[+sel.value];if(sel.value=='+'&&!g)throw Error('新しいフォルダの名前を入力してください。');const o={id:x?.id||crypto.randomUUID(),name:n.value.trim(),uname:un.value.trim(),user:u.value.trim(),mail:em.value.trim(),tel:tl.value.trim(),pw:p.value,url:w.value.trim(),memo:m.value,folder:g,up:Date.now()};if(!o.name)throw Error('名前を入力してください。');await commit([...items.filter(i=>i.id!=o.id),o]);changed();detail(o.id);toast('保存しました')})},a,bn,b,bm,bt,c,el('details',{class:'gen'},el('summary',{id:'gopen'},'パスワードを自動で作る'),el('div',{class:'chk'},out,len),el('label',{class:'chk'},sy,'記号を入れる'),el('button',{id:'gen',type:'button',onclick:go},'作って入れる')),el('label',{},'フォルダ',sel),nf,d,e,el('div',{class:'two bar'},drop,el('button',{id:'save',class:'main'},'保存'))))}
 
 /* 取り込み画面 */
 function imp(){
@@ -231,7 +233,7 @@ function help(){
  h('コピーして使う','一覧の「コピー」でパスワードをコピーします。名前を押すと、ユーザー名・ID・メールアドレス・電話番号・メモも見られます。30秒後にコピーを消そうとしますが、端末によっては残ります。','一覧を開く',()=>list(null)),
  h('フォルダに分ける','「フォルダを作る」で名前を決め、入れるものを選びます。フォルダを開いて「フォルダを編集」を押すと、名前や中身を変えられます。解除しても中身は消えません。','フォルダを作る',()=>folder(null)),
  h('探す','一覧の検索欄に、名前・ユーザー名・ID・メールアドレス・電話番号・サイト・フォルダの一部を入れます。'),
- h('直す・消す','一覧で名前を押し、「編集」か「削除」を選びます。削除は2回押すと実行されます。'),
+ h('直す・消す','一覧で名前を押し、「編集」か「削除」を選びます。編集中は、下の「保存」で反映、「変更を破棄」で元のまま戻ります。削除と破棄は、2回押すと実行されます。'),
  h('バックアップを取る','設定の「書き出す」で、暗号化したまま保存します。端末の外にもコピーしてください。','設定を開く',settings),
  h('バックアップから戻す','金庫が空になったときは、最初の画面の「バックアップから復元」を使います。今の中身に足すときは、設定の「バックアップを読み込む」を使います。同じものは新しいほうが残り、削除したものは戻ります。','設定を開く',settings),
  h('ロックする','右上の「ロック」で閉じます。操作しないと自動でも閉じます。時間は設定で変えられます。','設定を開く',settings),
