@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VQj8UN7DC7GBXJICiIWrpGPX55IaqYDqcTiipsreQrE='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n+6mETUtxD44CdkxE5xtfkkshL9hyar6rqjbHlKRxLU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -9,7 +9,9 @@
 <style>
 :root{color-scheme:light dark;--y:#f4bd1a;--k:#1d1a12;--bg:light-dark(#fff,#1d1a12);--ink:light-dark(#1d1a12,#fff7e0);--mut:light-dark(#625b49,#c2b894);--line:light-dark(#ddd6c2,#453e2c);--field:light-dark(#f6f2e6,#2c2719);--bad:light-dark(#b3261e,#ff9a8f)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;width:100%}
+#gate,#app{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%)}#app{display:flex;flex-direction:column}#app>*{flex:none}
+#app>#scr{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
 h1,h2,p{margin:0}h1{font-size:36px;line-height:1.1;font-weight:800}h2{font-size:22px;line-height:1.25}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -22,27 +24,27 @@ input[type=checkbox]{width:24px;min-height:24px;accent-color:#a87900}input[type=
 textarea{min-height:96px;resize:vertical}label{display:grid;gap:4px;font-weight:700;font-size:15px}label input,label textarea{font-weight:400;font-size:16px}
 .err{color:var(--bad);font-weight:700}.mut{color:var(--mut);font-size:14px}
 .pad{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));max-width:680px;margin-inline:auto}
-#gate{min-height:100%;background:var(--y);color:var(--k);color-scheme:light}
+#gate{overflow-y:auto;overscroll-behavior:contain;background:var(--y);color:var(--k);color-scheme:light}
 #gate .pad{padding-top:calc(env(safe-area-inset-top) + 28px);padding-bottom:calc(env(safe-area-inset-bottom) + 28px);display:grid;gap:18px;max-width:440px}
 #gate svg{width:min(62vw,250px);display:block;margin-inline:auto}
 #gate input{background:#fff;border-color:var(--k)}#gate .main{background:var(--k);color:#fff7e0}#gate button:not(.main){background:none;text-decoration:underline}#gate .mut{color:#463800}#gate .err{color:#8c1109}
 form,.stack{display:grid;gap:14px}
-header{position:sticky;top:0;z-index:2;background:var(--y);color:var(--k);padding-top:env(safe-area-inset-top)}
+header{z-index:2;background:var(--y);color:var(--k);padding-top:env(safe-area-inset-top)}
 header .pad{display:flex;align-items:center;gap:8px;padding-block:10px}header h2{flex:1}header button{background:none;color:inherit;padding-inline:10px}
-main{padding-block:16px calc(env(safe-area-inset-bottom) + 96px)}
-#tabs{position:fixed;inset:auto 0 0;z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(10px,env(safe-area-inset-left))}#tabs button{background:none;padding-inline:2px;font-size:15px;white-space:nowrap}#tabs [aria-current]{background:var(--y);color:var(--k)}
+main{padding-block:16px 24px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(10px,env(safe-area-inset-left))}#tabs button{background:none;padding-inline:2px;font-size:15px;white-space:nowrap}#tabs [aria-current]{background:var(--y);color:var(--k)}
 .tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 ul{list-style:none;margin:12px 0;padding:0}li+li{border-top:1px solid var(--line)}
 .it{display:flex;align-items:center;gap:8px}.row{flex:1;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;text-align:left;background:none;border-radius:0;padding:12px 0;align-items:center}.cp{flex:none;font-size:15px;padding-inline:12px}
 .fo i{background:var(--y)!important;color:var(--k)!important}
 .warn{display:flex;align-items:center;gap:10px;background:var(--field);border-radius:10px;padding:8px 8px 8px 14px;margin-top:12px;font-size:15px}.warn span{flex:1}.warn button{background:var(--k);color:#fff7e0;flex:none}
-.bar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 61px);background:var(--bg);padding-block:10px;border-top:1px solid var(--line);z-index:1}
-.kb #tabs{visibility:hidden}.ver{padding-bottom:14px}
-.card{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px;scroll-margin:90px 0}.card.off>:not(.ch){opacity:.6}.ch{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px}.ch input{flex:none}
-.ln{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;background:none;font-weight:400;border-radius:8px;padding:7px 6px;border-top:1px solid var(--line);scroll-margin:90px 0 400px;touch-action:manipulation}.ln i{font-style:normal;font-weight:700;font-size:13px;text-align:center;background:var(--y);color:var(--k);border-radius:6px;padding:4px 2px}.k-memo i{background:var(--field);color:var(--ink)}.k-skip i{background:none;color:var(--mut)}.k-skip span{text-decoration:line-through;color:var(--mut)}.ln.on{outline:3px solid #2f6fde;outline-offset:-1px}
+.bar{position:sticky;bottom:0;background:var(--bg);padding-block:10px;border-top:1px solid var(--line);z-index:1}
+.kb #tabs,.sh #tabs{display:none}.ver{padding-bottom:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px;scroll-margin:8px 0}.card.off>:not(.ch){opacity:.6}.ch{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px}.ch input{flex:none}
+.ln{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;background:none;font-weight:400;border-radius:8px;padding:7px 6px;border-top:1px solid var(--line);scroll-margin:56px 0 16px;touch-action:manipulation}.ln i{font-style:normal;font-weight:700;font-size:13px;text-align:center;background:var(--y);color:var(--k);border-radius:6px;padding:4px 2px}.k-memo i{background:var(--field);color:var(--ink)}.k-skip i{background:none;color:var(--mut)}.k-skip span{text-decoration:line-through;color:var(--mut)}.ln.on{outline:3px solid #2f6fde;outline-offset:-1px}
 .adf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:10px;border-top:1px solid var(--line)}.adf select,.adf input{grid-column:1/-1}.edl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:8px}.card .err{font-size:14px;margin-top:6px}.tagf{margin-left:auto;font-weight:700;font-size:13px;background:var(--k);color:var(--y);border-radius:6px;padding:3px 8px;flex:0 1 auto}.tagc{font-weight:700;font-size:13px;color:var(--bad);flex:none}.tl{margin-top:10px}.tl #add{grid-column:1/-1}.ln span{white-space:pre-wrap}.hl{background:var(--field);border-radius:10px}
 .cf{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cf button{font-size:15px;min-height:44px}
-#sheet{position:fixed;inset:auto 0 0;z-index:4;background:var(--bg);border-top:3px solid var(--y);padding:10px max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(14px,env(safe-area-inset-left));display:grid;gap:10px;max-height:70%;overflow:auto;box-shadow:0 -6px 24px #0003}#sheet>*{width:100%;max-width:644px;margin-inline:auto}.sh main{padding-bottom:440px}.sh #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 76px)}
+#sheet{z-index:4;overscroll-behavior:contain;background:var(--bg);border-top:3px solid var(--y);padding:10px max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(14px,env(safe-area-inset-left));display:grid;gap:10px;max-height:68%;overflow:auto;box-shadow:0 -6px 24px #0003}#sheet>*{width:100%;max-width:644px;margin-inline:auto}
 .st{display:flex;align-items:center;gap:10px}.st b{flex:1;max-height:3em;overflow:auto}.st button{flex:none}.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kinds .used{box-shadow:inset 0 0 0 2px var(--y)}.three{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px}.three button{padding-inline:10px;font-size:15px}.st #undo,.st #rdo{font-size:15px;padding-inline:12px}.kinds button{padding-inline:4px;font-size:15px}.acts,.chips{display:flex;flex-wrap:wrap;gap:8px}.acts button,.chips button{flex:1 1 auto;font-size:15px;padding-inline:10px}.chips{max-height:30vh;overflow:auto}#sheet button{touch-action:manipulation}
 dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:0}
 .empty{display:grid;gap:12px;padding-block:20px}
@@ -57,7 +59,7 @@ li span{grid-column:2;font-weight:400;font-size:14px;color:var(--mut)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gen{background:var(--field);border-radius:12px;padding:4px 14px}.gen[open]{padding-bottom:14px}.gen>*+*{margin-top:8px}.gen button{background:var(--bg)}.chk{display:flex;align-items:center;gap:10px}.chk b{flex:none;width:4em}
 section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--line)}section.s:first-child{border:0;padding-top:0}
-#toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 144px);background:var(--k);color:#fff7e0;border:2px solid var(--y);border-radius:10px;padding:10px 16px;z-index:5;width:max-content;max-width:calc(100% - 32px)}
+#toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--vt,0px) + env(safe-area-inset-top) + 76px);background:var(--k);color:#fff7e0;border:2px solid var(--y);border-radius:10px;padding:10px 16px;z-index:5;width:max-content;max-width:calc(100% - 32px)}
 #cover{position:fixed;inset:0;background:var(--y);z-index:9}
 </style></head><body>
 <div id="gate" hidden><div class="pad">
@@ -66,11 +68,11 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <form id="gform"><label>マスターパスワード<input id="mp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label id="l2">もう一度入力<input id="mp2" type="password" autocomplete="off" autocapitalize="off"></label><p id="gerr" class="err" role="alert" hidden></p><button id="gbtn" class="main"></button></form>
 <button id="restore">バックアップから復元</button><button id="forgot">マスターパスワードを忘れた</button><div id="wipe" class="stack" hidden><p><b>この端末の金庫を消して、最初からやり直します。</b>中身は戻せません。バックアップがあれば、消したあとに復元できます。</p><label>「消去」と入力<input id="wt" autocomplete="off"></label><button id="wgo" class="main">金庫を消す</button></div><p id="gnote" class="mut">忘れると誰にも復元できません。紙に書いて、安全な場所に保管してください。</p>
 </div></div>
-<div id="app" hidden><header><div class="pad"><button id="back" hidden>戻る</button><h2 id="ttl"></h2><button id="lock">ロック</button></div></header><main class="pad" id="view"></main><div id="sheet" hidden></div><nav id="tabs"><button data-t="list">一覧</button><button data-t="imp">取り込み</button><button data-t="help">使い方</button><button data-t="set">設定</button></nav></div>
+<div id="app" hidden><header><div class="pad"><button id="back" hidden>戻る</button><h2 id="ttl"></h2><button id="lock">ロック</button></div></header><div id="scr"><main class="pad" id="view"></main></div><div id="sheet" hidden></div><nav id="tabs"><button data-t="list">一覧</button><button data-t="imp">取り込み</button><button data-t="help">使い方</button><button data-t="set">設定</button></nav></div>
 <input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=11,VDATE='2026年12月29日',SK='temoto-kinko';
+const $=i=>document.getElementById(i),SC=document.getElementById('scr'),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=12,VDATE='2026年12月29日',SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -196,22 +198,22 @@ function page(t,back,tab,...c){
  dirty=false;$('sheet').hidden=true;$('sheet').replaceChildren();document.body.classList.remove('sh');$('ttl').textContent=t;$('back').hidden=!back;let warned=false;
  $('back').onclick=()=>{if(dirty&&!warned){warned=true;return toast('保存していません。もう一度押すと、保存せずに戻ります。')}back()};
  for(const b of $('tabs').children)b.dataset.t==tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
- $('view').replaceChildren(...c);scrollTo(0,0)}
+ $('view').replaceChildren(...c);SC.scrollTop=0}
 const norm=s=>s.normalize('NFKC').toLowerCase(),byName=(a,b)=>a.name.localeCompare(b.name,'ja')||a.user.localeCompare(b.user,'ja');
 const folders=()=>[...new Set(items.map(x=>x.folder).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
 const changed=()=>put('-ch',Date.now());
 const FI=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('width','26');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d','M2 5.5A1.5 1.5 0 0 1 3.5 4H9l2.5 3h9A1.5 1.5 0 0 1 22 8.500V18.500A1.500 1.500 0 0 1 20.500 20h-17A1.500 1.500 0 0 1 2 18.500z');p.setAttribute('fill','currentColor');s.append(p);return s};
-const row=(x,where)=>el('li',{class:'it','data-id':x.id},el('button',{class:'row',onclick:()=>{tops[fold??'']=scrollY;detail(x.id)}},el('i',{'aria-hidden':'true'},[...x.name][0]||'?'),el('b',{},x.name),el('span',{},[where&&x.folder,x.user||x.uname||x.mail||x.tel||'ID未登録'].filter(Boolean).join(' / '))),...(x.pw?[el('button',{class:'cp','aria-label':x.name+'のパスワードをコピー',onclick:()=>copy(x.pw,'パスワード')},'コピー')]:[]));
+const row=(x,where)=>el('li',{class:'it','data-id':x.id},el('button',{class:'row',onclick:()=>{tops[fold??'']=SC.scrollTop;detail(x.id)}},el('i',{'aria-hidden':'true'},[...x.name][0]||'?'),el('b',{},x.name),el('span',{},[where&&x.folder,x.user||x.uname||x.mail||x.tel||'ID未登録'].filter(Boolean).join(' / '))),...(x.pw?[el('button',{class:'cp','aria-label':x.name+'のパスワードをコピー',onclick:()=>copy(x.pw,'パスワード')},'コピー')]:[]));
 function list(f=fold){
  if(f&&!folders().includes(f))f=null;fold=f;
  const ul=el('ul'),inp=el('input',{id:'search',type:'search',placeholder:f?'このフォルダの中を検索':'名前・ID・フォルダで検索',value:q,autocomplete:'off',autocapitalize:'off','aria-label':'検索'});
  const draw=()=>{const w=norm(q.trim()),pool=f?items.filter(x=>x.folder==f):items;
   if(w){const a=pool.filter(x=>norm([x.name,x.uname,x.user,x.mail,x.tel,x.url,x.folder].join(' ')).includes(w)).sort(byName);ul.replaceChildren(...a.map(x=>row(x,!f)));if(!a.length)ul.append(el('p',{class:'mut'},'見つかりません。'));return}
-  ul.replaceChildren(...(f?[]:folders().map(n=>el('li',{class:'it'},el('button',{class:'row fo',onclick:()=>{tops['']=scrollY;list(n)}},el('i',{'aria-hidden':'true'},FI()),el('b',{},n),el('span',{},items.filter(x=>x.folder==n).length+'件'))))),...pool.filter(x=>f||!x.folder).sort(byName).map(x=>row(x)));
+  ul.replaceChildren(...(f?[]:folders().map(n=>el('li',{class:'it'},el('button',{class:'row fo',onclick:()=>{tops['']=SC.scrollTop;list(n)}},el('i',{'aria-hidden':'true'},FI()),el('b',{},n),el('span',{},items.filter(x=>x.folder==n).length+'件'))))),...pool.filter(x=>f||!x.folder).sort(byName).map(x=>row(x)));
   if(!items.length)ul.append(el('div',{class:'empty'},el('p',{},'まだ何も入っていません。'),el('button',{class:'main',onclick:()=>imp()},'メモからまとめて取り込む')))};
  inp.oninput=()=>{q=inp.value;draw()};draw();
  const need=items.length&&(+get('-ch')||0)>(+get('-bk')||0);
- page(f||'てもと金庫',f?()=>{q='';list(null);scrollTo(0,tops['']||0)}:null,'list',inp,el('div',{class:'two tl'},el('button',{id:'add',class:'main',onclick:()=>edit()},'追加'),f?el('button',{id:'fed',onclick:()=>folder(f)},'フォルダを編集'):el('button',{id:'fnew',onclick:()=>folder(null)},'フォルダを作る'),el('button',{id:'bulkgo',onclick:()=>bulk(f)},'まとめて編集')),
+ page(f||'てもと金庫',f?()=>{q='';list(null);SC.scrollTop=tops['']||0}:null,'list',inp,el('div',{class:'two tl'},el('button',{id:'add',class:'main',onclick:()=>edit()},'追加'),f?el('button',{id:'fed',onclick:()=>folder(f)},'フォルダを編集'):el('button',{id:'fnew',onclick:()=>folder(null)},'フォルダを作る'),el('button',{id:'bulkgo',onclick:()=>bulk(f)},'まとめて編集')),
  ...(B?.dirty?[el('div',{class:'warn'},el('span',{},'まとめて編集の途中です。まだ保存していません。'),el('button',{onclick:()=>bulk()},'続ける'))]:[]),
  ...(U.length?[el('div',{class:'warn'},el('span',{},'直前の操作: '+U[U.length-1].what),el('button',{id:'uv',onclick:guard(undoVault)},'元に戻す'))]:[]),
  ...(need&&!f?[el('div',{class:'warn'},el('span',{},'バックアップしていない変更があります。'),el('button',{onclick:async e=>{await exp(e);list()}},'書き出す'))]:[]),ul)}
@@ -224,7 +226,7 @@ function folder(old){
   await commit(items.map(x=>{const g=on.has(x.id)?v:x.folder==old&&old?'':x.folder;return g==x.folder?x:{...x,folder:g,up:Date.now()}}),'フォルダ「'+v+'」の保存');changed();q='';list(v);toast('フォルダを保存しました')})},
   el('label',{},'フォルダの名前',n),el('div',{},el('p',{style:'font-weight:700'},'入れるものを選ぶ'),...bx.map(b=>b[2])),el('button',{id:'fsave',class:'main'},'保存'),...(old?[del]:[])))}
 let ct;async function copy(v,n){try{await navigator.clipboard.writeText(v);toast(n+'をコピーしました');clearTimeout(ct);ct=setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30000)}catch{toast('コピーできませんでした。表示して長押しでコピーしてください。')}}
-const back2=()=>{const y=tops[fold??'']||0;list();scrollTo(0,y);const e=hl&&[...$('view').querySelectorAll('.it')].find(x=>x.dataset.id==hl);if(e){const b=e.getBoundingClientRect();if(b.top<70||b.bottom>innerHeight-80)e.scrollIntoView({block:'center'});e.classList.add('hl')}hl=null};
+const back2=()=>{const y=tops[fold??'']||0;list();SC.scrollTop=y;const e=hl&&[...$('view').querySelectorAll('.it')].find(x=>x.dataset.id==hl);if(e){const b=e.getBoundingClientRect(),v=SC.getBoundingClientRect();if(b.top<v.top||b.bottom>v.bottom)e.scrollIntoView({block:'center'});e.classList.add('hl')}hl=null};
 function detail(id){
  const x=items.find(i=>i.id==id);if(!x)return list();hl=id;
  const f=(n,v)=>v?[el('div',{class:'f'},el('small',{},n),el('div',{},v),el('button',{onclick:()=>copy(v,n)},'コピー'))]:[];
@@ -301,7 +303,7 @@ function tidy(M){
    else{if(o){put2(o,l.k=='skip'?'memo':l.k);o.hand=1}put2(l,k);l.hand=1;touch(c)}
    move(1)})}
  /* その1件の名前が画面に見えるようにする。キーボードが閉じた後にも確かめる */
- const show=i=>{const f=()=>{if(!S||!host.isConnected)return;const e=[...host.children].find(x=>x.card===C()[i]);if(!e?.isConnected)return;const t=e.getBoundingClientRect().top;if(t<70||t>innerHeight*.4)e.scrollIntoView({block:'start'})};f();setTimeout(f,120);setTimeout(f,450)};
+ const show=i=>{const f=()=>{if(!S||!host.isConnected)return;const e=[...host.children].find(x=>x.card===C()[i]);if(!e?.isConnected)return;const t=e.getBoundingClientRect().top-SC.getBoundingClientRect().top;if(t<0||t>SC.clientHeight*.6)e.scrollIntoView({block:'start'})};f();setTimeout(f,120);setTimeout(f,450)};
  const same=(c)=>{const n=c.lines.length,p=c.lines.map(l=>l.k).join();return C().filter(x=>x!=c&&(!M||x.seq&&x.seq==c.seq)&&!x.lines.some(l=>l.hand)&&x.lines.length==n&&x.lines.map(l=>l.k).join()!=p)};
  /* 項目を足す。1つしか持てない種類は、入力済みなら選べない */
  function addf(c){const has=k=>c.lines.some(l=>l.k==k),ks=['name','uname','user','mail','tel','pw','url','memo'],k=el('select',{id:'adk','aria-label':'種類'},...ks.map(x=>el('option',{value:x,disabled:x!='memo'&&has(x),selected:x=='memo'},KN[x]+(x!='memo'&&has(x)?'（入力済み）':'')))),i=el('input',{id:'adv',placeholder:'内容',autocomplete:'off',autocapitalize:'off',spellcheck:false,enterKeyHint:'done','aria-label':'内容'});i.setAttribute('autocorrect','off');
@@ -321,7 +323,7 @@ function tidy(M){
     ...e.warn.map(w=>el('p',{class:'err'},w)),
     ...(ad==ci?[addf(c)]:[]),
     el('div',{class:'cf'},el('button',{class:'adb',onclick:()=>{ad=ad==ci?null:ci;sel=ed=fo=null;draw()}},'項目を足す'),el('button',{class:'fob',onclick:()=>{fo=fo==ci?null:ci;sel=ed=ad=null;draw();show(ci)}},'フォルダ: '+(e.folder||'なし')),...(M?[el('button',{class:'del dl1',onclick:()=>act('「'+sh1(e.name)+'」の'+(c.del?'削除の取りやめ':'削除'),()=>{at=ci;sel=null;c.del=!c.del})},c.del?'削除をやめる':'削除')]:[])));memo.set(c,{sig,el:box});return[box]}));
-  host.replaceWith(nh);host=nh;const now=find()?.getBoundingClientRect().top;if(was!=null&&now!=null)scrollBy(0,now-was);
+  host.replaceWith(nh);host=nh;const now=find()?.getBoundingClientRect().top;if(was!=null&&now!=null)SC.scrollTop+=now-was;
   if(M){const d=C().filter(c=>c.del&&c.id).length,n=C().filter((c,i)=>E[i].ch&&!c.del).length,w=E.filter(e=>e.warn.length).length;head.textContent=(vis.size<E.length?E.length+'件のうち'+vis.size+'件を表示中。':E.length+'件あります。')+(n||d?'変更'+n+'件、削除'+d+'件。':'まだ変更はありません。')+(w?'確認してほしいものが'+w+'件あります。':'');btn.textContent=n+d+'件の変更を保存';btn.disabled=!(n+d);
    btn.onclick=guard(async()=>{const up=Date.now(),m=new Map(items.map(x=>[x.id,x]));C().forEach((c,i)=>{const e=E[i];if(!e.ch)return;if(c.del){if(c.id)m.delete(c.id);return}const id=c.id||crypto.randomUUID(),x={id};for(const k of FK)x[k]=e[k];x.folder=e.folder;x.up=up;m.set(id,x)});await commit([...m.values()],'まとめて編集（'+(n+d)+'件）');changed();const f=X.scope;B=null;saveEdit();q='';list(f||null);toast(n+d+'件の変更を保存しました')});
   }else{const n=E.filter(e=>e.on).length,w=E.filter(e=>e.warn.length).length;
@@ -409,6 +411,10 @@ function settings(){
  el('section',{class:'s'},el('h2',{},'マスターパスワードの変更'),el('form',{onsubmit:guard(async()=>{const w=weak(n.value)||(n.value!=r.value&&'2つの入力が一致していません。');if(w)throw Error(w);await open(get(''),o.value);const salt=b64(rnd(16));await commit(items,'',{key:await derive(n.value,un(salt),ITER),salt,iter:ITER});saveDraft();if(B?.dirty)saveEdit();else B=null;put('-ch',Date.now());list();toast('変更しました。バックアップも取り直してください。')})},a,b,c,el('button',{id:'chg'},'変更する'))))}
 $('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;if(dirty){dirty=false;return toast('保存していません。もう一度押すと、保存せずに移動します。')}t=='list'?(q='',list(null)):({imp,help,set:settings})[t]()};$('lock').onclick=()=>gate();
 
+/* キーボードが出ている間は、見えている範囲にぴったり合わせる */
+{const vv=window.visualViewport,R=document.documentElement.style,fit=()=>{if(vv.scale>1.01)return;const kb=innerHeight-vv.height>100;if(kb){R.setProperty('--vh',vv.height+'px');R.setProperty('--vt',Math.max(0,vv.offsetTop)+'px')}else{R.removeProperty('--vh');R.removeProperty('--vt');if(scrollY)scrollTo(0,0)}};if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}}
+/* 下のパネルで入力中に一覧を動かしたら、キーボードを閉じる。入力した文字は残る */
+SC.addEventListener('touchmove',()=>{const a=document.activeElement;if(a&&$('sheet').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur()},{passive:true});
 /* 文字の入力中は、下のメニューを隠す(スマホだけ) */
 if(matchMedia('(pointer:coarse)').matches){let kt;const f=e=>/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&!/checkbox|range|file/.test(e.target.type);addEventListener('focusin',e=>{if(f(e)){clearTimeout(kt);document.body.classList.add('kb')}});addEventListener('focusout',()=>{clearTimeout(kt);kt=setTimeout(()=>document.body.classList.remove('kb'),250)})}
 /* 自動ロック */
