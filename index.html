@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n+6mETUtxD44CdkxE5xtfkkshL9hyar6rqjbHlKRxLU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KRSfh7nQhnzXjGKRdB3u4zEp1rjs5P38b+MZ/eWYkBE='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -40,7 +40,7 @@ ul{list-style:none;margin:12px 0;padding:0}li+li{border-top:1px solid var(--line
 .warn{display:flex;align-items:center;gap:10px;background:var(--field);border-radius:10px;padding:8px 8px 8px 14px;margin-top:12px;font-size:15px}.warn span{flex:1}.warn button{background:var(--k);color:#fff7e0;flex:none}
 .bar{position:sticky;bottom:0;background:var(--bg);padding-block:10px;border-top:1px solid var(--line);z-index:1}
 .kb #tabs,.sh #tabs{display:none}.ver{padding-bottom:14px}
-.card{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px;scroll-margin:8px 0}.card.off>:not(.ch){opacity:.6}.ch{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px}.ch input{flex:none}
+.card{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px;scroll-margin:8px 0}.card.off>:not(.ch,.err,.cf){opacity:.6}.ch{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px}.ch input{flex:none}
 .ln{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;background:none;font-weight:400;border-radius:8px;padding:7px 6px;border-top:1px solid var(--line);scroll-margin:56px 0 16px;touch-action:manipulation}.ln i{font-style:normal;font-weight:700;font-size:13px;text-align:center;background:var(--y);color:var(--k);border-radius:6px;padding:4px 2px}.k-memo i{background:var(--field);color:var(--ink)}.k-skip i{background:none;color:var(--mut)}.k-skip span{text-decoration:line-through;color:var(--mut)}.ln.on{outline:3px solid #2f6fde;outline-offset:-1px}
 .adf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:10px;border-top:1px solid var(--line)}.adf select,.adf input{grid-column:1/-1}.edl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:8px}.card .err{font-size:14px;margin-top:6px}.tagf{margin-left:auto;font-weight:700;font-size:13px;background:var(--k);color:var(--y);border-radius:6px;padding:3px 8px;flex:0 1 auto}.tagc{font-weight:700;font-size:13px;color:var(--bad);flex:none}.tl{margin-top:10px}.tl #add{grid-column:1/-1}.ln span{white-space:pre-wrap}.hl{background:var(--field);border-radius:10px}
 .cf{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cf button{font-size:15px;min-height:44px}
@@ -72,7 +72,7 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),SC=document.getElementById('scr'),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=12,VDATE='2026年12月29日',SK='temoto-kinko';
+const $=i=>document.getElementById(i),SC=document.getElementById('scr'),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=13,VDATE='2026年12月29日',SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -220,10 +220,10 @@ function list(f=fold){
 function folder(old){
  if(!items.length)return toast('先にパスワードを追加してください。');
  const n=el('input',{id:'fn',value:old||'',autocomplete:'off',required:true,placeholder:'例: Twitter'}),bx=[...items].sort(byName).map(x=>{const c=el('input',{type:'checkbox',checked:!!old&&x.folder==old});return[x,c,el('label',{class:'pick'},c,el('span',{},el('b',{},x.name),el('small',{},[x.user||x.uname||x.mail||x.tel,x.folder&&x.folder!=old?'今は「'+x.folder+'」':''].filter(Boolean).join(' / '))))]});
- let arm=false;const del=el('button',{id:'fdel',type:'button',class:'del',onclick:guard(async()=>{if(!arm){arm=true;del.textContent='もう一度押すと解除（中身は残ります）';return}await commit(items.map(x=>x.folder==old?{...x,folder:'',up:Date.now()}:x),'フォルダ「'+old+'」の解除');changed();list(null);toast('フォルダを解除しました。中身は一覧に残っています。')})},'フォルダを解除');
+ let arm=false;const del=el('button',{id:'fdel',type:'button',class:'del',onclick:guard(async()=>{if(!arm){arm=true;del.textContent='もう一度押すと解除（中身は残ります）';return}const nx=items.map(x=>x.folder==old?{...x,folder:'',up:Date.now()}:x);noClash(nx,new Set(items.filter(x=>x.folder==old).map(x=>x.id)));await commit(nx,'フォルダ「'+old+'」の解除');changed();list(null);toast('フォルダを解除しました。中身は一覧に残っています。')})},'フォルダを解除');
  page(old?'フォルダを編集':'フォルダを作る',()=>list(),'list',el('form',{oninput:()=>dirty=true,onsubmit:guard(async()=>{
   const v=n.value.trim(),on=new Set(bx.filter(b=>b[1].checked).map(b=>b[0].id));if(!v)throw Error('フォルダの名前を入力してください。');if(v!=old&&folders().includes(v))throw Error('同じ名前のフォルダがあります。');if(!on.size)throw Error('入れるものを1つ以上選んでください。');
-  await commit(items.map(x=>{const g=on.has(x.id)?v:x.folder==old&&old?'':x.folder;return g==x.folder?x:{...x,folder:g,up:Date.now()}}),'フォルダ「'+v+'」の保存');changed();q='';list(v);toast('フォルダを保存しました')})},
+  const nx=items.map(x=>{const g=on.has(x.id)?v:x.folder==old&&old?'':x.folder;return g==x.folder?x:{...x,folder:g,up:Date.now()}});noClash(nx,new Set(nx.filter((x,i)=>x!=items[i]).map(x=>x.id)));await commit(nx,'フォルダ「'+v+'」の保存');changed();q='';list(v);toast('フォルダを保存しました')})},
   el('label',{},'フォルダの名前',n),el('div',{},el('p',{style:'font-weight:700'},'入れるものを選ぶ'),...bx.map(b=>b[2])),el('button',{id:'fsave',class:'main'},'保存'),...(old?[del]:[])))}
 let ct;async function copy(v,n){try{await navigator.clipboard.writeText(v);toast(n+'をコピーしました');clearTimeout(ct);ct=setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30000)}catch{toast('コピーできませんでした。表示して長押しでコピーしてください。')}}
 const back2=()=>{const y=tops[fold??'']||0;list();SC.scrollTop=y;const e=hl&&[...$('view').querySelectorAll('.it')].find(x=>x.dataset.id==hl);if(e){const b=e.getBoundingClientRect(),v=SC.getBoundingClientRect();if(b.top<v.top||b.bottom>v.bottom)e.scrollIntoView({block:'center'});e.classList.add('hl')}hl=null};
@@ -242,7 +242,7 @@ function edit(x){
  const len=el('input',{id:'len',type:'range',min:8,max:40,value:20,'aria-label':'文字数'}),out=el('b',{},'20文字'),sy=el('input',{id:'sym',type:'checkbox',checked:true}),go=()=>{out.textContent=len.value+'文字';p.value=gen(+len.value,sy.checked);dirty=true};
  const leave=()=>x?detail(x.id):back2();let arm=false;const dl=x?'変更を破棄':'入力を破棄',drop=el('button',{id:'drop',type:'button',class:'del',onclick:()=>{if(dirty&&!arm){arm=true;drop.textContent='本当に破棄する';return}const d=dirty;leave();if(d)toast(x?'変更を破棄しました':'入力を破棄しました')}},dl);
  len.oninput=()=>out.textContent=len.value+'文字';
- page(x?'編集':'追加',leave,'list',el('form',{oninput:()=>{dirty=true;arm=false;drop.textContent=dl},onsubmit:guard(async()=>{const g=sel.value=='-'?'':sel.value=='+'?nf.value.trim():fs[+sel.value];if(sel.value=='+'&&!g)throw Error('新しいフォルダの名前を入力してください。');const o={id:x?.id||crypto.randomUUID(),name:n.value.trim(),uname:un.value.trim(),user:u.value.trim(),mail:em.value.trim(),tel:tl.value.trim(),pw:p.value,url:w.value.trim(),memo:m.value,folder:g,up:Date.now()};if(!o.name)throw Error('名前を入力してください。');await commit([...items.filter(i=>i.id!=o.id),o],'「'+o.name+'」の'+(x?'変更':'追加'));changed();if(!q&&g!=(fold||''))fold=g||null;detail(o.id);toast('保存しました')})},a,bn,b,bm,bt,c,el('details',{class:'gen'},el('summary',{id:'gopen'},'パスワードを自動で作る'),el('div',{class:'chk'},out,len),el('label',{class:'chk'},sy,'記号を入れる'),el('button',{id:'gen',type:'button',onclick:go},'作って入れる')),el('label',{},'フォルダ',sel),nf,d,e,el('div',{class:'two bar'},drop,el('button',{id:'save',class:'main'},'保存'))))}
+ page(x?'編集':'追加',leave,'list',el('form',{oninput:()=>{dirty=true;arm=false;drop.textContent=dl},onsubmit:guard(async()=>{const g=sel.value=='-'?'':sel.value=='+'?nf.value.trim():fs[+sel.value];if(sel.value=='+'&&!g)throw Error('新しいフォルダの名前を入力してください。');const o={id:x?.id||crypto.randomUUID(),name:n.value.trim(),uname:un.value.trim(),user:u.value.trim(),mail:em.value.trim(),tel:tl.value.trim(),pw:p.value,url:w.value.trim(),memo:m.value,folder:g,up:Date.now()};if(!o.name)throw Error('名前を入力してください。');const nx=[...items.filter(i=>i.id!=o.id),o];noClash(nx,new Set([o.id]));await commit(nx,'「'+o.name+'」の'+(x?'変更':'追加'));changed();if(!q&&g!=(fold||''))fold=g||null;detail(o.id);toast('保存しました')})},a,bn,b,bm,bt,c,el('details',{class:'gen'},el('summary',{id:'gopen'},'パスワードを自動で作る'),el('div',{class:'chk'},out,len),el('label',{class:'chk'},sy,'記号を入れる'),el('button',{id:'gen',type:'button',onclick:go},'作って入れる')),el('label',{},'フォルダ',sel),nf,d,e,el('div',{class:'two bar'},drop,el('button',{id:'save',class:'main'},'保存'))))}
 
 /* 取り込みの下書き。途中の作業も暗号化して端末に残す */
 let chain=Promise.resolve(),dt;
@@ -254,6 +254,9 @@ async function loadDrafts(){const d=await load1('-draft'),b=await load1('-edit')
 /* まとめて編集: 登録済みのものをカードに直す */
 const FK=['name','uname','user','mail','tel','pw','url','memo'],fields=x=>JSON.stringify([...FK,'folder'].map(k=>x[k]));
 const toCard=x=>{const c=mkCard(x.folder);c.lines=FK.filter(k=>x[k]).map(k=>({k,v:x[k],raw:x[k],set:1}));c.id=x.id;c.up=x.up;c.f=fields(x);c.seq=c.lines.map(l=>l.k).join();return c};
+/* 重複: 同じフォルダの中で、全項目が同じもの。触ったもの(ids)が重なるときだけ止める */
+const place=f=>f?'フォルダ「'+f+'」':'フォルダなしの一覧';
+function noClash(list,ids){const n=new Map();for(const x of list){const k=fields(x);n.set(k,(n.get(k)||0)+1)}const x=list.find(x=>ids.has(x.id)&&n.get(fields(x))>1);if(x)throw Error(place(x.folder)+'に、「'+x.name+'」と全く同じものがあるため保存できません。内容を変えるか、別のフォルダを選んでください。')}
 const altered=c=>c.del||!c.id||fields(entry(c))!=c.f;
 function bulk(f){
  if(B?.dirty){const m=new Map(items.map(x=>[x.id,x]));B.cards=B.cards.flatMap(c=>{if(!c.id||altered(c))return[c];const x=m.get(c.id);return x?[x.up==c.up?c:toCard(x)]:[]})}
@@ -310,12 +313,14 @@ function tidy(M){
   const ok=()=>{const v=i.value.trim();if(!v)return toast('内容を入力してください。');act(KN[k.value]+'の追加',()=>{c.lines.push({k:k.value,v,raw:v,set:1,hand:1});touch(c)})};i.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();ok()}};
   return el('div',{class:'adf'},k,i,el('button',{onclick:()=>{ad=null;draw()}},'やめる'),el('button',{id:'adok',class:'main',onclick:ok},'足す'))}
  function draw(){
-  const cur=M&&new Map(items.map(x=>[x.id,x.up])),have=new Set(M?[]:items.map(x=>JSON.stringify([x.name,x.uname,x.user,x.mail,x.tel,x.pw]))),E=C().map(c=>{const e=entry(c),k=JSON.stringify([e.name,e.uname,e.user,e.mail,e.tel,e.pw]);if(have.has(k)){e.dup=true;e.warn.push(M?'同じ内容のものがほかにもあります':'同じものがすでにあります')}have.add(k);if(M){e.on=!c.del;e.ch=altered(c);if(e.ch&&c.id&&cur.get(c.id)!=c.up)e.warn.push('ほかの画面で変更されています。保存すると、この内容で上書きします')}else e.on=c.on??(e.ok&&!e.dup);return e});
+  const cur=M&&new Map(items.map(x=>[x.id,x.up])),ids=new Set(M?C().map(c=>c.id):[]),cnt=new Map(),E=C().map(entry);for(const x of items)if(!ids.has(x.id))cnt.set(fields(x),1);
+  if(M)C().forEach((c,i)=>{if(!c.del){const k=fields(E[i]);cnt.set(k,(cnt.get(k)||0)+1)}});
+  E.forEach((e,i)=>{const c=C()[i],k=fields(e);e.dup=M?!c.del&&cnt.get(k)>1:cnt.has(k);if(e.dup)e.warn.push(place(e.folder)+'に全く同じものがあるので、'+(M?'保存':'追加')+'できません');if(M){e.on=!c.del;e.ch=altered(c);if(e.ch&&c.id&&cur.get(c.id)!=c.up)e.warn.push('ほかの画面で変更されています。保存すると、この内容で上書きします')}else{e.on=!e.dup&&(c.on??e.ok);if(e.on)cnt.set(k,1)}});
   at=sel?.[0]??fo??ed?.[0]??ad??at;const A=C()[at],find=()=>[...host.children].find(x=>x.card===A)||host.children[at],was=find()?.getBoundingClientRect().top,w1=norm(find1.trim());vis=new Set();
   const nh=el('div',{class:'cards'},...C().flatMap((c,ci)=>{
    const e=E[ci],s=sel?.[0]==ci||ed?.[0]==ci||fo==ci||ad==ci||at==ci;if(!s&&(only=='w'&&!e.warn.length||only=='c'&&!e.ch||w1&&!norm([...FK,'folder'].map(k=>e[k]).join(' ')).includes(w1)))return[];vis.add(c);
    const sig=JSON.stringify([c,ci,e.on,e.ch,e.warn,e.name,e.folder,sel?.[0]==ci&&sel[1],ed?.[0]==ci&&ed[1],ad==ci]),old=memo.get(c);if(old?.sig==sig&&ed?.[0]!=ci&&ad!=ci)return[old.el];
-   const cb=el('input',{type:'checkbox',checked:e.on,'aria-label':e.name+'を追加する',onchange:()=>act('「'+sh1(e.name)+'」の選択',()=>c.on=cb.checked)});
+   const cb=el('input',{type:'checkbox',checked:e.on,disabled:!!e.dup,'aria-label':e.name+'を追加する',onchange:()=>act('「'+sh1(e.name)+'」の選択',()=>c.on=cb.checked)});
    const box=el('section',{class:'card'+(e.on?'':' off'),card:c},el(M?'div':'label',{class:'ch'},...(M?[]:[cb]),el('b',{},e.name),...(M&&e.ch?[el('small',{class:'tagc'},c.del?'削除':c.id?'変更あり':'新しい1件')]:[]),...(e.folder?[el('small',{class:'tagf'},e.folder)]:[])),
     ...c.lines.map((l,li)=>{
      if(ed?.[0]==ci&&ed[1]==li){const ml=M&&l.k=='memo',i=el(ml?'textarea':'input',{id:'eline',value:l.v,autocomplete:'off',autocapitalize:'off',spellcheck:false,enterKeyHint:'done','aria-label':'文字を直す'}),done=()=>{if(!ed)return;ed=null;const v=i.value.trim();v==l.v?draw():act('文字の修正',()=>{l.v=l.raw=v;delete l.lab;l.set=1;if(!v)c.lines.splice(li,1);touch(c)})};i.setAttribute('autocorrect','off');i.onkeydown=k=>{if(k.key=='Enter'&&!ml&&!k.isComposing){k.preventDefault();done()}};return el('div',{class:'edl'},i,el('button',{id:'edone',class:'main',onclick:done},'決定'))}
@@ -325,11 +330,11 @@ function tidy(M){
     el('div',{class:'cf'},el('button',{class:'adb',onclick:()=>{ad=ad==ci?null:ci;sel=ed=fo=null;draw()}},'項目を足す'),el('button',{class:'fob',onclick:()=>{fo=fo==ci?null:ci;sel=ed=ad=null;draw();show(ci)}},'フォルダ: '+(e.folder||'なし')),...(M?[el('button',{class:'del dl1',onclick:()=>act('「'+sh1(e.name)+'」の'+(c.del?'削除の取りやめ':'削除'),()=>{at=ci;sel=null;c.del=!c.del})},c.del?'削除をやめる':'削除')]:[])));memo.set(c,{sig,el:box});return[box]}));
   host.replaceWith(nh);host=nh;const now=find()?.getBoundingClientRect().top;if(was!=null&&now!=null)SC.scrollTop+=now-was;
   if(M){const d=C().filter(c=>c.del&&c.id).length,n=C().filter((c,i)=>E[i].ch&&!c.del).length,w=E.filter(e=>e.warn.length).length;head.textContent=(vis.size<E.length?E.length+'件のうち'+vis.size+'件を表示中。':E.length+'件あります。')+(n||d?'変更'+n+'件、削除'+d+'件。':'まだ変更はありません。')+(w?'確認してほしいものが'+w+'件あります。':'');btn.textContent=n+d+'件の変更を保存';btn.disabled=!(n+d);
-   btn.onclick=guard(async()=>{const up=Date.now(),m=new Map(items.map(x=>[x.id,x]));C().forEach((c,i)=>{const e=E[i];if(!e.ch)return;if(c.del){if(c.id)m.delete(c.id);return}const id=c.id||crypto.randomUUID(),x={id};for(const k of FK)x[k]=e[k];x.folder=e.folder;x.up=up;m.set(id,x)});await commit([...m.values()],'まとめて編集（'+(n+d)+'件）');changed();const f=X.scope;B=null;saveEdit();q='';list(f||null);toast(n+d+'件の変更を保存しました')});
+   btn.onclick=guard(async()=>{const bad=E.filter(e=>e.ch&&e.dup).length;if(bad)throw Error('全く同じものが'+bad+'件あるため保存できません。「確認が必要なものだけ」で表示して、直してください。');const up=Date.now(),m=new Map(items.map(x=>[x.id,x]));C().forEach((c,i)=>{const e=E[i];if(!e.ch)return;if(c.del){if(c.id)m.delete(c.id);return}const id=c.id||crypto.randomUUID(),x={id};for(const k of FK)x[k]=e[k];x.folder=e.folder;x.up=up;m.set(id,x)});await commit([...m.values()],'まとめて編集（'+(n+d)+'件）');changed();const f=X.scope;B=null;saveEdit();q='';list(f||null);toast(n+d+'件の変更を保存しました')});
   }else{const n=E.filter(e=>e.on).length,w=E.filter(e=>e.warn.length).length;
   head.textContent=E.length+'件あります。'+(w?'確認してほしいものが'+w+'件あります。':'このまま追加できます。');btn.textContent=n+'件を追加する';btn.disabled=!n;
-  btn.onclick=guard(async()=>{const up=Date.now(),add=E.filter(e=>e.on),rest=C().filter((c,i)=>!E[i].on),before={text:D.text,cards:JSON.parse(JSON.stringify(C()))};if(D.pasted)navigator.clipboard?.writeText('').catch(()=>{});
-   await commit([...items,...add.map(e=>({id:crypto.randomUUID(),name:e.name,uname:e.uname,user:e.user,mail:e.mail,tel:e.tel,pw:e.pw,url:e.url,memo:e.memo,folder:e.folder,up}))],add.length+'件の取り込み',S,before);changed();for(const c of rest)c.on=false;D=rest.length?{text:'',cards:rest}:null;saveDraft();q='';list(null);toast(add.length+'件を追加しました'+(rest.length?'。残り'+rest.length+'件は「取り込み」にあります':''))})}
+  btn.onclick=guard(async()=>{const up=Date.now(),add=E.filter(e=>e.on),rest=C().filter((c,i)=>!E[i].on&&!E[i].dup),sk=E.filter(e=>e.dup).length,before={text:D.text,cards:JSON.parse(JSON.stringify(C()))};if(D.pasted)navigator.clipboard?.writeText('').catch(()=>{});
+   await commit([...items,...add.map(e=>({id:crypto.randomUUID(),name:e.name,uname:e.uname,user:e.user,mail:e.mail,tel:e.tel,pw:e.pw,url:e.url,memo:e.memo,folder:e.folder,up}))],add.length+'件の取り込み',S,before);changed();for(const c of rest)c.on=false;D=rest.length?{text:'',cards:rest}:null;saveDraft();q='';list(null);toast(add.length+'件を追加しました'+(sk?'。同じもの'+sk+'件は省きました':'')+(rest.length?'。残り'+rest.length+'件は「取り込み」にあります':''))})}
   sheet();host.querySelector('.on')?.scrollIntoView({block:'nearest'});if(ad!=null)host.querySelector('.adf')?.scrollIntoView({block:'center'});if(ed){const i=$('eline');i.focus();i.scrollIntoView({block:'center'})}}
  function sheet(){
   bar.hidden=!!sel||fo!=null;bar.replaceChildren(...(bar.hidden?[]:[...ub(),btn]));sh.hidden=!sel&&fo==null;document.body.classList.toggle('sh',!sh.hidden);if(sh.hidden)return sh.replaceChildren();
@@ -369,6 +374,7 @@ function help(){
  h('コピーして使う','一覧の「コピー」でパスワードをコピーします。名前を押すと、ユーザー名・ID・メールアドレス・電話番号・メモも見られます。30秒後にコピーを消そうとしますが、端末によっては残ります。','一覧を開く',()=>list(null)),
  h('フォルダに分ける','「フォルダを作る」で名前を決め、入れるものを選びます。フォルダを開いて「フォルダを編集」を押すと、名前や中身を変えられます。解除しても中身は消えません。','フォルダを作る',()=>folder(null)),
  h('探す','一覧の検索欄に、名前・ユーザー名・ID・メールアドレス・電話番号・サイト・フォルダの一部を入れます。'),
+ h('同じものを登録しようとしたとき','同じフォルダに、全部の項目が同じものがあると登録できません。フォルダが違うか、どこか1つでも違えば登録できます。'),
  h('直す・消す','一覧で名前を押し、「編集」か「削除」を選びます。編集中は、下の「保存」で反映、「変更を破棄」で元のまま戻ります。削除と破棄は、2回押すと実行されます。'),
  h('バックアップを取る','設定の「書き出す」で、暗号化したまま保存します。端末の外にもコピーしてください。','設定を開く',settings),
  h('バックアップから戻す','金庫が空になったときは、最初の画面の「バックアップから復元」を使います。今の中身に足すときは、設定の「バックアップを読み込む」を使います。同じものは新しいほうが残り、削除したものは戻ります。','設定を開く',settings),
@@ -405,7 +411,7 @@ function settings(){
  try{navigator.serviceWorker?.ready.then(()=>off.textContent='オフライン利用: 準備完了。機内モードでも開けます。').catch(()=>{})}catch{}
  const slot=el('div');
  page('設定',null,'set',el('p',{class:'ver'},el('b',{},'バージョン 第'+VER+'版'),' ('+VDATE+')'),
- el('section',{class:'s'},el('h2',{},'バックアップ'),el('p',{class:'mut'},(+get('-bk')?'前回の書き出し: '+new Date(+get('-bk')).toLocaleDateString('ja-JP')+'。':'まだ書き出していません。')+'暗号化されたまま書き出します。開くにはその時点のマスターパスワードが必要です。'),el('button',{id:'exp',class:'main',onclick:exp},'書き出す'),el('button',{id:'imp',onclick:()=>pick(t=>{const[l,i]=pwf('bp','バックアップのマスターパスワード');slot.replaceChildren(el('form',{onsubmit:guard(async()=>{const z=await open(t,i.value),m=new Map(items.map(k=>[k.id,k]));for(const k of z.items)if(!m.has(k.id)||m.get(k.id).up<k.up)m.set(k.id,k);await commit([...m.values()],'バックアップの読み込み');put('-ch',Date.now());list();toast('読み込みました')})},l,el('button',{id:'impgo',class:'main'},'今の中身に追加する')))})},'バックアップを読み込む'),slot),
+ el('section',{class:'s'},el('h2',{},'バックアップ'),el('p',{class:'mut'},(+get('-bk')?'前回の書き出し: '+new Date(+get('-bk')).toLocaleDateString('ja-JP')+'。':'まだ書き出していません。')+'暗号化されたまま書き出します。開くにはその時点のマスターパスワードが必要です。'),el('button',{id:'exp',class:'main',onclick:exp},'書き出す'),el('button',{id:'imp',onclick:()=>pick(t=>{const[l,i]=pwf('bp','バックアップのマスターパスワード');slot.replaceChildren(el('form',{onsubmit:guard(async()=>{const z=await open(t,i.value),m=new Map(items.map(k=>[k.id,k]));const hv=new Set(items.map(fields));let sk=0;for(const k of z.items){if(!m.has(k.id)){if(hv.has(fields(k))){sk++;continue}hv.add(fields(k));m.set(k.id,k)}else if(m.get(k.id).up<k.up)m.set(k.id,k)}await commit([...m.values()],'バックアップの読み込み');put('-ch',Date.now());list();toast('読み込みました'+(sk?'。同じもの'+sk+'件は省きました':''))})},l,el('button',{id:'impgo',class:'main'},'今の中身に追加する')))})},'バックアップを読み込む'),slot),
  el('section',{class:'s'},el('h2',{},'ロックとオフライン'),el('label',{},'操作しないとき自動でロックするまで',sel),off),
  el('section',{class:'s'},el('h2',{},'アプリの更新'),el('p',{class:'mut'},'新しい版があれば、その場で切り替えます。切り替わると、マスターパスワードの入力画面に戻ります。中身はそのままです。'),el('button',{id:'upd',onclick:guard(e=>update(e.currentTarget))},'更新を確認する')),
  el('section',{class:'s'},el('h2',{},'マスターパスワードの変更'),el('form',{onsubmit:guard(async()=>{const w=weak(n.value)||(n.value!=r.value&&'2つの入力が一致していません。');if(w)throw Error(w);await open(get(''),o.value);const salt=b64(rnd(16));await commit(items,'',{key:await derive(n.value,un(salt),ITER),salt,iter:ITER});saveDraft();if(B?.dirty)saveEdit();else B=null;put('-ch',Date.now());list();toast('変更しました。バックアップも取り直してください。')})},a,b,c,el('button',{id:'chg'},'変更する'))))}
