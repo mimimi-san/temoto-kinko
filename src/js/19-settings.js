@@ -81,6 +81,35 @@ function showSettings() {
     },
     ...[1, 3, 10].map(v => el('option', { value: v, selected: v == lockMinutes }, v + '分')),
   );
+  const markTheme = () => {
+      for (const b of themeButtons) {
+        const on = b.dataset.v == theme;
+        b.className = on ? 'main' : '';
+        b.setAttribute('aria-pressed', String(on));
+      }
+    },
+    themeButtons = [
+      ['', '自動'],
+      ['light', 'ライト'],
+      ['dark', 'ダーク'],
+    ].map(([v, label]) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          id: 'th-' + (v || 'auto'),
+          'data-v': v,
+          onclick: () => {
+            theme = v;
+            applyTheme();
+            markTheme();
+            writeStore('-theme', v);
+          },
+        },
+        label,
+      ),
+    );
+  markTheme();
   const pwf = (id, l) => {
     const i = el('input', { id, type: 'password', autocomplete: 'off', required: true, 'aria-label': l });
     return [el('label', {}, l, withClearButton(i, { what: l })), i];
@@ -192,6 +221,13 @@ function showSettings() {
     el(
       'section',
       { class: 's' },
+      el('h2', {}, '画面の色'),
+      el('div', { class: 'three eq', role: 'group', 'aria-label': '画面の色' }, ...themeButtons),
+      el('p', { class: 'mut' }, '「自動」は、スマホの設定に合わせて切り替わります。'),
+    ),
+    el(
+      'section',
+      { class: 's' },
       el('h2', {}, 'ロックとオフライン'),
       el('label', {}, '操作しないとき自動でロックするまで', sel),
       off,
@@ -262,6 +298,7 @@ $('tabs').onclick = e => {
   if (!t) return;
   if (t != currentTab) return switchTab(t);
   if (t != 'list') {
+    stopMomentum();
     if (view.kind == 'trash') showSettings();
     scroller.scrollTop = 0;
     return;

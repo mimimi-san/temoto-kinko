@@ -33,6 +33,7 @@ const markCurrentTab = () => {
     b.dataset.t == currentTab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
 };
 function switchTab(tab) {
+  stopMomentum();
   if (tab == currentTab) return;
   const p = tabPages[tab];
   if (tab == 'help') return showHelp();
@@ -74,6 +75,29 @@ function openInTab(tab, kind, f) {
   f();
 }
 const returnToList = f => openInTab('list', '', () => showList(f));
+/* 指で払ったあとの勢いを止める。残っていると、画面を替えたり一番上に戻したりしても、また動いてしまう。
+   一瞬だけスクロールできなくすると、iPhoneもそこで止める */
+let momentumStop = null;
+function stopMomentum() {
+  stopGlide();
+  const me = (momentumStop = { y: null, end: performance.now() + 80 }),
+    hold = () => {
+      if (momentumStop != me) return;
+      const done = performance.now() >= me.end || gliding;
+      if (done) {
+        scroller.style.overflowY = '';
+        momentumStop = null;
+      }
+      if (!gliding && scroller.scrollTop != me.y) scroller.scrollTop = me.y;
+      if (!done) requestAnimationFrame(hold);
+    };
+  scroller.style.overflowY = 'hidden';
+  /* 位置は、このあと呼んだ側が決める。決まったところを覚えて、止まるまで押さえておく */
+  queueMicrotask(() => {
+    me.y = scroller.scrollTop;
+    requestAnimationFrame(hold);
+  });
+}
 /* 同じ画面を作り直すとき、見えていた行を同じ高さに残す。上の案内が増えても、行が消えても、ずれない */
 const rowsOf = () => [...$('view').querySelectorAll('[data-k]')];
 function holdPlace() {
@@ -92,7 +116,7 @@ function holdPlace() {
   };
 }
 function renderPage(t, back, tab, ...c) {
-  stopGlide();
+  stopMomentum();
   /* 一覧を離れるときの位置を覚えておき、戻ったときに使う */
   if (currentTab == 'list' && view.kind == 'list') listScroll[view.f] = scroller.scrollTop;
   saveHelpState();

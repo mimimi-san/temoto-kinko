@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sjctypgfXau0hNxIaUEk0urSwhWYOj083elJAmgjszY='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aTsrdWG90e4o7v9XESR/StD7SiXnS67hEaG45+2Fte0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -17,6 +17,9 @@
   --line: light-dark(#ddd6c2, #453e2c);
   --field: light-dark(#f6f2e6, #2c2719);
   --bad: light-dark(#b3261e, #ff9a8f);
+  /* 頭文字の四角と＋。暗い画面では黒と黄色を入れ替える */
+  --tile: light-dark(#1d1a12, #f4bd1a);
+  --tile-ink: light-dark(#f4bd1a, #1d1a12);
 }
 * {
   box-sizing: border-box;
@@ -683,8 +686,8 @@ main > .bar {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--k);
-  color: var(--y);
+  background: var(--tile);
+  color: var(--tile-ink);
   display: grid;
   place-items: center;
   font-size: 15px;
@@ -968,18 +971,12 @@ pre {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: var(--k);
-  color: var(--y);
+  background: var(--tile);
+  color: var(--tile-ink);
   display: grid;
   place-items: center;
   font-style: normal;
   font-size: 20px;
-}
-@media (prefers-color-scheme: dark) {
-  .row i {
-    background: var(--y);
-    color: var(--k);
-  }
 }
 .row span {
   grid-column: 2;
@@ -1206,11 +1203,9 @@ header button {
   height: 28px;
   padding: 0;
 }
-@media (prefers-color-scheme: dark) {
-  #tabs #plus {
-    background: var(--y);
-    color: var(--k);
-  }
+#tabs #plus {
+  background: var(--tile);
+  color: var(--tile-ink);
 }
 #snack,
 #dlg.menu > div {
@@ -1551,8 +1546,8 @@ body:has(#gate:not([hidden])) {
   white-space: nowrap;
 }
 .ptabs > .pplus {
-  background: var(--k);
-  color: var(--y);
+  background: var(--tile);
+  color: var(--tile-ink);
   border-radius: 16px;
   padding: 10px 0;
   margin-inline: 4px;
@@ -1637,7 +1632,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 33,
+  APP_VERSION = 34,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -1657,6 +1652,13 @@ const removeStore = k => {
   if (isVolatile) delete memoryStore[k];
   else localStorage.removeItem(STORAGE_KEY + k);
 };
+/* 画面の色。'' は端末の設定に合わせる */
+let theme = readStore('-theme') || '';
+const applyTheme = () => {
+  if (theme != 'light' && theme != 'dark') theme = '';
+  document.documentElement.style.colorScheme = theme;
+};
+applyTheme();
 const toBase64 = u => {
     let s = '';
     for (const b of u) s += String.fromCharCode(b);
@@ -3025,6 +3027,7 @@ const markCurrentTab = () => {
     b.dataset.t == currentTab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
 };
 function switchTab(tab) {
+  stopMomentum();
   if (tab == currentTab) return;
   const p = tabPages[tab];
   if (tab == 'help') return showHelp();
@@ -3066,6 +3069,29 @@ function openInTab(tab, kind, f) {
   f();
 }
 const returnToList = f => openInTab('list', '', () => showList(f));
+/* 指で払ったあとの勢いを止める。残っていると、画面を替えたり一番上に戻したりしても、また動いてしまう。
+   一瞬だけスクロールできなくすると、iPhoneもそこで止める */
+let momentumStop = null;
+function stopMomentum() {
+  stopGlide();
+  const me = (momentumStop = { y: null, end: performance.now() + 80 }),
+    hold = () => {
+      if (momentumStop != me) return;
+      const done = performance.now() >= me.end || gliding;
+      if (done) {
+        scroller.style.overflowY = '';
+        momentumStop = null;
+      }
+      if (!gliding && scroller.scrollTop != me.y) scroller.scrollTop = me.y;
+      if (!done) requestAnimationFrame(hold);
+    };
+  scroller.style.overflowY = 'hidden';
+  /* 位置は、このあと呼んだ側が決める。決まったところを覚えて、止まるまで押さえておく */
+  queueMicrotask(() => {
+    me.y = scroller.scrollTop;
+    requestAnimationFrame(hold);
+  });
+}
 /* 同じ画面を作り直すとき、見えていた行を同じ高さに残す。上の案内が増えても、行が消えても、ずれない */
 const rowsOf = () => [...$('view').querySelectorAll('[data-k]')];
 function holdPlace() {
@@ -3084,7 +3110,7 @@ function holdPlace() {
   };
 }
 function renderPage(t, back, tab, ...c) {
-  stopGlide();
+  stopMomentum();
   /* 一覧を離れるときの位置を覚えておき、戻ったときに使う */
   if (currentTab == 'list' && view.kind == 'list') listScroll[view.f] = scroller.scrollTop;
   saveHelpState();
@@ -7459,6 +7485,19 @@ function showHelp() {
         ['消した中身は戻せません。マスターパスワードを覚えているバックアップがあれば、そこから戻せます。'],
       ),
       h(
+        '画面の色を変える',
+        '明るい画面と暗い画面を選べます。',
+        [
+          openSettings(),
+          [
+            '「画面の色」で、好きなほうを押します。',
+            el('div', { class: 'three eq' }, bt('自動', 'main'), bt('ライト'), mk(bt('ダーク'))),
+          ],
+        ],
+        ...toSettings,
+        ['「自動」にすると、スマホの設定に合わせて切り替わります。'],
+      ),
+      h(
         'アプリを新しくする',
         '新しい版があれば、切り替えます。中身はそのまま残ります。',
         [openSettings(), ['「更新を確認する」を押します。', mk(bt('更新を確認する'))]],
@@ -7559,6 +7598,35 @@ function showSettings() {
     },
     ...[1, 3, 10].map(v => el('option', { value: v, selected: v == lockMinutes }, v + '分')),
   );
+  const markTheme = () => {
+      for (const b of themeButtons) {
+        const on = b.dataset.v == theme;
+        b.className = on ? 'main' : '';
+        b.setAttribute('aria-pressed', String(on));
+      }
+    },
+    themeButtons = [
+      ['', '自動'],
+      ['light', 'ライト'],
+      ['dark', 'ダーク'],
+    ].map(([v, label]) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          id: 'th-' + (v || 'auto'),
+          'data-v': v,
+          onclick: () => {
+            theme = v;
+            applyTheme();
+            markTheme();
+            writeStore('-theme', v);
+          },
+        },
+        label,
+      ),
+    );
+  markTheme();
   const pwf = (id, l) => {
     const i = el('input', { id, type: 'password', autocomplete: 'off', required: true, 'aria-label': l });
     return [el('label', {}, l, withClearButton(i, { what: l })), i];
@@ -7670,6 +7738,13 @@ function showSettings() {
     el(
       'section',
       { class: 's' },
+      el('h2', {}, '画面の色'),
+      el('div', { class: 'three eq', role: 'group', 'aria-label': '画面の色' }, ...themeButtons),
+      el('p', { class: 'mut' }, '「自動」は、スマホの設定に合わせて切り替わります。'),
+    ),
+    el(
+      'section',
+      { class: 's' },
       el('h2', {}, 'ロックとオフライン'),
       el('label', {}, '操作しないとき自動でロックするまで', sel),
       off,
@@ -7740,6 +7815,7 @@ $('tabs').onclick = e => {
   if (!t) return;
   if (t != currentTab) return switchTab(t);
   if (t != 'list') {
+    stopMomentum();
     if (view.kind == 'trash') showSettings();
     scroller.scrollTop = 0;
     return;

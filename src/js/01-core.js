@@ -3,7 +3,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 33,
+  APP_VERSION = 34,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -23,6 +23,13 @@ const removeStore = k => {
   if (isVolatile) delete memoryStore[k];
   else localStorage.removeItem(STORAGE_KEY + k);
 };
+/* 画面の色。'' は端末の設定に合わせる */
+let theme = readStore('-theme') || '';
+const applyTheme = () => {
+  if (theme != 'light' && theme != 'dark') theme = '';
+  document.documentElement.style.colorScheme = theme;
+};
+applyTheme();
 const toBase64 = u => {
     let s = '';
     for (const b of u) s += String.fromCharCode(b);

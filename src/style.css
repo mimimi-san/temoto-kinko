@@ -8,6 +8,9 @@
   --line: light-dark(#ddd6c2, #453e2c);
   --field: light-dark(#f6f2e6, #2c2719);
   --bad: light-dark(#b3261e, #ff9a8f);
+  /* 頭文字の四角と＋。暗い画面では黒と黄色を入れ替える */
+  --tile: light-dark(#1d1a12, #f4bd1a);
+  --tile-ink: light-dark(#f4bd1a, #1d1a12);
 }
 * {
   box-sizing: border-box;
@@ -674,8 +677,8 @@ main > .bar {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--k);
-  color: var(--y);
+  background: var(--tile);
+  color: var(--tile-ink);
   display: grid;
   place-items: center;
   font-size: 15px;
@@ -959,18 +962,12 @@ pre {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: var(--k);
-  color: var(--y);
+  background: var(--tile);
+  color: var(--tile-ink);
   display: grid;
   place-items: center;
   font-style: normal;
   font-size: 20px;
-}
-@media (prefers-color-scheme: dark) {
-  .row i {
-    background: var(--y);
-    color: var(--k);
-  }
 }
 .row span {
   grid-column: 2;
@@ -1197,11 +1194,9 @@ header button {
   height: 28px;
   padding: 0;
 }
-@media (prefers-color-scheme: dark) {
-  #tabs #plus {
-    background: var(--y);
-    color: var(--k);
-  }
+#tabs #plus {
+  background: var(--tile);
+  color: var(--tile-ink);
 }
 #snack,
 #dlg.menu > div {
@@ -1542,8 +1537,8 @@ body:has(#gate:not([hidden])) {
   white-space: nowrap;
 }
 .ptabs > .pplus {
-  background: var(--k);
-  color: var(--y);
+  background: var(--tile);
+  color: var(--tile-ink);
   border-radius: 16px;
   padding: 10px 0;
   margin-inline: 4px;
