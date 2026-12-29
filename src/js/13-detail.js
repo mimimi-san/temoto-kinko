@@ -106,7 +106,7 @@ function showDetail(id, ret = backToList) {
           return el(
             'section',
             { class: 'lk' },
-            el('h3', {}, 'ログインに使うアカウント'),
+            el('h3', {}, '連携: ログインに使うアカウント'),
             el(
               'p',
               { class: 'err' },
@@ -118,7 +118,7 @@ function showDetail(id, ret = backToList) {
         return el(
           'section',
           { class: 'lk' },
-          el('h3', {}, 'ログインに使うアカウント'),
+          el('h3', {}, '連携: ログインに使うアカウント'),
           open1(y),
           /* 自分に入れた項目が優先。連携先の同じ項目は出さない */
           ...loginRows(y, x),
@@ -177,8 +177,9 @@ function showEditForm(item) {
       autocomplete: 'off',
       autocapitalize: 'off',
       spellcheck: false,
+      'aria-label': l,
     });
-    return [el('label', {}, l, i), i];
+    return [el('label', {}, l, withClearButton(i, { canRestore: true, what: l })), i];
   };
   const [a, n] = mk('n', '名前', item?.name),
     [by, yo] = mk('yo', 'よみがな（検索用）', item?.yomi),
@@ -211,7 +212,7 @@ function showEditForm(item) {
       /* 空の欄には、連携先のどれが使われるかを薄く出す */
       for (const [k, input] of Object.entries({ uname: un, user: u, lid: ld, mail: em, tel: tl, pw: p })) {
         const y = a.find(y => y[k]);
-        input.placeholder = y ? '空なら' + y.name + 'のもの' + (k == 'pw' ? '' : ': ' + y[k]) : '';
+        input.placeholder = y ? '空なら' + y.name + 'のもの' + (k == 'pw' ? '' : ': ' + y[k]) : ' ';
       }
       linkBox.replaceChildren(
         el('p', { style: 'font-weight:700;font-size:15px' }, 'ログインに使うアカウント（連携）'),
@@ -405,7 +406,7 @@ function showEditForm(item) {
       ),
       d,
       el('label', {}, 'フォルダ', sel),
-      nf,
+      withClearButton(nf, { canRestore: true, what: 'フォルダの名前' }),
       e,
       moreFields,
       el('div', { class: 'two bar' }, drop, el('button', { id: 'save', class: 'main' }, '保存')),

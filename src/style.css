@@ -627,13 +627,27 @@ main > .bar {
 .sr {
   position: relative;
 }
-.sr input {
-  padding-right: 52px;
+.sr > input,
+.sr > textarea {
+  display: block;
+  padding-right: 48px;
+}
+.sr > :placeholder-shown {
+  padding-right: 12px;
+  text-overflow: ellipsis;
+}
+.sr > :placeholder-shown:has(~ .sz:not([hidden])) {
+  padding-right: 72px;
+}
+.sr > :placeholder-shown ~ .cx:not(.sz),
+.sr > :is(input, textarea):not(:placeholder-shown) ~ .sz,
+.sr:has(> input[hidden]) {
+  display: none;
 }
 .sr input::-webkit-search-cancel-button {
   display: none;
 }
-.sx {
+.cx {
   position: absolute;
   right: 2px;
   top: 0;
@@ -642,6 +656,13 @@ main > .bar {
   background: none;
   font-size: 24px;
   line-height: 1;
+}
+.cx.sz {
+  width: 64px;
+  font-size: 15px;
+}
+#gate .sr .cx {
+  text-decoration: none;
 }
 .step {
   display: grid;
@@ -1482,4 +1503,27 @@ body:has(#gate:not([hidden])) {
 /* 入力中は隠す。場所は残すので、中身は動かない */
 .kb .bar {
   visibility: hidden;
+}
+/* 連携の情報は、どこからどこまでかが分かるように1つの枠で囲む */
+.stack > .lk,
+.pic > .lk {
+  margin-block: 6px;
+  border: 2px solid var(--y);
+  border-radius: 18px;
+  padding: 12px 10px 10px;
+}
+.lk h3 {
+  padding-inline: 6px;
+  color: var(--ink);
+}
+.lk .it {
+  border: 0;
+  padding-inline: 6px;
+}
+.lk .it + .it {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.lk > p {
+  padding-inline: 6px;
 }

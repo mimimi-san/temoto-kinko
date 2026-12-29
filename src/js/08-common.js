@@ -344,29 +344,39 @@ const folderIcon = () => {
   s.append(back, p);
   return s;
 };
-/* 検索欄に、文字を一度で消す×を付ける */
-const withClearButton = i => {
-  const x = el(
-      'button',
-      {
-        type: 'button',
-        class: 'sx',
-        'aria-label': '検索の文字を消す',
-        onclick: () => {
-          i.value = '';
-          i.dispatchEvent(new Event('input'));
-          f();
-        },
-      },
-      '×',
-    ),
-    f = () => {
-      x.hidden = !i.value;
-    };
-  x.onpointerdown = e => e.preventDefault();
-  i.addEventListener('input', f);
-  f();
-  return el('div', { class: 'sr' }, i, x);
+/**
+ * 入力欄に、文字を一度で消す×を付ける。空のときの見た目は、CSSが :placeholder-shown で見分ける
+ * canRestore なら、消した直後だけ「戻す」を出す。金庫を開けるパスワードでは、消した文字を覚えないよう使わない
+ */
+const withClearButton = (i, { canRestore = false, focus = true, cls = 'cx', what = '入力した文字' } = {}) => {
+  let removed = '';
+  const put = v => {
+      i.value = v;
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+      if (focus) i.focus({ preventScroll: true });
+    },
+    button = (name, text, label, go) => {
+      const b = el('button', { type: 'button', class: name, 'aria-label': label, onclick: go }, text);
+      /* 押しても欄の選択を外さない。キーボードが閉じて画面が動くのを防ぐ */
+      b.onpointerdown = b.onmousedown = e => e.preventDefault();
+      return b;
+    },
+    back = button('cx sz', '戻す', what + 'を戻す', () => put(removed)),
+    clear = button(cls, '×', what + 'を消す', () => {
+      const v = i.value;
+      put('');
+      if (canRestore) {
+        removed = v;
+        back.hidden = false;
+      }
+    });
+  back.hidden = true;
+  i.placeholder ||= ' ';
+  i.addEventListener('input', () => {
+    removed = '';
+    back.hidden = true;
+  });
+  return el('div', { class: 'sr' }, i, clear, back);
 };
 const moreButton = (name, go) =>
   el('button', { class: 'mo', 'aria-label': name + 'のメニュー', onclick: go }, lineIcon('more'));

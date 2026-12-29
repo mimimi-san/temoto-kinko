@@ -2,6 +2,9 @@ function showList(f = currentFolder) {
   while (f && !folderMap.has(f)) f = parentPath(f);
   f = f || null;
   currentFolder = f;
+  /* 削除や元に戻すなどで同じ場所を作り直すときは、見ていた位置のままにする */
+  const hold =
+    currentTab == 'list' && ['list', 'sel'].includes(view.kind) && view.f == (f || '') ? holdPlace() : null;
   const ul = el('ul'),
     inp = el('input', {
       id: 'search',
@@ -146,7 +149,7 @@ function showList(f = currentFolder) {
     f ? () => goUp(parentPath(f)) : null,
     'list',
     ...(f && parentPath(f) ? [breadcrumb(f, goUp)] : []),
-    withClearButton(inp),
+    withClearButton(inp, { focus: false, cls: 'cx sx', what: '検索の文字' }),
     ...(site
       ? [
           el(
@@ -159,9 +162,10 @@ function showList(f = currentFolder) {
     bn,
     ul,
   );
-  view = { kind: 'list', re: () => showList(currentFolder) };
+  view = { kind: 'list', f: f || '', re: () => showList(currentFolder) };
   $('hd').append(headerButton('tm', 'この場所のメニュー', 'more', () => showPlaceMenu(f)));
   showUndoSnack();
+  hold?.();
   /* 長押しで選択を始める */
   let lp = 0;
   const stop = () => clearTimeout(lp);

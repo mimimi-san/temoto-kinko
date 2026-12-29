@@ -82,8 +82,8 @@ function showSettings() {
     ...[1, 3, 10].map(v => el('option', { value: v, selected: v == lockMinutes }, v + '分')),
   );
   const pwf = (id, l) => {
-    const i = el('input', { id, type: 'password', autocomplete: 'off', required: true });
-    return [el('label', {}, l, i), i];
+    const i = el('input', { id, type: 'password', autocomplete: 'off', required: true, 'aria-label': l });
+    return [el('label', {}, l, withClearButton(i, { what: l })), i];
   };
   const [a, o] = pwf('o', '今のマスターパスワード'),
     [b, n] = pwf('n1', '新しいマスターパスワード'),
@@ -100,6 +100,21 @@ function showSettings() {
     null,
     'set',
     el('p', { class: 'ver' }, el('b', {}, 'バージョン 第' + APP_VERSION + '版'), ' (' + APP_DATE + ')'),
+    el(
+      'section',
+      { class: 's' },
+      el('h2', {}, '最近削除した項目'),
+      el(
+        'p',
+        { class: 'mut' },
+        trashItems.length
+          ? trashItems.length + '件あります。削除してから' + TRASH_DAYS + '日間は、元に戻せます。'
+          : 'ありません。削除したものは、ここに' + TRASH_DAYS + '日間残ります。',
+      ),
+      ...(trashItems.length
+        ? [el('button', { id: 'strash', onclick: () => showTrash('set') }, '最近削除した項目を見る')]
+        : []),
+    ),
     el(
       'section',
       { class: 's' },
@@ -247,6 +262,7 @@ $('tabs').onclick = e => {
   if (!t) return;
   if (t != currentTab) return switchTab(t);
   if (t != 'list') {
+    if (view.kind == 'trash') showSettings();
     scroller.scrollTop = 0;
     return;
   }
@@ -259,6 +275,7 @@ $('tabs').onclick = e => {
     });
   query = '';
   showList(null);
+  scroller.scrollTop = 0;
 };
 /* 入力の途中で鍵を押し間違えても、いきなり消えないようにする */
 $('lock').onclick = async () => {

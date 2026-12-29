@@ -117,7 +117,7 @@ function showSelection(folder, firstKey) {
     listEl,
     el('div', { class: 'bar three eq solo' }, moveButton, linkButton, deleteButton),
   );
-  view = { kind: 'sel', re: () => showList() };
+  view = { kind: 'sel', f: folder || '', re: () => showList() };
   $('hd').append(allButton);
   refresh();
   scroller.scrollTop = firstKey ? y : 0;
@@ -162,7 +162,7 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
     n = folderPaths.length + itemIds.length;
   renderPage(
     '移動先を選ぶ',
-    () => (current ? go(parentPath(current)) : showList(source || null)),
+    () => (current ? go(parentPath(current)) : ((currentFolder = source || null), backToList())),
     'list',
     el('p', {}, n + '個を移動します。移動先のフォルダを開いて「ここに移動」を押してください。'),
     breadcrumb(current, go),
@@ -204,7 +204,14 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
                 ['作って開く', () => normalizePath(i.value), 'main'],
                 ['やめる', null],
               ],
-              [el('label', {}, 'フォルダの名前', i)],
+              [
+                el(
+                  'label',
+                  {},
+                  'フォルダの名前',
+                  withClearButton(i, { canRestore: true, what: 'フォルダの名前' }),
+                ),
+              ],
             );
           if (!v || !session) return;
           const p = joinPath(current, v);

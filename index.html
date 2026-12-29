@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TEZFxtYtkivHiXyoJy7DzbmmYvMsFQmZNXe7DVr7iug='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9Jof6jqMSTXA0hmU068aad0S80p3R/MbpwXGARxoOs8='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -636,13 +636,27 @@ main > .bar {
 .sr {
   position: relative;
 }
-.sr input {
-  padding-right: 52px;
+.sr > input,
+.sr > textarea {
+  display: block;
+  padding-right: 48px;
+}
+.sr > :placeholder-shown {
+  padding-right: 12px;
+  text-overflow: ellipsis;
+}
+.sr > :placeholder-shown:has(~ .sz:not([hidden])) {
+  padding-right: 72px;
+}
+.sr > :placeholder-shown ~ .cx:not(.sz),
+.sr > :is(input, textarea):not(:placeholder-shown) ~ .sz,
+.sr:has(> input[hidden]) {
+  display: none;
 }
 .sr input::-webkit-search-cancel-button {
   display: none;
 }
-.sx {
+.cx {
   position: absolute;
   right: 2px;
   top: 0;
@@ -651,6 +665,13 @@ main > .bar {
   background: none;
   font-size: 24px;
   line-height: 1;
+}
+.cx.sz {
+  width: 64px;
+  font-size: 15px;
+}
+#gate .sr .cx {
+  text-decoration: none;
 }
 .step {
   display: grid;
@@ -1492,6 +1513,29 @@ body:has(#gate:not([hidden])) {
 .kb .bar {
   visibility: hidden;
 }
+/* 連携の情報は、どこからどこまでかが分かるように1つの枠で囲む */
+.stack > .lk,
+.pic > .lk {
+  margin-block: 6px;
+  border: 2px solid var(--y);
+  border-radius: 18px;
+  padding: 12px 10px 10px;
+}
+.lk h3 {
+  padding-inline: 6px;
+  color: var(--ink);
+}
+.lk .it {
+  border: 0;
+  padding-inline: 6px;
+}
+.lk .it + .it {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.lk > p {
+  padding-inline: 6px;
+}
 </style></head><body>
 <div id="gate" hidden><div class="pad">
 <svg viewBox="0 0 200 172" aria-hidden="true"><path d="M26 160h26v12H26zM148 160h26v12h-26z" fill="#1d1a12"/><rect x="10" y="4" width="180" height="158" rx="14" fill="#1d1a12"/><rect x="22" y="16" width="156" height="134" rx="7" fill="#fff7e0"/><path d="M178 16v134H29L178 16z" fill="#ead9a4"/><path d="M16 38h9v26h-9zM16 102h9v26h-9z" fill="#b07f00"/><circle cx="104" cy="86" r="46" fill="#b58a14"/><circle cx="100" cy="82" r="46" fill="#1d1a12"/><circle cx="100" cy="82" r="38" fill="none" stroke="#f4bd1a" stroke-width="7" stroke-dasharray="2 9.94"/><circle cx="100" cy="82" r="23" fill="#f4bd1a"/><path d="M97 44h6v34h-6z" fill="#fff7e0"/><circle cx="100" cy="82" r="8" fill="#1d1a12"/></svg>
@@ -1510,8 +1554,8 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 30,
-  APP_DATE = '2026年12月29日',
+  APP_VERSION = 31,
+  APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
   isVolatile = false;
@@ -2928,8 +2972,27 @@ function openInTab(tab, kind, f) {
   f();
 }
 const returnToList = f => openInTab('list', '', () => showList(f));
+/* 同じ画面を作り直すとき、見えていた行を同じ高さに残す。上の案内が増えても、行が消えても、ずれない */
+const rowsOf = () => [...$('view').querySelectorAll('[data-k]')];
+function holdPlace() {
+  const y = scroller.scrollTop,
+    top = scroller.getBoundingClientRect().top,
+    seen = rowsOf()
+      .map(e => [e.dataset.k, e.getBoundingClientRect()])
+      .filter(([, r]) => r.bottom > top)
+      .map(([k, r]) => [k, r.top]);
+  return () => {
+    scroller.scrollTop = y;
+    if (!y) return;
+    const now = new Map(rowsOf().map(e => [e.dataset.k, e])),
+      kept = seen.find(([k]) => now.has(k));
+    if (kept) scroller.scrollTop += now.get(kept[0]).getBoundingClientRect().top - kept[1];
+  };
+}
 function renderPage(t, back, tab, ...c) {
   stopGlide();
+  /* 一覧を離れるときの位置を覚えておき、戻ったときに使う */
+  if (currentTab == 'list' && view.kind == 'list') listScroll[view.f] = scroller.scrollTop;
   saveHelpState();
   inHelp = false;
   removeBottomPad();
@@ -3303,29 +3366,39 @@ const folderIcon = () => {
   s.append(back, p);
   return s;
 };
-/* 検索欄に、文字を一度で消す×を付ける */
-const withClearButton = i => {
-  const x = el(
-      'button',
-      {
-        type: 'button',
-        class: 'sx',
-        'aria-label': '検索の文字を消す',
-        onclick: () => {
-          i.value = '';
-          i.dispatchEvent(new Event('input'));
-          f();
-        },
-      },
-      '×',
-    ),
-    f = () => {
-      x.hidden = !i.value;
-    };
-  x.onpointerdown = e => e.preventDefault();
-  i.addEventListener('input', f);
-  f();
-  return el('div', { class: 'sr' }, i, x);
+/**
+ * 入力欄に、文字を一度で消す×を付ける。空のときの見た目は、CSSが :placeholder-shown で見分ける
+ * canRestore なら、消した直後だけ「戻す」を出す。金庫を開けるパスワードでは、消した文字を覚えないよう使わない
+ */
+const withClearButton = (i, { canRestore = false, focus = true, cls = 'cx', what = '入力した文字' } = {}) => {
+  let removed = '';
+  const put = v => {
+      i.value = v;
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+      if (focus) i.focus({ preventScroll: true });
+    },
+    button = (name, text, label, go) => {
+      const b = el('button', { type: 'button', class: name, 'aria-label': label, onclick: go }, text);
+      /* 押しても欄の選択を外さない。キーボードが閉じて画面が動くのを防ぐ */
+      b.onpointerdown = b.onmousedown = e => e.preventDefault();
+      return b;
+    },
+    back = button('cx sz', '戻す', what + 'を戻す', () => put(removed)),
+    clear = button(cls, '×', what + 'を消す', () => {
+      const v = i.value;
+      put('');
+      if (canRestore) {
+        removed = v;
+        back.hidden = false;
+      }
+    });
+  back.hidden = true;
+  i.placeholder ||= ' ';
+  i.addEventListener('input', () => {
+    removed = '';
+    back.hidden = true;
+  });
+  return el('div', { class: 'sr' }, i, clear, back);
 };
 const moreButton = (name, go) =>
   el('button', { class: 'mo', 'aria-label': name + 'のメニュー', onclick: go }, lineIcon('more'));
@@ -3545,7 +3618,7 @@ const deleteItem = guard(async x => {
     { label: '「' + x.name + '」の削除' },
   );
   markChanged();
-  backToList();
+  view.kind == 'list' ? showList() : backToList();
   toast('削除しました');
 });
 /* IDをコピーしたら、次に要るパスワードのボタンを画面の下に残す。ほかのアプリに貼って戻ってきても、すぐ押せる */
@@ -3594,6 +3667,9 @@ function showList(f = currentFolder) {
   while (f && !folderMap.has(f)) f = parentPath(f);
   f = f || null;
   currentFolder = f;
+  /* 削除や元に戻すなどで同じ場所を作り直すときは、見ていた位置のままにする */
+  const hold =
+    currentTab == 'list' && ['list', 'sel'].includes(view.kind) && view.f == (f || '') ? holdPlace() : null;
   const ul = el('ul'),
     inp = el('input', {
       id: 'search',
@@ -3738,7 +3814,7 @@ function showList(f = currentFolder) {
     f ? () => goUp(parentPath(f)) : null,
     'list',
     ...(f && parentPath(f) ? [breadcrumb(f, goUp)] : []),
-    withClearButton(inp),
+    withClearButton(inp, { focus: false, cls: 'cx sx', what: '検索の文字' }),
     ...(site
       ? [
           el(
@@ -3751,9 +3827,10 @@ function showList(f = currentFolder) {
     bn,
     ul,
   );
-  view = { kind: 'list', re: () => showList(currentFolder) };
+  view = { kind: 'list', f: f || '', re: () => showList(currentFolder) };
   $('hd').append(headerButton('tm', 'この場所のメニュー', 'more', () => showPlaceMenu(f)));
   showUndoSnack();
+  hold?.();
   /* 長押しで選択を始める */
   let lp = 0;
   const stop = () => clearTimeout(lp);
@@ -3929,7 +4006,7 @@ function showSelection(folder, firstKey) {
     listEl,
     el('div', { class: 'bar three eq solo' }, moveButton, linkButton, deleteButton),
   );
-  view = { kind: 'sel', re: () => showList() };
+  view = { kind: 'sel', f: folder || '', re: () => showList() };
   $('hd').append(allButton);
   refresh();
   scroller.scrollTop = firstKey ? y : 0;
@@ -3974,7 +4051,7 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
     n = folderPaths.length + itemIds.length;
   renderPage(
     '移動先を選ぶ',
-    () => (current ? go(parentPath(current)) : showList(source || null)),
+    () => (current ? go(parentPath(current)) : ((currentFolder = source || null), backToList())),
     'list',
     el('p', {}, n + '個を移動します。移動先のフォルダを開いて「ここに移動」を押してください。'),
     breadcrumb(current, go),
@@ -4016,7 +4093,14 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
                 ['作って開く', () => normalizePath(i.value), 'main'],
                 ['やめる', null],
               ],
-              [el('label', {}, 'フォルダの名前', i)],
+              [
+                el(
+                  'label',
+                  {},
+                  'フォルダの名前',
+                  withClearButton(i, { canRestore: true, what: 'フォルダの名前' }),
+                ),
+              ],
             );
           if (!v || !session) return;
           const p = joinPath(current, v);
@@ -4252,15 +4336,28 @@ async function purgeTrash(ds) {
   await commit(items, { trash: trashItems.filter(t => !ds.includes(t)) });
   undoStack = [];
   markChanged();
-  trashItems.length ? showTrash() : showList(null);
+  afterTrash();
   toast(ds.length + '件を完全に削除しました');
 }
-function showTrash() {
+/* 復元や完全な削除のあと。残りがあれば同じ位置のまま、一覧から開いて空になったら一覧へ */
+const afterTrash = () => (trashItems.length || view.tab == 'set' ? showTrash() : showList(null));
+/* 一覧の一番下と、設定の両方から開く。戻ると、開いた元の画面に戻る */
+function showTrash(tab = view.tab || 'list') {
+  const hold = view.kind == 'trash' ? holdPlace() : null,
+    settingsY = view.kind == 'set' ? scroller.scrollTop : view.y || 0;
   const a = [...trashItems].sort((x, y) => y.at - x.at);
   renderPage(
     '最近削除した項目',
-    () => showList(null),
-    'list',
+    tab == 'set'
+      ? () => {
+          showSettings();
+          scroller.scrollTop = settingsY;
+        }
+      : () => {
+          currentFolder = null;
+          backToList();
+        },
+    tab,
     el('p', { class: 'mut' }, '削除してから' + TRASH_DAYS + '日たつと、自動で完全に消えます。'),
     el(
       'ul',
@@ -4268,7 +4365,7 @@ function showTrash() {
       ...a.map(d =>
         el(
           'li',
-          { class: 'tr' },
+          { class: 'tr', 'data-k': 't:' + d.x.id + d.at },
           el(
             'div',
             { class: 'row' },
@@ -4332,7 +4429,7 @@ function showTrash() {
                   { skip: 'これは復元しない' },
                 );
                 if (!n) return;
-                trashItems.length ? showTrash() : showList(null);
+                afterTrash();
                 toast(n + '件を復元しました');
               }),
             },
@@ -4361,7 +4458,8 @@ function showTrash() {
       : []),
     ...(a.length ? [] : [el('p', {}, '最近削除した項目はありません。')]),
   );
-  view = { kind: 'trash', re: showTrash };
+  view = { kind: 'trash', tab, y: settingsY, re: () => showTrash(tab) };
+  hold?.();
 }
 
 /* ===== 12-folder.js ===== */
@@ -4512,14 +4610,16 @@ function showFolderForm(path, parent = '') {
       type: 'button',
       class: 'del',
       onclick: guard(async () => {
-        if (await deleteSelection([path], [])) showList(parentPath(path) || null);
+        if (!(await deleteSelection([path], []))) return;
+        currentFolder = parentPath(path) || null;
+        backToList();
       }),
     },
     'フォルダを中身ごと削除',
   );
   renderPage(
     path ? 'フォルダ設定' : 'フォルダを作る',
-    () => showList(),
+    backToList,
     'list',
     el(
       'form',
@@ -4565,9 +4665,19 @@ function showFolderForm(path, parent = '') {
           toast('フォルダを保存しました');
         }),
       },
-      el('label', {}, 'フォルダの名前', nameInput),
+      el(
+        'label',
+        {},
+        'フォルダの名前',
+        withClearButton(nameInput, { canRestore: true, what: 'フォルダの名前' }),
+      ),
       el('label', {}, '作る場所', parentSelect),
-      el('label', {}, 'サイト（中のもの全部に使う）', siteInput),
+      el(
+        'label',
+        {},
+        'サイト（中のもの全部に使う）',
+        withClearButton(siteInput, { canRestore: true, what: 'サイト' }),
+      ),
       suggestButton,
       el(
         'p',
@@ -4592,7 +4702,7 @@ function showFolderForm(path, parent = '') {
       el(
         'div',
         { class: 'two bar' },
-        el('button', { type: 'button', id: 'fno', onclick: () => showList() }, 'やめる'),
+        el('button', { type: 'button', id: 'fno', onclick: backToList }, 'やめる'),
         el('button', { id: 'fsave', class: 'main' }, '保存'),
       ),
       ...(path ? [releaseButton, deleteButton] : []),
@@ -4713,7 +4823,7 @@ function showDetail(id, ret = backToList) {
           return el(
             'section',
             { class: 'lk' },
-            el('h3', {}, 'ログインに使うアカウント'),
+            el('h3', {}, '連携: ログインに使うアカウント'),
             el(
               'p',
               { class: 'err' },
@@ -4725,7 +4835,7 @@ function showDetail(id, ret = backToList) {
         return el(
           'section',
           { class: 'lk' },
-          el('h3', {}, 'ログインに使うアカウント'),
+          el('h3', {}, '連携: ログインに使うアカウント'),
           open1(y),
           /* 自分に入れた項目が優先。連携先の同じ項目は出さない */
           ...loginRows(y, x),
@@ -4784,8 +4894,9 @@ function showEditForm(item) {
       autocomplete: 'off',
       autocapitalize: 'off',
       spellcheck: false,
+      'aria-label': l,
     });
-    return [el('label', {}, l, i), i];
+    return [el('label', {}, l, withClearButton(i, { canRestore: true, what: l })), i];
   };
   const [a, n] = mk('n', '名前', item?.name),
     [by, yo] = mk('yo', 'よみがな（検索用）', item?.yomi),
@@ -4818,7 +4929,7 @@ function showEditForm(item) {
       /* 空の欄には、連携先のどれが使われるかを薄く出す */
       for (const [k, input] of Object.entries({ uname: un, user: u, lid: ld, mail: em, tel: tl, pw: p })) {
         const y = a.find(y => y[k]);
-        input.placeholder = y ? '空なら' + y.name + 'のもの' + (k == 'pw' ? '' : ': ' + y[k]) : '';
+        input.placeholder = y ? '空なら' + y.name + 'のもの' + (k == 'pw' ? '' : ': ' + y[k]) : ' ';
       }
       linkBox.replaceChildren(
         el('p', { style: 'font-weight:700;font-size:15px' }, 'ログインに使うアカウント（連携）'),
@@ -5012,7 +5123,7 @@ function showEditForm(item) {
       ),
       d,
       el('label', {}, 'フォルダ', sel),
-      nf,
+      withClearButton(nf, { canRestore: true, what: 'フォルダの名前' }),
       e,
       moreFields,
       el('div', { class: 'two bar' }, drop, el('button', { id: 'save', class: 'main' }, '保存')),
@@ -5849,7 +5960,12 @@ function showCardEditor(isBulk) {
           };
           finishEditing = done;
           setKeyboard(i, l.k);
-          return el('div', { class: 'edl k-' + l.k }, el('i', {}, KIND_NAMES[l.k]), i);
+          return el(
+            'div',
+            { class: 'edl k-' + l.k },
+            el('i', {}, KIND_NAMES[l.k]),
+            withClearButton(i, { canRestore: true }),
+          );
         }
         const on = selected?.[0] == ci && selected[1] == li;
         return el(
@@ -6581,7 +6697,7 @@ function showCardEditor(isBulk) {
           (draft.scope ? '「' + draft.scope + '」' : 'いちばん上') +
             'にあるフォルダとパスワードだけを直せます。フォルダの中のものは、そのフォルダを開いてから「まとめて編集」を押してください。「保存」を押すまで、元の内容は変わりません。',
         ),
-        withClearButton(fs),
+        withClearButton(fs, { focus: false, cls: 'cx sx', what: '検索の文字' }),
         vw,
         numberButton,
         drop,
@@ -6975,7 +7091,7 @@ function showHelp() {
             el(
               'section',
               { class: 'lk' },
-              el('h3', {}, 'ログインに使うアカウント'),
+              el('h3', {}, '連携: ログインに使うアカウント'),
               accountRow({ name: 'Google', folder: '' }),
               fieldRow('メールアドレス', 'sample@example.com')[0],
               passwordRow('Abcd-1234')[0],
@@ -7070,14 +7186,17 @@ function showHelp() {
         '削除したものを戻す',
         '削除したものは' + TRASH_DAYS + '日間「最近削除した項目」に残ります。過ぎると自動で完全に消えます。',
         [
-          ['一覧のいちばん下の「最近削除した項目」を押します。', mk(it('最近削除した項目', '2件'))],
+          [
+            '「設定」の「最近削除した項目を見る」を押します。一覧のいちばん下からも開けます。',
+            mk(bt('最近削除した項目を見る')),
+          ],
           [
             '「復元」か「すべて復元」を押すと、元のフォルダに戻ります。フォルダがなくなっていたり、同じ名前のものがあったりするときは、どうするか尋ねます。',
             two(mk(bt('復元', 'main')), bt('完全に削除', 'del')),
           ],
         ],
-        '一覧を開く',
-        () => switchTab('list'),
+        '設定を開く',
+        () => switchTab('set'),
       ),
       h(
         'バックアップを取る',
@@ -7250,8 +7369,8 @@ function showSettings() {
     ...[1, 3, 10].map(v => el('option', { value: v, selected: v == lockMinutes }, v + '分')),
   );
   const pwf = (id, l) => {
-    const i = el('input', { id, type: 'password', autocomplete: 'off', required: true });
-    return [el('label', {}, l, i), i];
+    const i = el('input', { id, type: 'password', autocomplete: 'off', required: true, 'aria-label': l });
+    return [el('label', {}, l, withClearButton(i, { what: l })), i];
   };
   const [a, o] = pwf('o', '今のマスターパスワード'),
     [b, n] = pwf('n1', '新しいマスターパスワード'),
@@ -7268,6 +7387,21 @@ function showSettings() {
     null,
     'set',
     el('p', { class: 'ver' }, el('b', {}, 'バージョン 第' + APP_VERSION + '版'), ' (' + APP_DATE + ')'),
+    el(
+      'section',
+      { class: 's' },
+      el('h2', {}, '最近削除した項目'),
+      el(
+        'p',
+        { class: 'mut' },
+        trashItems.length
+          ? trashItems.length + '件あります。削除してから' + TRASH_DAYS + '日間は、元に戻せます。'
+          : 'ありません。削除したものは、ここに' + TRASH_DAYS + '日間残ります。',
+      ),
+      ...(trashItems.length
+        ? [el('button', { id: 'strash', onclick: () => showTrash('set') }, '最近削除した項目を見る')]
+        : []),
+    ),
     el(
       'section',
       { class: 's' },
@@ -7415,6 +7549,7 @@ $('tabs').onclick = e => {
   if (!t) return;
   if (t != currentTab) return switchTab(t);
   if (t != 'list') {
+    if (view.kind == 'trash') showSettings();
     scroller.scrollTop = 0;
     return;
   }
@@ -7427,6 +7562,7 @@ $('tabs').onclick = e => {
     });
   query = '';
   showList(null);
+  scroller.scrollTop = 0;
 };
 /* 入力の途中で鍵を押し間違えても、いきなり消えないようにする */
 $('lock').onclick = async () => {
@@ -7727,6 +7863,13 @@ if (matchMedia('(pointer:coarse)').matches) {
 }
 
 /* ===== 21-start.js ===== */
+/* 入口の2つの欄にも、×を付ける */
+for (const id of ['mp', 'mp2']) {
+  const input = $(id),
+    spot = document.createComment('');
+  input.replaceWith(spot);
+  spot.replaceWith(withClearButton(input, { what: 'マスターパスワード' }));
+}
 /* 自動ロック */
 const isIdleTooLong = () => {
   const d = Date.now() - lastActive;

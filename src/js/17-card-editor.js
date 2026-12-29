@@ -347,7 +347,12 @@ function showCardEditor(isBulk) {
           };
           finishEditing = done;
           setKeyboard(i, l.k);
-          return el('div', { class: 'edl k-' + l.k }, el('i', {}, KIND_NAMES[l.k]), i);
+          return el(
+            'div',
+            { class: 'edl k-' + l.k },
+            el('i', {}, KIND_NAMES[l.k]),
+            withClearButton(i, { canRestore: true }),
+          );
         }
         const on = selected?.[0] == ci && selected[1] == li;
         return el(
@@ -1079,7 +1084,7 @@ function showCardEditor(isBulk) {
           (draft.scope ? '「' + draft.scope + '」' : 'いちばん上') +
             'にあるフォルダとパスワードだけを直せます。フォルダの中のものは、そのフォルダを開いてから「まとめて編集」を押してください。「保存」を押すまで、元の内容は変わりません。',
         ),
-        withClearButton(fs),
+        withClearButton(fs, { focus: false, cls: 'cx sx', what: '検索の文字' }),
         vw,
         numberButton,
         drop,

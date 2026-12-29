@@ -1,3 +1,10 @@
+/* 入口の2つの欄にも、×を付ける */
+for (const id of ['mp', 'mp2']) {
+  const input = $(id),
+    spot = document.createComment('');
+  input.replaceWith(spot);
+  spot.replaceWith(withClearButton(input, { what: 'マスターパスワード' }));
+}
 /* 自動ロック */
 const isIdleTooLong = () => {
   const d = Date.now() - lastActive;

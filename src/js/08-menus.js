@@ -191,7 +191,7 @@ const deleteItem = guard(async x => {
     { label: '「' + x.name + '」の削除' },
   );
   markChanged();
-  backToList();
+  view.kind == 'list' ? showList() : backToList();
   toast('削除しました');
 });
 /* IDをコピーしたら、次に要るパスワードのボタンを画面の下に残す。ほかのアプリに貼って戻ってきても、すぐ押せる */

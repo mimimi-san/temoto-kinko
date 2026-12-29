@@ -74,8 +74,27 @@ function openInTab(tab, kind, f) {
   f();
 }
 const returnToList = f => openInTab('list', '', () => showList(f));
+/* 同じ画面を作り直すとき、見えていた行を同じ高さに残す。上の案内が増えても、行が消えても、ずれない */
+const rowsOf = () => [...$('view').querySelectorAll('[data-k]')];
+function holdPlace() {
+  const y = scroller.scrollTop,
+    top = scroller.getBoundingClientRect().top,
+    seen = rowsOf()
+      .map(e => [e.dataset.k, e.getBoundingClientRect()])
+      .filter(([, r]) => r.bottom > top)
+      .map(([k, r]) => [k, r.top]);
+  return () => {
+    scroller.scrollTop = y;
+    if (!y) return;
+    const now = new Map(rowsOf().map(e => [e.dataset.k, e])),
+      kept = seen.find(([k]) => now.has(k));
+    if (kept) scroller.scrollTop += now.get(kept[0]).getBoundingClientRect().top - kept[1];
+  };
+}
 function renderPage(t, back, tab, ...c) {
   stopGlide();
+  /* 一覧を離れるときの位置を覚えておき、戻ったときに使う */
+  if (currentTab == 'list' && view.kind == 'list') listScroll[view.f] = scroller.scrollTop;
   saveHelpState();
   inHelp = false;
   removeBottomPad();

@@ -145,14 +145,16 @@ function showFolderForm(path, parent = '') {
       type: 'button',
       class: 'del',
       onclick: guard(async () => {
-        if (await deleteSelection([path], [])) showList(parentPath(path) || null);
+        if (!(await deleteSelection([path], []))) return;
+        currentFolder = parentPath(path) || null;
+        backToList();
       }),
     },
     'フォルダを中身ごと削除',
   );
   renderPage(
     path ? 'フォルダ設定' : 'フォルダを作る',
-    () => showList(),
+    backToList,
     'list',
     el(
       'form',
@@ -198,9 +200,19 @@ function showFolderForm(path, parent = '') {
           toast('フォルダを保存しました');
         }),
       },
-      el('label', {}, 'フォルダの名前', nameInput),
+      el(
+        'label',
+        {},
+        'フォルダの名前',
+        withClearButton(nameInput, { canRestore: true, what: 'フォルダの名前' }),
+      ),
       el('label', {}, '作る場所', parentSelect),
-      el('label', {}, 'サイト（中のもの全部に使う）', siteInput),
+      el(
+        'label',
+        {},
+        'サイト（中のもの全部に使う）',
+        withClearButton(siteInput, { canRestore: true, what: 'サイト' }),
+      ),
       suggestButton,
       el(
         'p',
@@ -225,7 +237,7 @@ function showFolderForm(path, parent = '') {
       el(
         'div',
         { class: 'two bar' },
-        el('button', { type: 'button', id: 'fno', onclick: () => showList() }, 'やめる'),
+        el('button', { type: 'button', id: 'fno', onclick: backToList }, 'やめる'),
         el('button', { id: 'fsave', class: 'main' }, '保存'),
       ),
       ...(path ? [releaseButton, deleteButton] : []),

@@ -57,15 +57,28 @@ async function purgeTrash(ds) {
   await commit(items, { trash: trashItems.filter(t => !ds.includes(t)) });
   undoStack = [];
   markChanged();
-  trashItems.length ? showTrash() : showList(null);
+  afterTrash();
   toast(ds.length + '件を完全に削除しました');
 }
-function showTrash() {
+/* 復元や完全な削除のあと。残りがあれば同じ位置のまま、一覧から開いて空になったら一覧へ */
+const afterTrash = () => (trashItems.length || view.tab == 'set' ? showTrash() : showList(null));
+/* 一覧の一番下と、設定の両方から開く。戻ると、開いた元の画面に戻る */
+function showTrash(tab = view.tab || 'list') {
+  const hold = view.kind == 'trash' ? holdPlace() : null,
+    settingsY = view.kind == 'set' ? scroller.scrollTop : view.y || 0;
   const a = [...trashItems].sort((x, y) => y.at - x.at);
   renderPage(
     '最近削除した項目',
-    () => showList(null),
-    'list',
+    tab == 'set'
+      ? () => {
+          showSettings();
+          scroller.scrollTop = settingsY;
+        }
+      : () => {
+          currentFolder = null;
+          backToList();
+        },
+    tab,
     el('p', { class: 'mut' }, '削除してから' + TRASH_DAYS + '日たつと、自動で完全に消えます。'),
     el(
       'ul',
@@ -73,7 +86,7 @@ function showTrash() {
       ...a.map(d =>
         el(
           'li',
-          { class: 'tr' },
+          { class: 'tr', 'data-k': 't:' + d.x.id + d.at },
           el(
             'div',
             { class: 'row' },
@@ -137,7 +150,7 @@ function showTrash() {
                   { skip: 'これは復元しない' },
                 );
                 if (!n) return;
-                trashItems.length ? showTrash() : showList(null);
+                afterTrash();
                 toast(n + '件を復元しました');
               }),
             },
@@ -166,5 +179,6 @@ function showTrash() {
       : []),
     ...(a.length ? [] : [el('p', {}, '最近削除した項目はありません。')]),
   );
-  view = { kind: 'trash', re: showTrash };
+  view = { kind: 'trash', tab, y: settingsY, re: () => showTrash(tab) };
+  hold?.();
 }
