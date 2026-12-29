@@ -205,11 +205,7 @@ const breadcrumb = (f, go) => {
   );
 };
 const itemSubtitle = x =>
-    x.user ||
-    x.lid ||
-    x.uname ||
-    x.mail ||
-    x.tel ||
+    loginId(x) ||
     (linkedAccounts(x).length
       ? linkedAccounts(x)
           .map(y => y.name)

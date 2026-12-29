@@ -25,61 +25,71 @@ const backToList = () => {
   }
   highlightId = null;
 };
-/* 画面の下に置く、IDとパスワードのコピー */
-const copyBar = y =>
-  el(
-    'div',
-    { class: 'bar cb' },
-    ...(loginId(y) ? [el('button', { id: 'cid', onclick: () => copyLoginId(y) }, 'IDをコピー')] : []),
-    ...(y.pw
-      ? [
+/* 1項目の行。どこを押してもコピーできる */
+const fieldRow = (label, value) =>
+  value
+    ? [
+        el(
+          'div',
+          { class: 'f' },
           el(
             'button',
-            { id: 'cpw', class: 'main', onclick: () => copyText(y.pw, 'パスワード') },
-            'パスワードをコピー',
+            { class: 'fc', 'aria-label': label + 'をコピー', onclick: () => copyText(value, label) },
+            el('small', {}, label),
+            el('div', {}, value),
+            lineIcon('copy', 22),
           ),
-        ]
-      : []),
+        ),
+      ]
+    : [];
+/* パスワードの行。隠しておき、「表示」で見せる */
+function passwordRow(pw, id) {
+  if (!pw) return [];
+  const [row] = fieldRow('パスワード', '••••••••'),
+    text = row.querySelector('div'),
+    show = el(
+      'button',
+      {
+        ...(id ? { id } : {}),
+        class: 'sh',
+        onclick: () => {
+          const on = show.textContent == '表示';
+          text.textContent = on ? pw : '••••••••';
+          show.textContent = on ? '隠す' : '表示';
+        },
+      },
+      '表示',
+    );
+  text.className = 'mono';
+  row.firstElementChild.onclick = () => copyText(pw, 'パスワード');
+  row.append(show);
+  return [row];
+}
+/* ログインに使う項目。入力されているものだけを、いつも同じ順で出す。連携先では、skip の持つ項目を省く */
+const loginRows = (x, skip = {}, showId) =>
+  Object.keys(LINK_FIELDS)
+    .filter(k => !skip[k])
+    .flatMap(k => (k == 'pw' ? passwordRow(x.pw, showId) : fieldRow(LINK_FIELDS[k], x[k])));
+/* 連携の相手を、一覧と同じ見た目の行で出す。押すと開く */
+const accountRow = (y, open) =>
+  el(
+    'div',
+    { class: 'it' },
+    el(
+      'button',
+      { class: 'row', onclick: open },
+      el('i', { 'aria-hidden': 'true' }, [...y.name][0] || '?'),
+      el('b', {}, y.name),
+      el('span', {}, y.folder || 'フォルダなし'),
+    ),
+    lineIcon('open', 22),
   );
 function showDetail(id, ret = backToList) {
   const x = items.find(i => i.id == id);
   if (!x) return showList();
   if (ret == backToList) highlightId = id;
   const us = linkUsers(x),
-    open1 = y => el('button', { onclick: () => showDetail(y.id, () => showDetail(id, ret)) }, '開く');
-  /* 行のどこを押してもコピーできる。小さなボタンを狙わなくてよい */
-  const f = (n, v, go, extra = [], body) =>
-    v
-      ? [
-          el(
-            'div',
-            { class: 'f' },
-            el(
-              'button',
-              { class: 'fc', 'aria-label': n + 'をコピー', onclick: go || (() => copyText(v, n)) },
-              el('small', {}, n),
-              body || el('div', {}, v),
-              lineIcon('copy', 22),
-            ),
-            ...extra,
-          ),
-        ]
-      : [];
-  const pv = el('div', { class: 'mono' }, '••••••••'),
-    sh = el(
-      'button',
-      {
-        id: 'show',
-        onclick: () => {
-          const on = sh.textContent == '表示';
-          pv.textContent = on ? x.pw : '••••••••';
-          sh.textContent = on ? '隠す' : '表示';
-        },
-      },
-      '表示',
-    );
-  /* 連携しているものは、ログインに使うアカウントのほうをコピーする */
-  const main = [x, ...linkedAccounts(x)].find(y => y.pw || loginId(y));
+    open1 = y => accountRow(y, () => showDetail(y.id, () => showDetail(id, ret)));
   renderPage(
     x.name,
     ret,
@@ -88,20 +98,15 @@ function showDetail(id, ret = backToList) {
       'div',
       { class: 'stack' },
       ...([...x.name].length > 11 ? [el('p', { class: 'fn' }, x.name)] : []),
-      ...f('ユーザー名', x.uname),
-      ...f('ユーザーID', x.user),
-      ...f('ログインID', x.lid),
-      ...f('メールアドレス', x.mail),
-      ...f('電話番号', x.tel),
-      ...f('パスワード', x.pw, null, [sh], pv),
+      ...loginRows(x, {}, 'show'),
       ...linkIds(x).map(i => {
         const y = items.find(z => z.id == i),
           t = trashItems.find(z => z.x.id == i);
         if (!y)
           return el(
-            'div',
+            'section',
             { class: 'lk' },
-            el('small', {}, 'ログインに使うアカウント'),
+            el('h3', {}, 'ログインに使うアカウント'),
             el(
               'p',
               { class: 'err' },
@@ -110,77 +115,31 @@ function showDetail(id, ret = backToList) {
                 : '連携先が見つかりません。編集で選び直してください。',
             ),
           );
-        const v = y.user || y.lid || y.mail || y.uname || y.tel,
-          w = el('span', { class: 'mono' }, '••••••••'),
-          h = el(
-            'button',
-            {
-              onclick: () => {
-                const o = h.textContent == '表示';
-                w.textContent = o ? y.pw : '••••••••';
-                h.textContent = o ? '隠す' : '表示';
-              },
-            },
-            '表示',
-          );
         return el(
-          'div',
+          'section',
           { class: 'lk' },
-          el('small', {}, 'ログインに使うアカウント'),
-          el('div', { class: 'lh' }, el('b', {}, (y.folder ? y.folder + ' › ' : '') + y.name), open1(y)),
-          ...(v
-            ? [
-                el(
-                  'div',
-                  { class: 'lr' },
-                  el('span', {}, v),
-                  el('button', { onclick: () => copyLoginId(y) }, 'コピー'),
-                ),
-              ]
-            : []),
-          ...(y.pw
-            ? [
-                el(
-                  'div',
-                  { class: 'lr' },
-                  w,
-                  h,
-                  el(
-                    'button',
-                    { class: 'main', onclick: () => copyText(y.pw, y.name + 'のパスワード') },
-                    'コピー',
-                  ),
-                ),
-              ]
-            : []),
+          el('h3', {}, 'ログインに使うアカウント'),
+          open1(y),
+          /* 自分に入れた項目が優先。連携先の同じ項目は出さない */
+          ...loginRows(y, x),
         );
       }),
-      ...f('サイト', effectiveSite(x)),
-      ...f('メモ', x.memo),
+      ...fieldRow('サイト', effectiveSite(x)),
+      ...fieldRow('メモ', x.memo),
       el('p', { class: 'mut' }, 'よみがな: ' + (effectiveYomi(x) || 'なし')),
       el('p', { class: 'mut' }, x.folder ? 'フォルダ: ' + x.folder : 'フォルダには入っていません'),
       ...(us.length
         ? [
             el(
-              'div',
+              'section',
               { class: 'lk' },
-              el('small', {}, 'このアカウントでログインするもの（' + us.length + '件）'),
-              ...us
-                .sort(compareByName)
-                .map(y =>
-                  el(
-                    'div',
-                    { class: 'lr' },
-                    el('span', {}, (y.folder ? y.folder + ' › ' : '') + y.name),
-                    open1(y),
-                  ),
-                ),
+              el('h3', {}, 'このアカウントでログインするもの（' + us.length + '件）'),
+              ...us.sort(compareByName).map(open1),
               el('p', { class: 'mut' }, 'ここの内容を変えると、上のもの全部に反映されます。'),
             ),
           ]
         : []),
     ),
-    ...(main ? [copyBar(main)] : []),
   );
   $('hd').append(
     headerButton('edit', '編集', '', () => showEditForm(x)),
@@ -249,14 +208,20 @@ function showEditForm(item) {
   const linkBox = el('div', { class: 'lb' }),
     renderLinks = () => {
       const a = links.map(i => items.find(y => y.id == i)).filter(Boolean);
+      /* 空の欄には、連携先のどれが使われるかを薄く出す */
+      for (const [k, input] of Object.entries({ uname: un, user: u, lid: ld, mail: em, tel: tl, pw: p })) {
+        const y = a.find(y => y[k]);
+        input.placeholder = y ? '空なら' + y.name + 'のもの' + (k == 'pw' ? '' : ': ' + y[k]) : '';
+      }
       linkBox.replaceChildren(
         el('p', { style: 'font-weight:700;font-size:15px' }, 'ログインに使うアカウント（連携）'),
         el(
           'p',
           { class: 'mut' },
           a.length
-            ? a.map(y => (y.folder ? y.folder + ' › ' : '') + y.name).join('、')
-            : 'Googleなど別のアカウントでログインするときに選びます。',
+            ? a.map(y => (y.folder ? y.folder + ' › ' : '') + y.name).join('、') +
+                'の内容を使います。下の欄に入れた項目だけは、そちらが優先されます。'
+            : 'YouTubeのように、Googleなど別のアカウントでログインするものは、ここで選ぶだけで使えます。',
         ),
         el(
           'button',
@@ -322,13 +287,12 @@ function showEditForm(item) {
   /* たまにしか使わない欄は畳んでおく。中身があるときは開いておく */
   const moreFields = el(
     'details',
-    { class: 'gen mf', open: !!item && !!(item.yomi || item.uname || item.lid || item.tel || links.length) },
-    el('summary', { id: 'mf' }, 'ほかの項目（連携・電話番号など）'),
+    { class: 'gen mf', open: !!item && !!(item.yomi || item.uname || item.lid || item.tel) },
+    el('summary', { id: 'mf' }, 'ほかの項目（電話番号・よみがななど）'),
     by,
     bn,
     bl,
     bt,
-    linkBox,
   );
   const leave = () => (item ? showDetail(item.id) : backToList());
   const dl = item ? '変更を破棄' : '入力を破棄',
@@ -397,6 +361,23 @@ function showEditForm(item) {
             }
             if (v == 'auto') o.yomi = '';
           }
+          /* 連携先と同じ内容を二重に持たないようにする。前からある重なりは、何度も尋ねない */
+          const known = item ? sameAsLinked(item) : [],
+            same = sameAsLinked(o);
+          if (same.some(k => !known.includes(k))) {
+            const v = await showDialog(
+              '連携先と同じ内容です',
+              same.map(k => LINK_FIELDS[k]).join('・') +
+                'が、連携先と同じです。こちらを空にしておくと、連携先を直すだけで両方に反映されます。',
+              [
+                ['同じところを空にして保存', 'clear', 'main'],
+                ['両方に残して保存', 'keep'],
+                ['入力に戻る', null],
+              ],
+            );
+            if (!v || !session) return;
+            if (v == 'clear') Object.assign(o, clearSameAsLinked(o));
+          }
           const nx = [...items.filter(i => i.id != o.id), o];
           assertNoNameClash(nx);
           await commit(nx, { label: '「' + o.name + '」の' + (item ? '変更' : '追加') });
@@ -410,6 +391,7 @@ function showEditForm(item) {
         }),
       },
       a,
+      linkBox,
       b,
       bm,
       c,

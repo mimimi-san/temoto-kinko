@@ -387,38 +387,7 @@ const itemRow = (x, where) =>
       },
       el('i', { 'aria-hidden': 'true' }, [...x.name][0] || '?'),
       el('b', {}, x.name),
-      el(
-        'span',
-        {},
-        [
-          where && x.folder,
-          x.user ||
-            x.lid ||
-            x.uname ||
-            x.mail ||
-            x.tel ||
-            (linkedAccounts(x).length
-              ? linkedAccounts(x)
-                  .map(y => y.name)
-                  .join('・') + 'でログイン'
-              : 'ID未登録'),
-        ]
-          .filter(Boolean)
-          .join(' / '),
-      ),
+      el('span', {}, [where && x.folder, itemSubtitle(x)].filter(Boolean).join(' / ')),
     ),
-    ...(x.pw
-      ? [
-          el(
-            'button',
-            {
-              class: 'cp',
-              'aria-label': x.name + 'のパスワードをコピー',
-              onclick: () => copyText(x.pw, x.name + 'のパスワード'),
-            },
-            'コピー',
-          ),
-        ]
-      : []),
     moreButton(x.name, () => showItemMenu(x)),
   );

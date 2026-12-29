@@ -62,13 +62,14 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 body {
-  background: linear-gradient(var(--y) 50%, var(--bg) 50%);
+  /* 上の端だけ黄色。半分まで塗ると、キーボードとの隙間に黄色い線が見える */
+  background: linear-gradient(var(--y) 120px, var(--bg) 120px);
   color: var(--ink);
   font:
     16px/1.55 -apple-system,
-    'Hiragino Sans',
-    'Yu Gothic UI',
-    'Noto Sans JP',
+    "Hiragino Sans",
+    "Yu Gothic UI",
+    "Noto Sans JP",
     sans-serif;
   overflow-wrap: anywhere;
   -webkit-text-size-adjust: 100%;
@@ -127,12 +128,12 @@ select {
   border-radius: 10px;
   background: var(--field);
 }
-input[type='checkbox'] {
+input[type="checkbox"] {
   width: 24px;
   min-height: 24px;
   accent-color: #a87900;
 }
-input[type='range'] {
+input[type="range"] {
   padding: 0;
   border: 0;
   background: none;
@@ -240,8 +241,8 @@ main {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--bg);
   border-top: 1px solid var(--line);
-  padding: 6px max(10px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px)
-    max(10px, env(safe-area-inset-left));
+  padding: 6px max(10px, env(safe-area-inset-right))
+    calc(env(safe-area-inset-bottom) + 6px) max(10px, env(safe-area-inset-left));
 }
 #tabs button {
   background: none;
@@ -510,12 +511,12 @@ li + li {
   border: 2px solid var(--mut);
   border-radius: 50%;
 }
-.sl[aria-checked='true'] em {
+.sl[aria-checked="true"] em {
   border-color: #a87900;
   background: #a87900 center/16px no-repeat
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500' fill='none' stroke='%23fff' stroke-width='2.500'/%3E%3C/svg%3E");
 }
-.sl[aria-checked='true'] {
+.sl[aria-checked="true"] {
   background: var(--field);
 }
 #sall {
@@ -793,7 +794,8 @@ main > .bar {
   overscroll-behavior: contain;
   background: var(--bg);
   border-top: 3px solid var(--y);
-  padding: 10px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
+  padding: 10px max(14px, env(safe-area-inset-right)) 12px
+    max(14px, env(safe-area-inset-left));
   display: grid;
   gap: 8px;
   max-height: 68%;
@@ -946,7 +948,7 @@ summary::-webkit-details-marker {
   display: none;
 }
 summary::before {
-  content: '';
+  content: "";
   width: 9px;
   height: 9px;
   border: solid;
@@ -1087,7 +1089,8 @@ section.s:first-child {
   top: var(--vt, 0px);
   height: var(--vh, 100%);
   z-index: 7;
-  background: #0008;
+  /* いちばん上は透明から始める。端まで色を敷くと、iPhoneが時計のまわりをその色に塗り、閉じても灰色が残る */
+  background: linear-gradient(transparent, #0008 72px);
   display: grid;
   place-items: center;
   padding: 24px;
@@ -1161,7 +1164,7 @@ header button {
   margin-right: -6px;
 }
 #hd:not(:empty) {
-  margin: 0 -10px 0 14px;
+  margin: 0 0 0 8px;
 }
 #hd {
   display: flex;
@@ -1200,7 +1203,10 @@ header button {
   padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
 }
 #tabs {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 72px repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 72px repeat(
+      2,
+      minmax(0, 1fr)
+    );
 }
 #tabs #plus {
   align-self: center;
@@ -1246,18 +1252,11 @@ header button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.it .cp {
-  min-height: 44px;
-  padding-inline: 11px;
-  margin-left: 6px;
-  font-size: 14px;
-}
 .mo {
   flex: none;
   width: 44px;
   min-height: 52px;
   padding: 0;
-  margin-right: -10px;
   display: grid;
   place-items: center;
   background: none;
@@ -1281,7 +1280,7 @@ header button {
   color: var(--mut);
 }
 .warn.slim::before {
-  content: '';
+  content: "";
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -1302,7 +1301,8 @@ header button {
 #bq {
   border-radius: 12px;
 }
-main > .stack .f {
+main > .stack .f,
+.pic .f {
   display: flex;
   gap: 0;
   border: 0;
@@ -1333,26 +1333,13 @@ main > .stack .f {
 .fc small {
   grid-column: 1;
 }
-.f > #show {
+.f > .sh {
   flex: none;
   order: 1;
   align-self: stretch;
   border-left: 1px solid var(--line);
   border-radius: 0;
   background: none;
-}
-.cb {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-.cb button {
-  min-height: 54px;
-  padding-inline: 6px;
-}
-.cb button:not(.main) {
-  border: 2px solid var(--y);
 }
 #dlg.menu {
   place-items: end center;
@@ -1445,4 +1432,54 @@ main > .bar {
 .fn {
   font-weight: 700;
   font-size: 18px;
+}
+.lk {
+  border: 0;
+  padding: 0;
+}
+main > .stack > .lk {
+  margin-top: 10px;
+}
+.lk h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--mut);
+}
+.lk .it {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding-inline: 12px;
+}
+.lk .it > .li {
+  color: var(--mut);
+}
+.pic .f button {
+  width: auto;
+}
+/* さっき開いた行。色の中に、絵と「…」がゆったり収まるように外へ広げる */
+.it.hl {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: 12px;
+}
+.it.hl,
+.it.hl + .it {
+  border-top-color: transparent;
+}
+.row:active {
+  background: none;
+}
+body:has(#gate:not([hidden])) {
+  background: var(--y);
+}
+/* 下に貼り付くボタンの帯。画面の横いっぱいまで敷き、後ろの中身を隠す */
+.bar {
+  --l: max(18px, env(safe-area-inset-left));
+  --r: max(18px, env(safe-area-inset-right));
+  margin-inline: calc(-1 * var(--l)) calc(-1 * var(--r));
+  padding-inline: var(--l) var(--r);
+}
+/* 入力中は隠す。場所は残すので、中身は動かない */
+.kb .bar {
+  visibility: hidden;
 }

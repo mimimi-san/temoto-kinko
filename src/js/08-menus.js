@@ -10,6 +10,7 @@ const ICON_PATHS = {
   check: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M8.500 12.500l2.500 2.500 5-5.500',
   multi: 'M4 6h10M4 12h7M4 18h5M13 19l.700-3 5.300-5.500 2.500 2.500L16 18.300z',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
+  open: 'M9 5l7 7-7 7',
   more: 'M5 12h.010M12 12h.010M19 12h.010',
 };
 const lineIcon = (name, size = 24) => {
@@ -115,11 +116,35 @@ const showPlaceMenu = f =>
   ]);
 /* 行の「…」 */
 const loginId = x => x.user || x.lid || x.mail || x.uname || x.tel;
+/* 連携先で補った内容。自分に入れた項目が優先で、空の項目だけを連携先から取る。owner は、その項目の持ち主 */
+function withLinked(x) {
+  const value = {},
+    owner = {};
+  for (const y of [x, ...linkedAccounts(x)])
+    for (const k in LINK_FIELDS)
+      if (!value[k] && y[k]) {
+        value[k] = y[k];
+        owner[k] = y;
+      }
+  return { value, owner };
+}
 function showItemMenu(x) {
-  const id = loginId(x);
-  showMenu(x.name, id || (linkedAccounts(x).length ? itemSubtitle(x) : ''), [
-    id && { id: 'mid', label: 'IDをコピー', icon: 'copy', go: () => copyLoginId(x) },
-    x.pw && { id: 'mpw', label: 'パスワードをコピー', icon: 'key', go: () => copyText(x.pw, 'パスワード') },
+  const { value, owner } = withLinked(x),
+    id = loginId(value),
+    whose = y => (y == x ? '' : y.name + 'の');
+  showMenu(x.name, itemSubtitle(x), [
+    id && {
+      id: 'mid',
+      label: whose(owner[Object.keys(value).find(k => k != 'pw' && value[k] == id)]) + 'IDをコピー',
+      icon: 'copy',
+      go: () => copyLoginId(x.name, id, value.pw),
+    },
+    value.pw && {
+      id: 'mpw',
+      label: whose(owner.pw) + 'パスワードをコピー',
+      icon: 'key',
+      go: () => copyText(value.pw, 'パスワード'),
+    },
     { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
     { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [x.id], x.folder) },
     { id: 'del', label: '削除', icon: 'del', danger: 1, go: () => deleteItem(x) },
@@ -170,19 +195,19 @@ const deleteItem = guard(async x => {
   toast('削除しました');
 });
 /* IDをコピーしたら、次に要るパスワードのボタンを画面の下に残す。ほかのアプリに貼って戻ってきても、すぐ押せる */
-async function copyLoginId(x) {
-  if (!(await copyText(loginId(x), 'ID')) || !x.pw || !session) return;
+async function copyLoginId(name, id, pw) {
+  if (!(await copyText(id, 'ID')) || !pw || !session) return;
   const h = $('snack');
   clearTimeout(snackTimer);
   h.replaceChildren(
-    el('span', {}, '次は「' + x.name + '」のパスワード'),
+    el('span', {}, '次は「' + name + '」のパスワード'),
     el(
       'button',
       {
         id: 'cpn',
         onclick: () => {
           hideSnack();
-          copyText(x.pw, 'パスワード');
+          copyText(pw, 'パスワード');
         },
       },
       'コピー',
@@ -197,3 +222,15 @@ function hideSnack() {
   $('snack').hidden = true;
   document.body.classList.remove('sn');
 }
+
+/* 連携先と全く同じ値が入っている欄。両方にあると、連携先を直してもこちらが古いまま残る */
+const LINK_FIELDS = {
+    uname: 'ユーザー名',
+    user: 'ユーザーID',
+    lid: 'ログインID',
+    mail: 'メールアドレス',
+    tel: '電話番号',
+    pw: 'パスワード',
+  },
+  sameAsLinked = x => Object.keys(LINK_FIELDS).filter(k => x[k] && linkedAccounts(x).some(y => y[k] == x[k])),
+  clearSameAsLinked = x => ({ ...x, ...Object.fromEntries(sameAsLinked(x).map(k => [k, ''])) });

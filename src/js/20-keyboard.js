@@ -6,10 +6,13 @@ let revealTimers = [],
   bottomPad = null,
   gliding = null,
   fitTimer = 0;
-const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)'),
+const touchPointer = matchMedia('(pointer:coarse)'),
+  reducedMotion = matchMedia('(prefers-reduced-motion:reduce)'),
   layoutHeight = () => document.documentElement.clientHeight,
   scrollerOf = a => (isTextField(a) ? a.closest('#scr,#gate') : null),
   stickyBarOf = (sc, a) => [...sc.querySelectorAll('.bar')].find(x => x.offsetHeight && !x.contains(a));
+/* スマホの入力中は下のボタンを隠すので、場所を取らないものとして数える */
+const barHeight = b => (b && !touchPointer.matches ? b.offsetHeight : 0);
 const removeBottomPad = () => {
   if (bottomPad) {
     bottomPad.remove();
@@ -55,7 +58,7 @@ function targetScroll(a, sc, open) {
       (open
         ? v.bottom
         : (keyboardHeight ? layoutHeight() - keyboardHeight : layoutHeight() * 0.54) -
-          (sc == scroller && !sh.hidden ? sh.offsetHeight : 0)) - (b ? b.offsetHeight : 0),
+          (sc == scroller && !sh.hidden ? sh.offsetHeight : 0)) - barHeight(b),
     h = z - t,
     top = r.top - y,
     bot = r.bottom - y,
@@ -103,7 +106,7 @@ const revealField = () => {
   const r = a.getBoundingClientRect(),
     v = sc.getBoundingClientRect(),
     b = stickyBarOf(sc, a);
-  if (r.top >= v.top && r.bottom <= v.bottom - (b ? b.offsetHeight : 0)) return;
+  if (r.top >= v.top && r.bottom <= v.bottom - barHeight(b)) return;
   const to = targetScroll(a, sc, true);
   if (to !== null) {
     ensureScrollRoom(sc, to, a);
@@ -159,6 +162,11 @@ function fitToKeyboard() {
     if (first || !fitToKeyboard.on) scheduleReveal();
     fitToKeyboard.on = true;
   } else {
+    /* キーボードだけが閉じて欄の選択が残ったら、選択も外す。隠した下のボタンとメニューを戻すため */
+    if (fitToKeyboard.on)
+      setTimeout(() => {
+        if (!fitToKeyboard.on && isTextField(document.activeElement)) document.activeElement.blur();
+      }, 300);
     fitToKeyboard.on = false;
     R.removeProperty('--vh');
     if (visualView.offsetTop < 1 || d <= 100) R.removeProperty('--vt');
@@ -169,7 +177,6 @@ if (visualView) {
   visualView.addEventListener('resize', fitToKeyboard);
   visualView.addEventListener('scroll', fitToKeyboard);
 }
-const touchPointer = matchMedia('(pointer:coarse)');
 addEventListener('focusin', e => {
   if (!isTextField(e.target)) return;
   clearTimeout(fitTimer);

@@ -68,9 +68,26 @@ function showSelection(folder, firstKey) {
       );
     if (!v?.length || !session) return;
     const id = new Set(a.map(x => x.id)),
-      up = Date.now();
+      up = Date.now(),
+      linked = items.map(x =>
+        id.has(x.id) ? { ...x, links: [...new Set([...linkIds(x), ...v])].join(','), up } : x,
+      ),
+      same = linked.filter(x => id.has(x.id) && sameAsLinked(x).length).length,
+      answer = same
+        ? await showDialog(
+            '連携先と同じ内容があります',
+            same +
+              '件に、連携先と同じIDやパスワードが入っています。空にしておくと、連携先を直すだけで全部に反映されます。',
+            [
+              ['同じところを空にする', 'clear', 'main'],
+              ['両方に残す', 'keep'],
+              ['やめる', null],
+            ],
+          )
+        : 'keep';
+    if (!answer || !session) return;
     await commit(
-      items.map(x => (id.has(x.id) ? { ...x, links: [...new Set([...linkIds(x), ...v])].join(','), up } : x)),
+      linked.map(x => (answer == 'clear' && id.has(x.id) ? clearSameAsLinked(x) : x)),
       { label: a.length + '件の連携' },
     );
     markChanged();
