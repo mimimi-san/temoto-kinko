@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jZEdUFH8OPuPQghlLVxI5bt+end6c/0V/jMXJmM/FlM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nhrniktHS4u+v1CuoBcONxwywVTTL449DwPDRWVyKh0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -66,9 +66,9 @@ body {
   color: var(--ink);
   font:
     16px/1.55 -apple-system,
-    "Hiragino Sans",
-    "Yu Gothic UI",
-    "Noto Sans JP",
+    'Hiragino Sans',
+    'Yu Gothic UI',
+    'Noto Sans JP',
     sans-serif;
   overflow-wrap: anywhere;
   -webkit-text-size-adjust: 100%;
@@ -127,12 +127,12 @@ select {
   border-radius: 10px;
   background: var(--field);
 }
-input[type="checkbox"] {
+input[type='checkbox'] {
   width: 24px;
   min-height: 24px;
   accent-color: #a87900;
 }
-input[type="range"] {
+input[type='range'] {
   padding: 0;
   border: 0;
   background: none;
@@ -510,12 +510,12 @@ li + li {
   border: 2px solid var(--mut);
   border-radius: 50%;
 }
-.sl[aria-checked="true"] em {
+.sl[aria-checked='true'] em {
   border-color: #a87900;
   background: #a87900 center/16px no-repeat
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500' fill='none' stroke='%23fff' stroke-width='2.500'/%3E%3C/svg%3E");
 }
-.sl[aria-checked="true"] {
+.sl[aria-checked='true'] {
   background: var(--field);
 }
 #sall {
@@ -946,7 +946,7 @@ summary::-webkit-details-marker {
   display: none;
 }
 summary::before {
-  content: "";
+  content: '';
   width: 9px;
   height: 9px;
   border: solid;
@@ -1125,6 +1125,327 @@ section.s:first-child {
   background: var(--y);
   z-index: 9;
 }
+
+/* ---- スマホで片手で使うための並べ方 ---- */
+.li {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.dots {
+  stroke-width: 4;
+}
+header .pad {
+  padding-block: 6px;
+  gap: 0;
+}
+header h2 {
+  font-size: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+header button {
+  min-width: 44px;
+  padding-inline: 10px;
+  display: grid;
+  place-items: center;
+}
+#back {
+  margin-left: -12px;
+}
+#lock {
+  margin-right: -6px;
+}
+#hd:not(:empty) {
+  margin: 0 -10px 0 14px;
+}
+#hd {
+  display: flex;
+  flex: none;
+}
+#tabs {
+  padding-block: 4px calc(env(safe-area-inset-bottom) + 4px);
+}
+#tabs button {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-height: 52px;
+  padding-block: 4px;
+  font-size: 12px;
+  color: var(--mut);
+}
+#tabs [aria-current] {
+  background: none;
+  color: var(--ink);
+}
+#tabs .li {
+  width: 56px;
+  height: 27px;
+  padding: 2px;
+  border-radius: 14px;
+}
+#tabs [aria-current] .li {
+  background: var(--y);
+  color: var(--k);
+}
+#app:has(.solo) #tabs {
+  display: none;
+}
+#app:has(.solo) .solo {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+}
+#tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 72px repeat(2, minmax(0, 1fr));
+}
+#tabs #plus {
+  align-self: center;
+  justify-self: center;
+  width: 56px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 16px;
+  place-items: center;
+  align-content: center;
+  background: var(--k);
+  color: var(--y);
+}
+#tabs #plus .li {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+@media (prefers-color-scheme: dark) {
+  #tabs #plus {
+    background: var(--y);
+    color: var(--k);
+  }
+}
+#snack,
+#dlg.menu > div {
+  border: 1px solid var(--line);
+}
+#app:has(main > .bar) #snack {
+  bottom: calc(env(safe-area-inset-bottom) + 142px);
+}
+.it {
+  gap: 0;
+}
+.it .row {
+  padding-block: 9px;
+  min-height: 62px;
+}
+.it .row b,
+.it .row span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.it .cp {
+  min-height: 44px;
+  padding-inline: 11px;
+  margin-left: 6px;
+  font-size: 14px;
+}
+.mo {
+  flex: none;
+  width: 44px;
+  min-height: 52px;
+  padding: 0;
+  margin-right: -10px;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--mut);
+}
+.fo i {
+  background: none !important;
+  color: var(--y) !important;
+}
+.fo i svg {
+  width: 44px;
+}
+.fb {
+  fill: #c08d00;
+}
+.warn.slim {
+  background: none;
+  padding: 0;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.warn.slim::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+.warn.slim button {
+  background: none;
+  color: var(--ink);
+  min-height: 44px;
+  padding-inline: 8px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#view:has(#search) {
+  padding-top: 12px;
+}
+#search,
+#bq {
+  border-radius: 12px;
+}
+main > .stack .f {
+  display: flex;
+  gap: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  padding: 0;
+}
+.stack:has(> .f) {
+  gap: 8px;
+}
+.fc {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  font-weight: 400;
+  padding: 10px 14px;
+  min-height: 62px;
+}
+.fc .li {
+  grid-column: 2;
+  grid-row: 1/3;
+  color: var(--mut);
+}
+.fc small {
+  grid-column: 1;
+}
+.f > #show {
+  flex: none;
+  order: 1;
+  align-self: stretch;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.cb {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.cb button {
+  min-height: 54px;
+  padding-inline: 6px;
+}
+.cb button:not(.main) {
+  border: 2px solid var(--y);
+}
+#dlg.menu {
+  place-items: end center;
+  padding: 0;
+}
+#dlg.menu > div {
+  max-width: 560px;
+  border-radius: 20px 20px 0 0;
+  padding: 16px 0 calc(env(safe-area-inset-bottom) + 12px);
+  gap: 0;
+}
+.mhd {
+  display: grid;
+  padding: 0 20px 12px;
+}
+.mhd b {
+  font-size: 18px;
+}
+.mhd span {
+  color: var(--mut);
+  font-size: 14px;
+}
+.mi {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 20px;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.mi.bad {
+  color: var(--bad);
+}
+.mi:active,
+.fc:active,
+.row:active {
+  background: var(--field);
+}
+.mcl {
+  margin: 10px 16px 0;
+}
+.mf[open] {
+  display: grid;
+}
+.pp {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mut);
+}
+.pp .mk {
+  border-radius: 14px;
+}
+.pp .mk span {
+  display: block;
+  border-radius: 14px;
+  background: var(--k);
+  color: var(--y);
+  font-size: 24px;
+  line-height: 44px;
+}
+.mt {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  font-size: 12px;
+}
+.pic .it .mk {
+  flex: none;
+}
+main:has(> .bar) {
+  padding-bottom: 0;
+}
+main > .bar {
+  margin-top: auto;
+  padding-block: 10px 12px;
+}
+.two.solo {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.warn.slim {
+  font-size: 13.5px;
+}
+.fn {
+  font-weight: 700;
+  font-size: 18px;
+}
 </style></head><body>
 <div id="gate" hidden><div class="pad">
 <svg viewBox="0 0 200 172" aria-hidden="true"><path d="M26 160h26v12H26zM148 160h26v12h-26z" fill="#1d1a12"/><rect x="10" y="4" width="180" height="158" rx="14" fill="#1d1a12"/><rect x="22" y="16" width="156" height="134" rx="7" fill="#fff7e0"/><path d="M178 16v134H29L178 16z" fill="#ead9a4"/><path d="M16 38h9v26h-9zM16 102h9v26h-9z" fill="#b07f00"/><circle cx="104" cy="86" r="46" fill="#b58a14"/><circle cx="100" cy="82" r="46" fill="#1d1a12"/><circle cx="100" cy="82" r="38" fill="none" stroke="#f4bd1a" stroke-width="7" stroke-dasharray="2 9.94"/><circle cx="100" cy="82" r="23" fill="#f4bd1a"/><path d="M97 44h6v34h-6z" fill="#fff7e0"/><circle cx="100" cy="82" r="8" fill="#1d1a12"/></svg>
@@ -1132,7 +1453,7 @@ section.s:first-child {
 <form id="gform"><label>マスターパスワード<input id="mp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label id="l2">もう一度入力<input id="mp2" type="password" autocomplete="off" autocapitalize="off"></label><p id="gerr" class="err" role="alert" hidden></p><button id="gbtn" class="main"></button></form>
 <button id="restore">バックアップから復元</button><button id="forgot">マスターパスワードを忘れた</button><div id="wipe" class="stack" hidden><p><b>この端末の金庫を消して、最初からやり直します。</b>中身は戻せません。バックアップがあれば、消したあとに復元できます。</p><label>「消去」と入力<input id="wt" autocomplete="off"></label><button id="wgo" class="main">金庫を消す</button></div><p id="gnote" class="mut">忘れると誰にも復元できません。紙に書いて、安全な場所に保管してください。</p>
 </div></div>
-<div id="app" hidden><header><div class="pad"><button id="back" hidden>戻る</button><h2 id="ttl"></h2><button id="lock">ロック</button></div></header><div id="scr"><main class="pad" id="view"></main></div><div id="sheet" hidden></div><div id="snack" role="status" hidden></div><nav id="tabs"><button data-t="list">一覧</button><button data-t="imp">取り込み</button><button data-t="help">使い方</button><button data-t="set">設定</button></nav></div>
+<div id="app" hidden><header><div class="pad"><button id="back" aria-label="戻る" hidden><svg class="li" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="ttl"></h2><button id="lock" aria-label="ロック"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5.500 11h13v9.500h-13zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/></svg></button><span id="hd"></span></div></header><div id="scr"><main class="pad" id="view"></main></div><div id="sheet" hidden></div><div id="snack" role="status" hidden></div><nav id="tabs"><button data-t="list"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>一覧</button><button data-t="imp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v10M8 10.500l4 4 4-4M4.500 19.500h15"/></svg>取り込み</button><button id="plus" aria-label="追加"><svg class="li" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-t="help"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 9.500a3 3 0 1 1 4 2.800c-.700.300-1 .800-1 1.700M12 17.500v.100M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/></svg>使い方</button><button data-t="set"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg>設定</button></nav></div>
 <input id="file" type="file" hidden><div id="dlg" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="dmsg"></div></div><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';
@@ -1143,7 +1464,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 27,
+  APP_VERSION = 28,
   APP_DATE = '2026年12月29日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -1415,6 +1736,7 @@ function closeDialog(v = null) {
   const f = dialogResolve;
   dialogResolve = null;
   $('dlg').hidden = true;
+  $('dlg').className = '';
   $('dlg').firstElementChild.replaceChildren();
   if (f) f(v);
 }
@@ -1487,7 +1809,9 @@ function lockVault(msg) {
   folderMap = new Map();
   trashItems = [];
   closeDialog();
-  $('snack').hidden = true;
+  hideSnack();
+  $('snack').replaceChildren();
+  $('hd').replaceChildren();
   searchCache = new WeakMap();
   query = '';
   importDraft = null;
@@ -2508,6 +2832,7 @@ function stashPage() {
   removeBottomPad();
   tabPages[currentTab].n = [...v.childNodes];
   tabPages[currentTab].sn = [...h.childNodes];
+  tabPages[currentTab].hn = [...$('hd').childNodes];
   v.replaceChildren();
   h.replaceChildren();
 }
@@ -2527,7 +2852,7 @@ function switchTab(tab) {
   }
   saveHelpState();
   inHelp = false;
-  $('snack').hidden = true;
+  hideSnack();
   stashPage();
   delete tabPages[tab];
   currentTab = tab;
@@ -2538,6 +2863,7 @@ function switchTab(tab) {
   $('back').hidden = p.bh;
   $('view').replaceChildren(...p.n);
   $('sheet').replaceChildren(...p.sn);
+  $('hd').replaceChildren(...p.hn);
   $('sheet').hidden = p.sh;
   document.body.classList.toggle('sh', !p.sh);
   markCurrentTab();
@@ -2566,11 +2892,12 @@ function renderPage(t, back, tab, ...c) {
   currentTab = tab;
   view = {};
   dirty = false;
-  $('snack').hidden = true;
+  hideSnack();
   $('sheet').hidden = true;
   $('sheet').replaceChildren();
   document.body.classList.remove('sh');
   $('ttl').textContent = t;
+  $('hd').replaceChildren();
   $('back').hidden = !back;
   $('back').onclick = () => {
     if (!dirty) return back();
@@ -2796,7 +3123,8 @@ const markChanged = () => {
 };
 const trashIcon = () => {
   const s = folderIcon(),
-    p = s.firstChild;
+    p = s.lastChild;
+  s.firstChild.remove();
   p.setAttribute('d', 'M9 3h6l1 2h4v2H4V5h4zM5.5 8.500h13L17.300 21H6.700z');
   return s;
 };
@@ -2909,10 +3237,7 @@ function showUndoSnack() {
   );
   h.hidden = false;
   document.body.classList.add('sn');
-  snackTimer = setTimeout(() => {
-    h.hidden = true;
-    document.body.classList.remove('sn');
-  }, left);
+  snackTimer = setTimeout(hideSnack, left);
 }
 const folderIcon = () => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2924,7 +3249,12 @@ const folderIcon = () => {
     'M2 5.5A1.5 1.5 0 0 1 3.5 4H9l2.5 3h9A1.5 1.5 0 0 1 22 8.500V18.500A1.500 1.500 0 0 1 20.500 20h-17A1.500 1.500 0 0 1 2 18.500z',
   );
   p.setAttribute('fill', 'currentColor');
-  s.append(p);
+  /* 後ろの紙。フォルダの形が、小さくても分かるようにする */
+  const back = document.createElementNS(s.namespaceURI, 'path');
+  back.setAttribute('d', 'M2 5.500A1.500 1.500 0 0 1 3.500 4H9l2.500 3h9A1.500 1.500 0 0 1 22 8.500V10H2z');
+  back.setAttribute('class', 'fb');
+  p.setAttribute('d', 'M2 9h20v9.500a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 18.500z');
+  s.append(back, p);
   return s;
 };
 /* 検索欄に、文字を一度で消す×を付ける */
@@ -2951,6 +3281,8 @@ const withClearButton = i => {
   f();
   return el('div', { class: 'sr' }, i, x);
 };
+const moreButton = (name, go) =>
+  el('button', { class: 'mo', 'aria-label': name + 'のメニュー', onclick: go }, lineIcon('more'));
 const itemRow = (x, where) =>
   el(
     'li',
@@ -2995,13 +3327,215 @@ const itemRow = (x, where) =>
             {
               class: 'cp',
               'aria-label': x.name + 'のパスワードをコピー',
-              onclick: () => copyText(x.pw, 'パスワード'),
+              onclick: () => copyText(x.pw, x.name + 'のパスワード'),
             },
             'コピー',
           ),
         ]
       : []),
+    moreButton(x.name, () => showItemMenu(x)),
   );
+
+/* ===== 08-menus.js ===== */
+/* 下から出るメニュー、追加の＋、コピーの流れ。よく押すものを、親指の届く画面の下に集める */
+const ICON_PATHS = {
+  key: 'M10.800 13.200L19 5M16 8l2.500 2.500M4 15.500a3.700 3.700 0 1 0 7.400 0a3.700 3.700 0 1 0-7.400 0',
+  folder: 'M3 6h6l2 2.500h10V19H3zM12 11.500v5M9.500 14h5',
+  paste: 'M8 5H5.500v15.500h13V5H16M8 3.500h8V7H8zM9 12h6M9 16h6',
+  copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
+  edit: 'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500',
+  move: 'M3 6h6l2 2.500h10V19H3zM9 14h6M12.500 11.500L15 14l-2.500 2.500',
+  del: 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',
+  check: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M8.500 12.500l2.500 2.500 5-5.500',
+  multi: 'M4 6h10M4 12h7M4 18h5M13 19l.700-3 5.300-5.500 2.500 2.500L16 18.300z',
+  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
+  more: 'M5 12h.010M12 12h.010M19 12h.010',
+};
+const lineIcon = (name, size = 24) => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
+    p = document.createElementNS(s.namespaceURI, 'path');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('width', size);
+  s.setAttribute('height', size);
+  s.setAttribute('aria-hidden', 'true');
+  s.classList.add('li');
+  if (name == 'more') s.classList.add('dots');
+  p.setAttribute('d', ICON_PATHS[name]);
+  s.append(p);
+  return s;
+};
+/**
+ * 下からメニューを出す。actions は {id, label, icon, go, danger} の並び（空の項目は飛ばす）
+ * 選んだ処理は、押した操作の中でそのまま呼ぶ（コピーは、押した直後でないと断られるため）
+ */
+function showMenu(title, sub, actions) {
+  closeDialog();
+  document.activeElement?.blur?.();
+  const openedAt = Date.now(),
+    ready = () => Date.now() - openedAt > 250,
+    box = $('dlg').firstElementChild,
+    row = a =>
+      el(
+        'button',
+        {
+          type: 'button',
+          id: a.id || '',
+          class: 'mi' + (a.danger ? ' bad' : ''),
+          onclick: () => {
+            if (!ready()) return;
+            closeDialog();
+            if (session) a.go();
+          },
+        },
+        lineIcon(a.icon),
+        a.label,
+      );
+  box.replaceChildren(
+    el('div', { class: 'mhd' }, el('b', { id: 'dmsg' }, title), ...(sub ? [el('span', {}, sub)] : [])),
+    ...actions.filter(Boolean).map(row),
+    el('button', { type: 'button', class: 'mcl', onclick: () => ready() && closeDialog() }, '閉じる'),
+  );
+  $('dlg').className = 'menu';
+  $('dlg').hidden = false;
+  $('dlg').onclick = e => {
+    if (e.target == $('dlg') && ready()) closeDialog();
+  };
+}
+/* 下へ払って閉じる */
+{
+  let from = null;
+  $('dlg').addEventListener(
+    'touchstart',
+    e => {
+      from =
+        $('dlg').className == 'menu' && !$('dlg').firstElementChild.scrollTop ? e.touches[0].clientY : null;
+    },
+    { passive: true },
+  );
+  $('dlg').addEventListener(
+    'touchend',
+    e => {
+      if (from != null && e.changedTouches[0].clientY - from > 60) closeDialog();
+      from = null;
+    },
+    { passive: true },
+  );
+}
+const headerButton = (id, label, icon, go) =>
+  el('button', { type: 'button', id, 'aria-label': label, onclick: go }, icon ? lineIcon(icon, 26) : label);
+
+/* 下の真ん中の＋。どの画面からでも、今いる場所に加えられる。入力の途中のものは壊さない */
+$('plus').onclick = () => {
+  if (currentTab == 'list' && (dirty || view.kind == 'bulk'))
+    return toast('先に、今の入力を保存するか破棄してください。');
+  const open = (kind, f) => () => openInTab('list', kind, f);
+  showMenu('追加', currentFolder ? '「' + currentFolder + '」の中に入れます' : 'いちばん上に入れます', [
+    { id: 'add', label: 'パスワードを追加', icon: 'key', go: open('edit', () => showEditForm()) },
+    {
+      id: 'fnew',
+      label: currentFolder ? 'この中にフォルダを作る' : 'フォルダを作る',
+      icon: 'folder',
+      go: open('folder', () => showFolderForm(null, currentFolder || '')),
+    },
+    { id: 'pimp', label: 'メモからまとめて取り込む', icon: 'paste', go: () => switchTab('imp') },
+  ]);
+};
+/* 右上の「…」。今いる場所にあるもの全体への操作 */
+const showPlaceMenu = f =>
+  showMenu(f ? leafName(f) : 'てもと金庫', 'この場所にあるもの全体への操作', [
+    { id: 'selgo', label: '選んで移動・連携・削除', icon: 'check', go: () => showSelection(f || '') },
+    { id: 'bulkgo', label: 'まとめて編集', icon: 'multi', go: () => openBulkEdit(f) },
+    f && {
+      id: 'fed',
+      label: 'フォルダ設定（名前・場所・サイト）',
+      icon: 'gear',
+      go: () => showFolderForm(f),
+    },
+  ]);
+/* 行の「…」 */
+const loginId = x => x.user || x.lid || x.mail || x.uname || x.tel;
+function showItemMenu(x) {
+  const id = loginId(x);
+  showMenu(x.name, id || (linkedAccounts(x).length ? itemSubtitle(x) : ''), [
+    id && { id: 'mid', label: 'IDをコピー', icon: 'copy', go: () => copyLoginId(x) },
+    x.pw && { id: 'mpw', label: 'パスワードをコピー', icon: 'key', go: () => copyText(x.pw, 'パスワード') },
+    { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
+    { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [x.id], x.folder) },
+    { id: 'del', label: '削除', icon: 'del', danger: 1, go: () => deleteItem(x) },
+  ]);
+}
+const showFolderMenu = p =>
+  showMenu(leafName(p), folderSummary(p), [
+    { id: 'ffed', label: 'フォルダ設定（名前・場所・サイト）', icon: 'gear', go: () => showFolderForm(p) },
+    {
+      id: 'fbulk',
+      label: '中をまとめて編集',
+      icon: 'multi',
+      go: () => {
+        showList(p);
+        openBulkEdit(p);
+      },
+    },
+    { id: 'fmv', label: '移動', icon: 'move', go: () => showMovePicker([p], [], parentPath(p)) },
+    {
+      id: 'fwp',
+      label: '中身ごと削除',
+      icon: 'del',
+      danger: 1,
+      go: guard(async () => {
+        if (await deleteSelection([p], [])) showList();
+      }),
+    },
+  ]);
+const deleteItem = guard(async x => {
+  const users = linkUsers(x).length;
+  if (
+    !(await confirmYes(
+      '「' + x.name + '」を本当に削除しますか？',
+      '「最近削除した項目」に移り、' +
+        TRASH_DAYS +
+        '日間は元に戻せます。' +
+        (users ? '\n' + users + '件が、ログインの連携に使っています。' : ''),
+    )) ||
+    !session
+  )
+    return;
+  await commit(
+    items.filter(i => i.id != x.id),
+    { label: '「' + x.name + '」の削除' },
+  );
+  markChanged();
+  backToList();
+  toast('削除しました');
+});
+/* IDをコピーしたら、次に要るパスワードのボタンを画面の下に残す。ほかのアプリに貼って戻ってきても、すぐ押せる */
+async function copyLoginId(x) {
+  if (!(await copyText(loginId(x), 'ID')) || !x.pw || !session) return;
+  const h = $('snack');
+  clearTimeout(snackTimer);
+  h.replaceChildren(
+    el('span', {}, '次は「' + x.name + '」のパスワード'),
+    el(
+      'button',
+      {
+        id: 'cpn',
+        onclick: () => {
+          hideSnack();
+          copyText(x.pw, 'パスワード');
+        },
+      },
+      'コピー',
+    ),
+  );
+  h.hidden = false;
+  document.body.classList.add('sn');
+  snackTimer = setTimeout(hideSnack, 120000);
+}
+function hideSnack() {
+  clearTimeout(snackTimer);
+  $('snack').hidden = true;
+  document.body.classList.remove('sn');
+}
 
 /* ===== 09-list.js ===== */
 function showList(f = currentFolder) {
@@ -3049,6 +3583,7 @@ function showList(f = currentFolder) {
             el('b', {}, leafName(n)),
             el('span', {}, cnt(n)),
           ),
+          moreButton(leafName(n), () => showFolderMenu(n)),
         ),
       ),
       ...its.map(x => itemRow(x)),
@@ -3081,17 +3616,12 @@ function showList(f = currentFolder) {
           'div',
           { class: 'empty' },
           el('p', {}, 'まだ何も入っていません。'),
-          el('button', { class: 'main', onclick: () => switchTab('imp') }, 'メモからまとめて取り込む'),
+          el('button', { class: 'main', onclick: () => showEditForm() }, '1件ずつ追加する'),
+          el('button', { onclick: () => switchTab('imp') }, 'メモからまとめて取り込む'),
         ),
       );
     else if (f && !ks.length && !its.length)
-      ul.append(
-        el(
-          'p',
-          { class: 'mut' },
-          'このフォルダは空です。「追加」で登録するか、上のフォルダで「選択」から移してください。',
-        ),
-      );
+      ul.append(el('p', { class: 'mut' }, 'このフォルダは空です。下の＋で追加できます。'));
   };
   inp.oninput = () => {
     query = inp.value;
@@ -3123,8 +3653,8 @@ function showList(f = currentFolder) {
         ? [
             el(
               'div',
-              { class: 'warn' },
-              el('span', {}, 'バックアップしていない変更があります。'),
+              { class: 'warn slim' },
+              el('span', {}, 'バックアップしていない変更があります'),
               el(
                 'button',
                 {
@@ -3141,8 +3671,12 @@ function showList(f = currentFolder) {
     ),
     bh = () => {
       bn.hidden = !!query || document.activeElement == inp;
-      if (query) $('snack').hidden = true;
+      if (query) hideSnack();
     };
+  inp.enterKeyHint = 'search';
+  inp.onkeydown = e => {
+    if (e.key == 'Enter' && !e.isComposing) inp.blur();
+  };
   inp.addEventListener('focus', bh);
   inp.addEventListener('blur', () => setTimeout(bh, 80));
   inp.addEventListener('input', bh);
@@ -3151,21 +3685,8 @@ function showList(f = currentFolder) {
     f ? leafName(f) : 'てもと金庫',
     f ? () => goUp(parentPath(f)) : null,
     'list',
-    ...(f ? [breadcrumb(f, goUp)] : []),
+    ...(f && parentPath(f) ? [breadcrumb(f, goUp)] : []),
     withClearButton(inp),
-    el(
-      'div',
-      { class: 'two tl' },
-      el('button', { id: 'add', class: 'main', onclick: () => showEditForm() }, '追加'),
-      el('button', { id: 'selgo', onclick: () => showSelection(f || '') }, '選択'),
-      el(
-        'button',
-        { id: 'fnew', onclick: () => showFolderForm(null, f || '') },
-        f ? '中にフォルダ作成' : 'フォルダを作る',
-      ),
-      el('button', { id: 'bulkgo', onclick: () => openBulkEdit(f) }, 'まとめて編集'),
-      ...(f ? [el('button', { id: 'fed', onclick: () => showFolderForm(f) }, 'フォルダ設定')] : []),
-    ),
     ...(site
       ? [
           el(
@@ -3179,6 +3700,7 @@ function showList(f = currentFolder) {
     ul,
   );
   view = { kind: 'list', re: () => showList(currentFolder) };
+  $('hd').append(headerButton('tm', 'この場所のメニュー', 'more', () => showPlaceMenu(f)));
   showUndoSnack();
   /* 長押しで選択を始める */
   let lp = 0;
@@ -3284,7 +3806,7 @@ function showSelection(folder, firstKey) {
       for (const b of listEl.querySelectorAll('.sl'))
         b.setAttribute('aria-checked', String(selectedKeys.has(b.dataset.k)));
       $('ttl').textContent = selectedKeys.size ? selectedKeys.size + '個を選択中' : '選択';
-      allButton.textContent = selectedKeys.size == keys.length ? '選択をすべて外す' : 'すべて選択';
+      allButton.textContent = selectedKeys.size == keys.length ? '全部外す' : '全部選ぶ';
       moveButton.disabled = deleteButton.disabled = !selectedKeys.size;
       linkButton.disabled = !selectedItems().length;
     };
@@ -3339,11 +3861,11 @@ function showSelection(folder, firstKey) {
           }),
         ]
       : []),
-    allButton,
     listEl,
-    el('div', { class: 'bar three eq' }, moveButton, linkButton, deleteButton),
+    el('div', { class: 'bar three eq solo' }, moveButton, linkButton, deleteButton),
   );
   view = { kind: 'sel', re: () => showList() };
+  $('hd').append(allButton);
   refresh();
   scroller.scrollTop = firstKey ? y : 0;
   glideToElement(listEl.querySelector('[aria-checked=true]'), 8, 90);
@@ -3441,7 +3963,7 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
     ),
     el(
       'div',
-      { class: 'two bar' },
+      { class: 'two bar solo' },
       el('button', { type: 'button', onclick: () => showList(source || null) }, 'やめる'),
       el(
         'button',
@@ -3988,7 +4510,7 @@ function showFolderForm(path, parent = '') {
         '後から追加したものにも効きます。1件ずつ別のサイトを入れたものは、そちらを優先します。',
       ),
       ...(path
-        ? [el('p', { class: 'mut' }, '中身を別の場所に移すときは、一覧の「選択」から「移動」を使います。')]
+        ? [el('p', { class: 'mut' }, '中身を別の場所に移すときは、一覧の「…」の「移動」を使います。')]
         : [
             el(
               'div',
@@ -3997,7 +4519,7 @@ function showFolderForm(path, parent = '') {
               el(
                 'p',
                 { class: 'mut' },
-                '「作る場所」に今あるものだけが出ます。ほかの場所のものは、作ったあとに「選択」から移動できます。',
+                '「作る場所」に今あるものだけが出ます。ほかの場所のものは、作ったあとに移動できます。',
               ),
               contentsBox,
             ),
@@ -4023,10 +4545,13 @@ async function copyText(v, n) {
   try {
     await navigator.clipboard.writeText(v);
     toast(n + 'をコピーしました');
+    navigator.vibrate?.(10);
     clearTimeout(clipboardTimer);
     clipboardTimer = setTimeout(() => navigator.clipboard.writeText('').catch(() => {}), 30000);
+    return true;
   } catch {
     toast('コピーできませんでした。表示して長押しでコピーしてください。');
+    return false;
   }
 }
 const backToList = () => {
@@ -4042,21 +4567,43 @@ const backToList = () => {
   }
   highlightId = null;
 };
+/* 画面の下に置く、IDとパスワードのコピー */
+const copyBar = y =>
+  el(
+    'div',
+    { class: 'bar cb' },
+    ...(loginId(y) ? [el('button', { id: 'cid', onclick: () => copyLoginId(y) }, 'IDをコピー')] : []),
+    ...(y.pw
+      ? [
+          el(
+            'button',
+            { id: 'cpw', class: 'main', onclick: () => copyText(y.pw, 'パスワード') },
+            'パスワードをコピー',
+          ),
+        ]
+      : []),
+  );
 function showDetail(id, ret = backToList) {
   const x = items.find(i => i.id == id);
   if (!x) return showList();
   if (ret == backToList) highlightId = id;
   const us = linkUsers(x),
     open1 = y => el('button', { onclick: () => showDetail(y.id, () => showDetail(id, ret)) }, '開く');
-  const f = (n, v) =>
+  /* 行のどこを押してもコピーできる。小さなボタンを狙わなくてよい */
+  const f = (n, v, go, extra = [], body) =>
     v
       ? [
           el(
             'div',
             { class: 'f' },
-            el('small', {}, n),
-            el('div', {}, v),
-            el('button', { onclick: () => copyText(v, n) }, 'コピー'),
+            el(
+              'button',
+              { class: 'fc', 'aria-label': n + 'をコピー', onclick: go || (() => copyText(v, n)) },
+              el('small', {}, n),
+              body || el('div', {}, v),
+              lineIcon('copy', 22),
+            ),
+            ...extra,
           ),
         ]
       : [];
@@ -4073,33 +4620,8 @@ function showDetail(id, ret = backToList) {
       },
       '表示',
     );
-  const del = el(
-    'button',
-    {
-      id: 'del',
-      class: 'del',
-      onclick: guard(async () => {
-        if (
-          !(await confirmYes(
-            '「' + x.name + '」を本当に削除しますか？',
-            '「最近削除した項目」に移り、' +
-              TRASH_DAYS +
-              '日間は元に戻せます。' +
-              (us.length ? '\n' + us.length + '件が、ログインの連携に使っています。' : ''),
-          ))
-        )
-          return;
-        await commit(
-          items.filter(i => i.id != id),
-          { label: '「' + x.name + '」の削除' },
-        );
-        markChanged();
-        backToList();
-        toast('削除しました');
-      }),
-    },
-    '削除',
-  );
+  /* 連携しているものは、ログインに使うアカウントのほうをコピーする */
+  const main = [x, ...linkedAccounts(x)].find(y => y.pw || loginId(y));
   renderPage(
     x.name,
     ret,
@@ -4107,23 +4629,13 @@ function showDetail(id, ret = backToList) {
     el(
       'div',
       { class: 'stack' },
+      ...([...x.name].length > 11 ? [el('p', { class: 'fn' }, x.name)] : []),
       ...f('ユーザー名', x.uname),
       ...f('ユーザーID', x.user),
       ...f('ログインID', x.lid),
       ...f('メールアドレス', x.mail),
       ...f('電話番号', x.tel),
-      ...(x.pw
-        ? [
-            el(
-              'div',
-              { class: 'f' },
-              el('small', {}, 'パスワード'),
-              pv,
-              sh,
-              el('button', { class: 'main', onclick: () => copyText(x.pw, 'パスワード') }, 'コピー'),
-            ),
-          ]
-        : []),
+      ...f('パスワード', x.pw, null, [sh], pv),
       ...linkIds(x).map(i => {
         const y = items.find(z => z.id == i),
           t = trashItems.find(z => z.x.id == i);
@@ -4164,7 +4676,7 @@ function showDetail(id, ret = backToList) {
                   'div',
                   { class: 'lr' },
                   el('span', {}, v),
-                  el('button', { onclick: () => copyText(v, y.name + 'のID') }, 'コピー'),
+                  el('button', { onclick: () => copyLoginId(y) }, 'コピー'),
                 ),
               ]
             : []),
@@ -4209,13 +4721,16 @@ function showDetail(id, ret = backToList) {
             ),
           ]
         : []),
-      el(
-        'div',
-        { class: 'three eq' },
-        el('button', { id: 'edit', onclick: () => showEditForm(x) }, '編集'),
-        el('button', { id: 'mv1', onclick: () => showMovePicker([], [id], x.folder) }, '移動'),
-        del,
-      ),
+    ),
+    ...(main ? [copyBar(main)] : []),
+  );
+  $('hd').append(
+    headerButton('edit', '編集', '', () => showEditForm(x)),
+    headerButton('dm', x.name + 'のメニュー', 'more', () =>
+      showMenu(x.name, placeName(x.folder), [
+        { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [id], x.folder) },
+        { id: 'del', label: '削除', icon: 'del', danger: 1, go: () => deleteItem(x) },
+      ]),
     ),
   );
   view = { kind: 'detail', re: () => showDetail(id, ret) };
@@ -4346,6 +4861,17 @@ function showEditForm(item) {
       p.value = generatePassword(+len.value, sy.checked);
       dirty = true;
     };
+  /* たまにしか使わない欄は畳んでおく。中身があるときは開いておく */
+  const moreFields = el(
+    'details',
+    { class: 'gen mf', open: !!item && !!(item.yomi || item.uname || item.lid || item.tel || links.length) },
+    el('summary', { id: 'mf' }, 'ほかの項目（連携・電話番号など）'),
+    by,
+    bn,
+    bl,
+    bt,
+    linkBox,
+  );
   const leave = () => (item ? showDetail(item.id) : backToList());
   const dl = item ? '変更を破棄' : '入力を破棄',
     drop = el(
@@ -4407,6 +4933,7 @@ function showEditForm(item) {
             const v = isManualYomi(item.name, item.yomi) ? await askYomiChange(o.name, item.yomi) : 'auto';
             if (!v || !session) return;
             if (v == 'edit') {
+              moreFields.open = true;
               yo.focus();
               return;
             }
@@ -4425,12 +4952,8 @@ function showEditForm(item) {
         }),
       },
       a,
-      by,
-      bn,
       b,
-      bl,
       bm,
-      bt,
       c,
       el(
         'details',
@@ -4440,11 +4963,11 @@ function showEditForm(item) {
         el('label', { class: 'chk' }, sy, '記号を入れる'),
         el('button', { id: 'gen', type: 'button', onclick: go }, '作って入れる'),
       ),
-      linkBox,
+      d,
       el('label', {}, 'フォルダ', sel),
       nf,
-      d,
       e,
+      moreFields,
       el('div', { class: 'two bar' }, drop, el('button', { id: 'save', class: 'main' }, '保存')),
     ),
   );
@@ -5753,26 +6276,26 @@ function showCardEditor(isBulk) {
               ),
             ]
           : []),
-      ...(m.length
-        ? [
-            el(
-              'button',
-              {
-                class: 'smb',
-                onclick: () =>
-                  applyEdit(m.length + '件に同じ並びを使用', () => {
-                    const p = c.lines.map(l => l.k);
-                    for (const x of m) {
-                      x.lines.forEach((l, i) => setLineKind(l, p[i]));
-                      resetChecks(x);
-                    }
-                    toast(m.length + '件に同じ並びを使いました。手で直したものは変えていません。');
-                  }),
-              },
-              (isBulk ? '同じ形のほかの' : 'この並びをほかの') + m.length + '件にも使う',
-            ),
-          ]
-        : []),
+        ...(m.length
+          ? [
+              el(
+                'button',
+                {
+                  class: 'smb',
+                  onclick: () =>
+                    applyEdit(m.length + '件に同じ並びを使用', () => {
+                      const p = c.lines.map(l => l.k);
+                      for (const x of m) {
+                        x.lines.forEach((l, i) => setLineKind(l, p[i]));
+                        resetChecks(x);
+                      }
+                      toast(m.length + '件に同じ並びを使いました。手で直したものは変えていません。');
+                    }),
+                },
+                (isBulk ? '同じ形のほかの' : 'この並びをほかの') + m.length + '件にも使う',
+              ),
+            ]
+          : []),
       ),
     );
   }
@@ -6133,18 +6656,52 @@ function showHelp() {
       ),
       ...(b ? [b] : []),
     );
-  const top = m => [
-    two(m == 1 ? mk(bt('追加', 'main')) : bt('追加', 'main'), m == 4 ? mk(bt('選択')) : bt('選択')),
-    two(
-      m == 2 ? mk(bt('フォルダを作る')) : bt('フォルダを作る'),
-      m == 3 ? mk(bt('まとめて編集')) : bt('まとめて編集'),
+  const menu = (rows, i) =>
+    el(
+      'div',
+      {},
+      ...rows.map(([t, ic], k) => {
+        const r = el('div', { class: 'mi' }, lineIcon(ic), t);
+        return k == i ? mk(r) : r;
+      }),
+    );
+  /* 下の真ん中の＋と、そこから出るメニュー */
+  const plus = i => [
+    el(
+      'div',
+      { class: 'pp' },
+      el('span', {}, '一覧'),
+      el('span', {}, '取り込み'),
+      mk(el('span', {}, '＋')),
+      el('span', {}, '使い方'),
+      el('span', {}, '設定'),
+    ),
+    menu(
+      [
+        ['パスワードを追加', 'key'],
+        ['フォルダを作る', 'folder'],
+        ['メモからまとめて取り込む', 'paste'],
+      ],
+      i,
+    ),
+  ];
+  /* 右上の「…」と、そこから出るメニュー */
+  const place = i => [
+    el('div', { class: 'mh' }, el('b', {}, 'てもと金庫'), mk(lineIcon('more'))),
+    menu(
+      [
+        ['選んで移動・連携・削除', 'check'],
+        ['まとめて編集', 'multi'],
+        ['フォルダ設定（名前・場所・サイト）', 'gear'],
+      ],
+      i,
     ),
   ];
   const tab = i =>
     el(
       'div',
       { class: 'mt' },
-      ...['一覧', '取り込み', '使い方', '設定'].map((t, k) =>
+      ...['一覧', '取り込み', '＋', '使い方', '設定'].map((t, k) =>
         k == i ? mk(el('span', { class: 'cur' }, t)) : el('span', {}, t),
       ),
     );
@@ -6206,7 +6763,7 @@ function showHelp() {
         'パスワードを追加する',
         '1件ずつ手で登録します。',
         [
-          ['一覧の「追加」を押します。', ...top(1)],
+          ['下の真ん中の＋を押して、「パスワードを追加」を選びます。', ...plus(0)],
           [
             'わかるところだけ入力します。名前だけは必須です。ユーザーIDとログインIDは、サイトで使われている呼び方のほうに入れます。メモは改行できます。',
             inp('名前', 'Twitter'),
@@ -6262,7 +6819,7 @@ function showHelp() {
         'まとめて編集する',
         '今いる場所にあるフォルダとパスワードを一覧にして、続けて直します。フォルダは名前・場所・サイトを直せます。中のものを直すときは、そのフォルダを開いてから押します。',
         [
-          ['一覧の「まとめて編集」を押します。', ...top(3)],
+          ['右上の「…」を押して、「まとめて編集」を選びます。', ...place(1)],
           ['直したい行を押します。', line('name', 'Twitter'), mk(line('pw', 'Abcd-1234'))],
           [
             '文字を変えるなら「文字を直す」、種類を変えるなら上のボタンを押します。',
@@ -6301,7 +6858,14 @@ function showHelp() {
             '一覧の「コピー」を押し、使いたいサイトに貼り付けます。',
             it('Twitter', 'sample_id', mk(bt('コピー', 'cp'))),
           ],
-          ['IDなどをコピーしたいときは、名前を押します。', mk(it('Twitter', 'sample_id'))],
+          [
+            'IDから貼るときは、「…」の「IDをコピー」を押します。貼り付けて戻ると、画面の下に、次に押すパスワードのボタンが残っています。',
+            say('次は「Twitter」のパスワード', 'コピー'),
+          ],
+          [
+            '名前を押すと、全部の項目が出ます。どの行も、押すだけでコピーできます。',
+            two(mk(bt('IDをコピー')), mk(bt('パスワードをコピー', 'main'))),
+          ],
         ],
         '一覧を開く',
         () => switchTab('list'),
@@ -6310,7 +6874,7 @@ function showHelp() {
         'フォルダに分ける',
         'フォルダの中にもフォルダを作れます。',
         [
-          ['一覧の「フォルダを作る」を押します。', ...top(2)],
+          ['下の真ん中の＋を押して、「フォルダを作る」を選びます。', ...plus(1)],
           [
             '名前を決めます。今その場所にあるものを、一緒に入れることもできます。',
             inp('フォルダの名前', 'Twitter'),
@@ -6318,13 +6882,15 @@ function showHelp() {
             chk('通販', false, 'sample_shop'),
           ],
           [
-            '中にもう1つ作るときは、フォルダを開いて「中にフォルダ作成」を押します。',
-            el('div', { class: 'crumb' }, el('span', {}, '一覧'), el('span', {}, '›'), el('b', {}, 'SNS')),
-            mk(bt('中にフォルダ作成')),
+            '中にもう1つ作るときは、フォルダを開いてから、同じように＋を押します。',
+            it('SNS', '2件・フォルダ1', null, 1),
           ],
-          ['名前・場所・サイトは「フォルダ設定」で変えられます。', mk(bt('フォルダ設定'))],
           [
-            'いらなくなったら「フォルダ設定」の下のボタンを使います。フォルダだけをなくすことも、中身ごと削除することもできます。',
+            '名前・場所・サイトは、フォルダの「…」の「フォルダ設定」で変えられます。',
+            it('SNS', '2件', mk(lineIcon('more')), 1),
+          ],
+          [
+            'いらなくなったら、「フォルダ設定」の下のボタンを使います。フォルダだけをなくすことも、中身ごと削除することもできます。',
             bt('フォルダだけ解除（中身は残す）', 'del'),
             bt('フォルダを中身ごと削除', 'del'),
           ],
@@ -6336,7 +6902,7 @@ function showHelp() {
         'まとめて移動・削除する',
         'フォルダもパスワードも、選んでから移動や削除ができます。',
         [
-          ['「選択」を押すか、一覧の行を長押しします。', ...top(4)],
+          ['一覧の行を長押しするか、右上の「…」から選びます。', ...place(0)],
           [
             '動かしたいものを押して選び、「移動」を押します。',
             el('div', { class: 'three eq' }, mk(bt('移動', 'main')), bt('連携'), bt('削除', 'del')),
@@ -6356,7 +6922,7 @@ function showHelp() {
           ['まず、Googleなどのアカウントを1件登録します。', it('Google', 'sample@example.com')],
           ['ログインする側の編集画面で「連携先を選ぶ」を押し、Googleを選びます。', mk(bt('連携先を選ぶ'))],
           [
-            'たくさんあるときは、一覧の「選択」でまとめて選び、「連携」を押します。',
+            'たくさんあるときは、行を長押しして選び、「連携」を押します。',
             el('div', { class: 'three eq' }, bt('移動', 'main'), mk(bt('連携')), bt('削除', 'del')),
           ],
           [
@@ -6378,7 +6944,7 @@ function showHelp() {
         'フォルダにサイトを設定すると、中のもの全部に使われます。後から追加したものや、中のフォルダにも効きます。',
         [
           [
-            'フォルダを開いて「フォルダ設定」を押し、サイトを入れて保存します。',
+            'フォルダの「…」から「フォルダ設定」を開き、サイトを入れて保存します。',
             mk(inp('サイト（中のもの全部に使う）', 'https://x.com/')),
           ],
           [
@@ -6440,7 +7006,18 @@ function showHelp() {
         '直す・消す',
         '削除と破棄は、押し間違いを防ぐため「はい・いいえ」で確認します。',
         [
-          ['一覧で名前を押し、「編集」か「削除」を選びます。', two(mk(bt('編集')), mk(bt('削除', 'del')))],
+          [
+            '一覧の「…」を押し、「編集」か「削除」を選びます。',
+            it('Twitter', 'sample_id', mk(lineIcon('more'))),
+            menu(
+              [
+                ['編集', 'edit'],
+                ['移動', 'move'],
+                ['削除', 'del'],
+              ],
+              0,
+            ),
+          ],
           [
             '編集中は「保存」で反映、「変更を破棄」で元のまま戻ります。',
             two(mk(bt('変更を破棄', 'del')), mk(bt('保存', 'main'))),
@@ -6466,7 +7043,7 @@ function showHelp() {
         'バックアップを取る',
         'スマホの故障や紛失に備えます。暗号化したまま保存されます。',
         [
-          ['「設定」を開きます。', tab(3)],
+          ['「設定」を開きます。', tab(4)],
           ['「書き出す」を押し、「ファイル」アプリなどに保存します。', mk(bt('書き出す', 'main'))],
           [
             'パソコンやUSBメモリなど、スマホの外にもコピーします。登録や変更をしたら取り直します。',
@@ -6497,8 +7074,13 @@ function showHelp() {
         '操作しないと自動でも閉じます。時間は設定で変えられます。',
         [
           [
-            '右上の「ロック」を押します。',
-            el('div', { class: 'mh' }, el('b', {}, 'てもと金庫'), mk(el('span', {}, 'ロック'))),
+            '右上の鍵の形を押します。',
+            el(
+              'div',
+              { class: 'mh' },
+              el('b', {}, 'てもと金庫'),
+              mk($('lock').firstElementChild.cloneNode(true)),
+            ),
           ],
         ],
         '設定を開く',
@@ -6806,7 +7388,12 @@ $('tabs').onclick = e => {
   query = '';
   showList(null);
 };
-$('lock').onclick = () => lockVault();
+/* 入力の途中で鍵を押し間違えても、いきなり消えないようにする */
+$('lock').onclick = async () => {
+  const typing = dirty || Object.values(tabPages).some(p => p.raw);
+  if (!typing || (await confirmYes('ロックしますか？', '入力の途中のものは、保存されずに消えます。')))
+    lockVault();
+};
 
 /* ===== 20-keyboard.js ===== */
 /* キーボードの扱い。画面酔いを防ぐため、瞬間的に飛ぶ動きをなくす
@@ -7053,6 +7640,29 @@ scroller.addEventListener(
   },
   { passive: true },
 );
+/* 左端から右へ払うと、戻る。ホーム画面から開いたときだけ（Safariでは、ブラウザの戻る操作とぶつかる） */
+{
+  let from = null;
+  addEventListener(
+    'touchstart',
+    e => {
+      const t = e.touches[0];
+      from =
+        e.touches.length == 1 && t.clientX < 24 && isStandalone() ? { x: t.clientX, y: t.clientY } : null;
+    },
+    { passive: true },
+  );
+  addEventListener(
+    'touchend',
+    e => {
+      const t = e.changedTouches[0],
+        ok = from && t.clientX - from.x > 80 && Math.abs(t.clientY - from.y) < 60;
+      from = null;
+      if (ok && session && $('dlg').hidden && !$('back').hidden) $('back').click();
+    },
+    { passive: true },
+  );
+}
 /* 文字の入力中は、下のメニューを隠す(スマホだけ) */
 if (matchMedia('(pointer:coarse)').matches) {
   let kt;

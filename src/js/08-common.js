@@ -210,7 +210,8 @@ const markChanged = () => {
 };
 const trashIcon = () => {
   const s = folderIcon(),
-    p = s.firstChild;
+    p = s.lastChild;
+  s.firstChild.remove();
   p.setAttribute('d', 'M9 3h6l1 2h4v2H4V5h4zM5.5 8.500h13L17.300 21H6.700z');
   return s;
 };
@@ -323,10 +324,7 @@ function showUndoSnack() {
   );
   h.hidden = false;
   document.body.classList.add('sn');
-  snackTimer = setTimeout(() => {
-    h.hidden = true;
-    document.body.classList.remove('sn');
-  }, left);
+  snackTimer = setTimeout(hideSnack, left);
 }
 const folderIcon = () => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -338,7 +336,12 @@ const folderIcon = () => {
     'M2 5.5A1.5 1.5 0 0 1 3.5 4H9l2.5 3h9A1.5 1.5 0 0 1 22 8.500V18.500A1.500 1.500 0 0 1 20.500 20h-17A1.500 1.500 0 0 1 2 18.500z',
   );
   p.setAttribute('fill', 'currentColor');
-  s.append(p);
+  /* 後ろの紙。フォルダの形が、小さくても分かるようにする */
+  const back = document.createElementNS(s.namespaceURI, 'path');
+  back.setAttribute('d', 'M2 5.500A1.500 1.500 0 0 1 3.500 4H9l2.500 3h9A1.500 1.500 0 0 1 22 8.500V10H2z');
+  back.setAttribute('class', 'fb');
+  p.setAttribute('d', 'M2 9h20v9.500a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 18.500z');
+  s.append(back, p);
   return s;
 };
 /* 検索欄に、文字を一度で消す×を付ける */
@@ -365,6 +368,8 @@ const withClearButton = i => {
   f();
   return el('div', { class: 'sr' }, i, x);
 };
+const moreButton = (name, go) =>
+  el('button', { class: 'mo', 'aria-label': name + 'のメニュー', onclick: go }, lineIcon('more'));
 const itemRow = (x, where) =>
   el(
     'li',
@@ -409,10 +414,11 @@ const itemRow = (x, where) =>
             {
               class: 'cp',
               'aria-label': x.name + 'のパスワードをコピー',
-              onclick: () => copyText(x.pw, 'パスワード'),
+              onclick: () => copyText(x.pw, x.name + 'のパスワード'),
             },
             'コピー',
           ),
         ]
       : []),
+    moreButton(x.name, () => showItemMenu(x)),
   );

@@ -43,6 +43,7 @@ function showList(f = currentFolder) {
             el('b', {}, leafName(n)),
             el('span', {}, cnt(n)),
           ),
+          moreButton(leafName(n), () => showFolderMenu(n)),
         ),
       ),
       ...its.map(x => itemRow(x)),
@@ -75,17 +76,12 @@ function showList(f = currentFolder) {
           'div',
           { class: 'empty' },
           el('p', {}, 'まだ何も入っていません。'),
-          el('button', { class: 'main', onclick: () => switchTab('imp') }, 'メモからまとめて取り込む'),
+          el('button', { class: 'main', onclick: () => showEditForm() }, '1件ずつ追加する'),
+          el('button', { onclick: () => switchTab('imp') }, 'メモからまとめて取り込む'),
         ),
       );
     else if (f && !ks.length && !its.length)
-      ul.append(
-        el(
-          'p',
-          { class: 'mut' },
-          'このフォルダは空です。「追加」で登録するか、上のフォルダで「選択」から移してください。',
-        ),
-      );
+      ul.append(el('p', { class: 'mut' }, 'このフォルダは空です。下の＋で追加できます。'));
   };
   inp.oninput = () => {
     query = inp.value;
@@ -117,8 +113,8 @@ function showList(f = currentFolder) {
         ? [
             el(
               'div',
-              { class: 'warn' },
-              el('span', {}, 'バックアップしていない変更があります。'),
+              { class: 'warn slim' },
+              el('span', {}, 'バックアップしていない変更があります'),
               el(
                 'button',
                 {
@@ -135,8 +131,12 @@ function showList(f = currentFolder) {
     ),
     bh = () => {
       bn.hidden = !!query || document.activeElement == inp;
-      if (query) $('snack').hidden = true;
+      if (query) hideSnack();
     };
+  inp.enterKeyHint = 'search';
+  inp.onkeydown = e => {
+    if (e.key == 'Enter' && !e.isComposing) inp.blur();
+  };
   inp.addEventListener('focus', bh);
   inp.addEventListener('blur', () => setTimeout(bh, 80));
   inp.addEventListener('input', bh);
@@ -145,21 +145,8 @@ function showList(f = currentFolder) {
     f ? leafName(f) : 'てもと金庫',
     f ? () => goUp(parentPath(f)) : null,
     'list',
-    ...(f ? [breadcrumb(f, goUp)] : []),
+    ...(f && parentPath(f) ? [breadcrumb(f, goUp)] : []),
     withClearButton(inp),
-    el(
-      'div',
-      { class: 'two tl' },
-      el('button', { id: 'add', class: 'main', onclick: () => showEditForm() }, '追加'),
-      el('button', { id: 'selgo', onclick: () => showSelection(f || '') }, '選択'),
-      el(
-        'button',
-        { id: 'fnew', onclick: () => showFolderForm(null, f || '') },
-        f ? '中にフォルダ作成' : 'フォルダを作る',
-      ),
-      el('button', { id: 'bulkgo', onclick: () => openBulkEdit(f) }, 'まとめて編集'),
-      ...(f ? [el('button', { id: 'fed', onclick: () => showFolderForm(f) }, 'フォルダ設定')] : []),
-    ),
     ...(site
       ? [
           el(
@@ -173,6 +160,7 @@ function showList(f = currentFolder) {
     ul,
   );
   view = { kind: 'list', re: () => showList(currentFolder) };
+  $('hd').append(headerButton('tm', 'この場所のメニュー', 'more', () => showPlaceMenu(f)));
   showUndoSnack();
   /* 長押しで選択を始める */
   let lp = 0;

@@ -3,10 +3,13 @@ async function copyText(v, n) {
   try {
     await navigator.clipboard.writeText(v);
     toast(n + 'をコピーしました');
+    navigator.vibrate?.(10);
     clearTimeout(clipboardTimer);
     clipboardTimer = setTimeout(() => navigator.clipboard.writeText('').catch(() => {}), 30000);
+    return true;
   } catch {
     toast('コピーできませんでした。表示して長押しでコピーしてください。');
+    return false;
   }
 }
 const backToList = () => {
@@ -22,21 +25,43 @@ const backToList = () => {
   }
   highlightId = null;
 };
+/* 画面の下に置く、IDとパスワードのコピー */
+const copyBar = y =>
+  el(
+    'div',
+    { class: 'bar cb' },
+    ...(loginId(y) ? [el('button', { id: 'cid', onclick: () => copyLoginId(y) }, 'IDをコピー')] : []),
+    ...(y.pw
+      ? [
+          el(
+            'button',
+            { id: 'cpw', class: 'main', onclick: () => copyText(y.pw, 'パスワード') },
+            'パスワードをコピー',
+          ),
+        ]
+      : []),
+  );
 function showDetail(id, ret = backToList) {
   const x = items.find(i => i.id == id);
   if (!x) return showList();
   if (ret == backToList) highlightId = id;
   const us = linkUsers(x),
     open1 = y => el('button', { onclick: () => showDetail(y.id, () => showDetail(id, ret)) }, '開く');
-  const f = (n, v) =>
+  /* 行のどこを押してもコピーできる。小さなボタンを狙わなくてよい */
+  const f = (n, v, go, extra = [], body) =>
     v
       ? [
           el(
             'div',
             { class: 'f' },
-            el('small', {}, n),
-            el('div', {}, v),
-            el('button', { onclick: () => copyText(v, n) }, 'コピー'),
+            el(
+              'button',
+              { class: 'fc', 'aria-label': n + 'をコピー', onclick: go || (() => copyText(v, n)) },
+              el('small', {}, n),
+              body || el('div', {}, v),
+              lineIcon('copy', 22),
+            ),
+            ...extra,
           ),
         ]
       : [];
@@ -53,33 +78,8 @@ function showDetail(id, ret = backToList) {
       },
       '表示',
     );
-  const del = el(
-    'button',
-    {
-      id: 'del',
-      class: 'del',
-      onclick: guard(async () => {
-        if (
-          !(await confirmYes(
-            '「' + x.name + '」を本当に削除しますか？',
-            '「最近削除した項目」に移り、' +
-              TRASH_DAYS +
-              '日間は元に戻せます。' +
-              (us.length ? '\n' + us.length + '件が、ログインの連携に使っています。' : ''),
-          ))
-        )
-          return;
-        await commit(
-          items.filter(i => i.id != id),
-          { label: '「' + x.name + '」の削除' },
-        );
-        markChanged();
-        backToList();
-        toast('削除しました');
-      }),
-    },
-    '削除',
-  );
+  /* 連携しているものは、ログインに使うアカウントのほうをコピーする */
+  const main = [x, ...linkedAccounts(x)].find(y => y.pw || loginId(y));
   renderPage(
     x.name,
     ret,
@@ -87,23 +87,13 @@ function showDetail(id, ret = backToList) {
     el(
       'div',
       { class: 'stack' },
+      ...([...x.name].length > 11 ? [el('p', { class: 'fn' }, x.name)] : []),
       ...f('ユーザー名', x.uname),
       ...f('ユーザーID', x.user),
       ...f('ログインID', x.lid),
       ...f('メールアドレス', x.mail),
       ...f('電話番号', x.tel),
-      ...(x.pw
-        ? [
-            el(
-              'div',
-              { class: 'f' },
-              el('small', {}, 'パスワード'),
-              pv,
-              sh,
-              el('button', { class: 'main', onclick: () => copyText(x.pw, 'パスワード') }, 'コピー'),
-            ),
-          ]
-        : []),
+      ...f('パスワード', x.pw, null, [sh], pv),
       ...linkIds(x).map(i => {
         const y = items.find(z => z.id == i),
           t = trashItems.find(z => z.x.id == i);
@@ -144,7 +134,7 @@ function showDetail(id, ret = backToList) {
                   'div',
                   { class: 'lr' },
                   el('span', {}, v),
-                  el('button', { onclick: () => copyText(v, y.name + 'のID') }, 'コピー'),
+                  el('button', { onclick: () => copyLoginId(y) }, 'コピー'),
                 ),
               ]
             : []),
@@ -189,13 +179,16 @@ function showDetail(id, ret = backToList) {
             ),
           ]
         : []),
-      el(
-        'div',
-        { class: 'three eq' },
-        el('button', { id: 'edit', onclick: () => showEditForm(x) }, '編集'),
-        el('button', { id: 'mv1', onclick: () => showMovePicker([], [id], x.folder) }, '移動'),
-        del,
-      ),
+    ),
+    ...(main ? [copyBar(main)] : []),
+  );
+  $('hd').append(
+    headerButton('edit', '編集', '', () => showEditForm(x)),
+    headerButton('dm', x.name + 'のメニュー', 'more', () =>
+      showMenu(x.name, placeName(x.folder), [
+        { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [id], x.folder) },
+        { id: 'del', label: '削除', icon: 'del', danger: 1, go: () => deleteItem(x) },
+      ]),
     ),
   );
   view = { kind: 'detail', re: () => showDetail(id, ret) };
@@ -326,6 +319,17 @@ function showEditForm(item) {
       p.value = generatePassword(+len.value, sy.checked);
       dirty = true;
     };
+  /* たまにしか使わない欄は畳んでおく。中身があるときは開いておく */
+  const moreFields = el(
+    'details',
+    { class: 'gen mf', open: !!item && !!(item.yomi || item.uname || item.lid || item.tel || links.length) },
+    el('summary', { id: 'mf' }, 'ほかの項目（連携・電話番号など）'),
+    by,
+    bn,
+    bl,
+    bt,
+    linkBox,
+  );
   const leave = () => (item ? showDetail(item.id) : backToList());
   const dl = item ? '変更を破棄' : '入力を破棄',
     drop = el(
@@ -387,6 +391,7 @@ function showEditForm(item) {
             const v = isManualYomi(item.name, item.yomi) ? await askYomiChange(o.name, item.yomi) : 'auto';
             if (!v || !session) return;
             if (v == 'edit') {
+              moreFields.open = true;
               yo.focus();
               return;
             }
@@ -405,12 +410,8 @@ function showEditForm(item) {
         }),
       },
       a,
-      by,
-      bn,
       b,
-      bl,
       bm,
-      bt,
       c,
       el(
         'details',
@@ -420,11 +421,11 @@ function showEditForm(item) {
         el('label', { class: 'chk' }, sy, '記号を入れる'),
         el('button', { id: 'gen', type: 'button', onclick: go }, '作って入れる'),
       ),
-      linkBox,
+      d,
       el('label', {}, 'フォルダ', sel),
       nf,
-      d,
       e,
+      moreFields,
       el('div', { class: 'two bar' }, drop, el('button', { id: 'save', class: 'main' }, '保存')),
     ),
   );

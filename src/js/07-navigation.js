@@ -24,6 +24,7 @@ function stashPage() {
   removeBottomPad();
   tabPages[currentTab].n = [...v.childNodes];
   tabPages[currentTab].sn = [...h.childNodes];
+  tabPages[currentTab].hn = [...$('hd').childNodes];
   v.replaceChildren();
   h.replaceChildren();
 }
@@ -43,7 +44,7 @@ function switchTab(tab) {
   }
   saveHelpState();
   inHelp = false;
-  $('snack').hidden = true;
+  hideSnack();
   stashPage();
   delete tabPages[tab];
   currentTab = tab;
@@ -54,6 +55,7 @@ function switchTab(tab) {
   $('back').hidden = p.bh;
   $('view').replaceChildren(...p.n);
   $('sheet').replaceChildren(...p.sn);
+  $('hd').replaceChildren(...p.hn);
   $('sheet').hidden = p.sh;
   document.body.classList.toggle('sh', !p.sh);
   markCurrentTab();
@@ -82,11 +84,12 @@ function renderPage(t, back, tab, ...c) {
   currentTab = tab;
   view = {};
   dirty = false;
-  $('snack').hidden = true;
+  hideSnack();
   $('sheet').hidden = true;
   $('sheet').replaceChildren();
   document.body.classList.remove('sh');
   $('ttl').textContent = t;
+  $('hd').replaceChildren();
   $('back').hidden = !back;
   $('back').onclick = () => {
     if (!dirty) return back();

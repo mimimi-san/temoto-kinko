@@ -821,26 +821,26 @@ function showCardEditor(isBulk) {
               ),
             ]
           : []),
-      ...(m.length
-        ? [
-            el(
-              'button',
-              {
-                class: 'smb',
-                onclick: () =>
-                  applyEdit(m.length + '件に同じ並びを使用', () => {
-                    const p = c.lines.map(l => l.k);
-                    for (const x of m) {
-                      x.lines.forEach((l, i) => setLineKind(l, p[i]));
-                      resetChecks(x);
-                    }
-                    toast(m.length + '件に同じ並びを使いました。手で直したものは変えていません。');
-                  }),
-              },
-              (isBulk ? '同じ形のほかの' : 'この並びをほかの') + m.length + '件にも使う',
-            ),
-          ]
-        : []),
+        ...(m.length
+          ? [
+              el(
+                'button',
+                {
+                  class: 'smb',
+                  onclick: () =>
+                    applyEdit(m.length + '件に同じ並びを使用', () => {
+                      const p = c.lines.map(l => l.k);
+                      for (const x of m) {
+                        x.lines.forEach((l, i) => setLineKind(l, p[i]));
+                        resetChecks(x);
+                      }
+                      toast(m.length + '件に同じ並びを使いました。手で直したものは変えていません。');
+                    }),
+                },
+                (isBulk ? '同じ形のほかの' : 'この並びをほかの') + m.length + '件にも使う',
+              ),
+            ]
+          : []),
       ),
     );
   }

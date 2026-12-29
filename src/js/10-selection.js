@@ -42,7 +42,7 @@ function showSelection(folder, firstKey) {
       for (const b of listEl.querySelectorAll('.sl'))
         b.setAttribute('aria-checked', String(selectedKeys.has(b.dataset.k)));
       $('ttl').textContent = selectedKeys.size ? selectedKeys.size + '個を選択中' : '選択';
-      allButton.textContent = selectedKeys.size == keys.length ? '選択をすべて外す' : 'すべて選択';
+      allButton.textContent = selectedKeys.size == keys.length ? '全部外す' : '全部選ぶ';
       moveButton.disabled = deleteButton.disabled = !selectedKeys.size;
       linkButton.disabled = !selectedItems().length;
     };
@@ -97,11 +97,11 @@ function showSelection(folder, firstKey) {
           }),
         ]
       : []),
-    allButton,
     listEl,
-    el('div', { class: 'bar three eq' }, moveButton, linkButton, deleteButton),
+    el('div', { class: 'bar three eq solo' }, moveButton, linkButton, deleteButton),
   );
   view = { kind: 'sel', re: () => showList() };
+  $('hd').append(allButton);
   refresh();
   scroller.scrollTop = firstKey ? y : 0;
   glideToElement(listEl.querySelector('[aria-checked=true]'), 8, 90);
@@ -199,7 +199,7 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
     ),
     el(
       'div',
-      { class: 'two bar' },
+      { class: 'two bar solo' },
       el('button', { type: 'button', onclick: () => showList(source || null) }, 'やめる'),
       el(
         'button',

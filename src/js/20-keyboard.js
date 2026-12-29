@@ -242,6 +242,29 @@ scroller.addEventListener(
   },
   { passive: true },
 );
+/* 左端から右へ払うと、戻る。ホーム画面から開いたときだけ（Safariでは、ブラウザの戻る操作とぶつかる） */
+{
+  let from = null;
+  addEventListener(
+    'touchstart',
+    e => {
+      const t = e.touches[0];
+      from =
+        e.touches.length == 1 && t.clientX < 24 && isStandalone() ? { x: t.clientX, y: t.clientY } : null;
+    },
+    { passive: true },
+  );
+  addEventListener(
+    'touchend',
+    e => {
+      const t = e.changedTouches[0],
+        ok = from && t.clientX - from.x > 80 && Math.abs(t.clientY - from.y) < 60;
+      from = null;
+      if (ok && session && $('dlg').hidden && !$('back').hidden) $('back').click();
+    },
+    { passive: true },
+  );
+}
 /* 文字の入力中は、下のメニューを隠す(スマホだけ) */
 if (matchMedia('(pointer:coarse)').matches) {
   let kt;

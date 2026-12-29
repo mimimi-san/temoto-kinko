@@ -25,6 +25,7 @@
 | `src/js/06-parse.js` | 取り込む文章の読み取り |
 | `src/js/07-navigation.js` | 画面の切り替え: タブごとに途中の画面を取っておく |
 | `src/js/08-common.js` | 一覧で共通に使うもの: 並べ替え、サイトの受け継ぎ、連携、元に戻す案内 |
+| `src/js/08-menus.js` | 下から出るメニュー、追加の＋、コピーの流れ |
 | `src/js/09-list.js` | 一覧 |
 | `src/js/10-selection.js` | 選択と移動、名前が重なったときの処理 |
 | `src/js/11-trash.js` | 最近削除した項目 |

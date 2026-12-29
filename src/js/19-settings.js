@@ -260,4 +260,9 @@ $('tabs').onclick = e => {
   query = '';
   showList(null);
 };
-$('lock').onclick = () => lockVault();
+/* 入力の途中で鍵を押し間違えても、いきなり消えないようにする */
+$('lock').onclick = async () => {
+  const typing = dirty || Object.values(tabPages).some(p => p.raw);
+  if (!typing || (await confirmYes('ロックしますか？', '入力の途中のものは、保存されずに消えます。')))
+    lockVault();
+};

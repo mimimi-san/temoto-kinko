@@ -1,0 +1,199 @@
+/* 下から出るメニュー、追加の＋、コピーの流れ。よく押すものを、親指の届く画面の下に集める */
+const ICON_PATHS = {
+  key: 'M10.800 13.200L19 5M16 8l2.500 2.500M4 15.500a3.700 3.700 0 1 0 7.400 0a3.700 3.700 0 1 0-7.400 0',
+  folder: 'M3 6h6l2 2.500h10V19H3zM12 11.500v5M9.500 14h5',
+  paste: 'M8 5H5.500v15.500h13V5H16M8 3.500h8V7H8zM9 12h6M9 16h6',
+  copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
+  edit: 'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500',
+  move: 'M3 6h6l2 2.500h10V19H3zM9 14h6M12.500 11.500L15 14l-2.500 2.500',
+  del: 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',
+  check: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M8.500 12.500l2.500 2.500 5-5.500',
+  multi: 'M4 6h10M4 12h7M4 18h5M13 19l.700-3 5.300-5.500 2.500 2.500L16 18.300z',
+  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
+  more: 'M5 12h.010M12 12h.010M19 12h.010',
+};
+const lineIcon = (name, size = 24) => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
+    p = document.createElementNS(s.namespaceURI, 'path');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('width', size);
+  s.setAttribute('height', size);
+  s.setAttribute('aria-hidden', 'true');
+  s.classList.add('li');
+  if (name == 'more') s.classList.add('dots');
+  p.setAttribute('d', ICON_PATHS[name]);
+  s.append(p);
+  return s;
+};
+/**
+ * 下からメニューを出す。actions は {id, label, icon, go, danger} の並び（空の項目は飛ばす）
+ * 選んだ処理は、押した操作の中でそのまま呼ぶ（コピーは、押した直後でないと断られるため）
+ */
+function showMenu(title, sub, actions) {
+  closeDialog();
+  document.activeElement?.blur?.();
+  const openedAt = Date.now(),
+    ready = () => Date.now() - openedAt > 250,
+    box = $('dlg').firstElementChild,
+    row = a =>
+      el(
+        'button',
+        {
+          type: 'button',
+          id: a.id || '',
+          class: 'mi' + (a.danger ? ' bad' : ''),
+          onclick: () => {
+            if (!ready()) return;
+            closeDialog();
+            if (session) a.go();
+          },
+        },
+        lineIcon(a.icon),
+        a.label,
+      );
+  box.replaceChildren(
+    el('div', { class: 'mhd' }, el('b', { id: 'dmsg' }, title), ...(sub ? [el('span', {}, sub)] : [])),
+    ...actions.filter(Boolean).map(row),
+    el('button', { type: 'button', class: 'mcl', onclick: () => ready() && closeDialog() }, '閉じる'),
+  );
+  $('dlg').className = 'menu';
+  $('dlg').hidden = false;
+  $('dlg').onclick = e => {
+    if (e.target == $('dlg') && ready()) closeDialog();
+  };
+}
+/* 下へ払って閉じる */
+{
+  let from = null;
+  $('dlg').addEventListener(
+    'touchstart',
+    e => {
+      from =
+        $('dlg').className == 'menu' && !$('dlg').firstElementChild.scrollTop ? e.touches[0].clientY : null;
+    },
+    { passive: true },
+  );
+  $('dlg').addEventListener(
+    'touchend',
+    e => {
+      if (from != null && e.changedTouches[0].clientY - from > 60) closeDialog();
+      from = null;
+    },
+    { passive: true },
+  );
+}
+const headerButton = (id, label, icon, go) =>
+  el('button', { type: 'button', id, 'aria-label': label, onclick: go }, icon ? lineIcon(icon, 26) : label);
+
+/* 下の真ん中の＋。どの画面からでも、今いる場所に加えられる。入力の途中のものは壊さない */
+$('plus').onclick = () => {
+  if (currentTab == 'list' && (dirty || view.kind == 'bulk'))
+    return toast('先に、今の入力を保存するか破棄してください。');
+  const open = (kind, f) => () => openInTab('list', kind, f);
+  showMenu('追加', currentFolder ? '「' + currentFolder + '」の中に入れます' : 'いちばん上に入れます', [
+    { id: 'add', label: 'パスワードを追加', icon: 'key', go: open('edit', () => showEditForm()) },
+    {
+      id: 'fnew',
+      label: currentFolder ? 'この中にフォルダを作る' : 'フォルダを作る',
+      icon: 'folder',
+      go: open('folder', () => showFolderForm(null, currentFolder || '')),
+    },
+    { id: 'pimp', label: 'メモからまとめて取り込む', icon: 'paste', go: () => switchTab('imp') },
+  ]);
+};
+/* 右上の「…」。今いる場所にあるもの全体への操作 */
+const showPlaceMenu = f =>
+  showMenu(f ? leafName(f) : 'てもと金庫', 'この場所にあるもの全体への操作', [
+    { id: 'selgo', label: '選んで移動・連携・削除', icon: 'check', go: () => showSelection(f || '') },
+    { id: 'bulkgo', label: 'まとめて編集', icon: 'multi', go: () => openBulkEdit(f) },
+    f && {
+      id: 'fed',
+      label: 'フォルダ設定（名前・場所・サイト）',
+      icon: 'gear',
+      go: () => showFolderForm(f),
+    },
+  ]);
+/* 行の「…」 */
+const loginId = x => x.user || x.lid || x.mail || x.uname || x.tel;
+function showItemMenu(x) {
+  const id = loginId(x);
+  showMenu(x.name, id || (linkedAccounts(x).length ? itemSubtitle(x) : ''), [
+    id && { id: 'mid', label: 'IDをコピー', icon: 'copy', go: () => copyLoginId(x) },
+    x.pw && { id: 'mpw', label: 'パスワードをコピー', icon: 'key', go: () => copyText(x.pw, 'パスワード') },
+    { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
+    { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [x.id], x.folder) },
+    { id: 'del', label: '削除', icon: 'del', danger: 1, go: () => deleteItem(x) },
+  ]);
+}
+const showFolderMenu = p =>
+  showMenu(leafName(p), folderSummary(p), [
+    { id: 'ffed', label: 'フォルダ設定（名前・場所・サイト）', icon: 'gear', go: () => showFolderForm(p) },
+    {
+      id: 'fbulk',
+      label: '中をまとめて編集',
+      icon: 'multi',
+      go: () => {
+        showList(p);
+        openBulkEdit(p);
+      },
+    },
+    { id: 'fmv', label: '移動', icon: 'move', go: () => showMovePicker([p], [], parentPath(p)) },
+    {
+      id: 'fwp',
+      label: '中身ごと削除',
+      icon: 'del',
+      danger: 1,
+      go: guard(async () => {
+        if (await deleteSelection([p], [])) showList();
+      }),
+    },
+  ]);
+const deleteItem = guard(async x => {
+  const users = linkUsers(x).length;
+  if (
+    !(await confirmYes(
+      '「' + x.name + '」を本当に削除しますか？',
+      '「最近削除した項目」に移り、' +
+        TRASH_DAYS +
+        '日間は元に戻せます。' +
+        (users ? '\n' + users + '件が、ログインの連携に使っています。' : ''),
+    )) ||
+    !session
+  )
+    return;
+  await commit(
+    items.filter(i => i.id != x.id),
+    { label: '「' + x.name + '」の削除' },
+  );
+  markChanged();
+  backToList();
+  toast('削除しました');
+});
+/* IDをコピーしたら、次に要るパスワードのボタンを画面の下に残す。ほかのアプリに貼って戻ってきても、すぐ押せる */
+async function copyLoginId(x) {
+  if (!(await copyText(loginId(x), 'ID')) || !x.pw || !session) return;
+  const h = $('snack');
+  clearTimeout(snackTimer);
+  h.replaceChildren(
+    el('span', {}, '次は「' + x.name + '」のパスワード'),
+    el(
+      'button',
+      {
+        id: 'cpn',
+        onclick: () => {
+          hideSnack();
+          copyText(x.pw, 'パスワード');
+        },
+      },
+      'コピー',
+    ),
+  );
+  h.hidden = false;
+  document.body.classList.add('sn');
+  snackTimer = setTimeout(hideSnack, 120000);
+}
+function hideSnack() {
+  clearTimeout(snackTimer);
+  $('snack').hidden = true;
+  document.body.classList.remove('sn');
+}

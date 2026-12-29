@@ -14,7 +14,9 @@ function lockVault(msg) {
   folderMap = new Map();
   trashItems = [];
   closeDialog();
-  $('snack').hidden = true;
+  hideSnack();
+  $('snack').replaceChildren();
+  $('hd').replaceChildren();
   searchCache = new WeakMap();
   query = '';
   importDraft = null;

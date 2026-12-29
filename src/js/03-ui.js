@@ -51,6 +51,7 @@ function closeDialog(v = null) {
   const f = dialogResolve;
   dialogResolve = null;
   $('dlg').hidden = true;
+  $('dlg').className = '';
   $('dlg').firstElementChild.replaceChildren();
   if (f) f(v);
 }
