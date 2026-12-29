@@ -1527,3 +1527,19 @@ body:has(#gate:not([hidden])) {
 .lk > p {
   padding-inline: 6px;
 }
+.tr .row.sl {
+  width: 100%;
+  grid-template-columns: 44px minmax(0, 1fr) 28px;
+}
+.tr .row.sl em {
+  grid-row: 1/4;
+}
+/* 選んだ行は薄い黄色。中のボタンと同じ色にすると、境目が分からなくなる */
+.tr .row.sl[aria-checked="true"] {
+  background: none;
+}
+.tr:has(.sl[aria-checked="true"]) {
+  background: color-mix(in srgb, var(--y) 18%, var(--bg));
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--y) 18%, var(--bg));
+  clip-path: inset(0 -100vmax);
+}
