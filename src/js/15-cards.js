@@ -212,17 +212,17 @@ function bulkChange(cards, { entries, paths }) {
     ];
   return { items: next, folders, trash, movePath };
 }
-/* 同じ場所で重なる名前に「本アカ 2」のように番号を付け、付けた件数を返す */
-function numberDuplicates(cards, { entries, names, outside }, isBulk) {
+/* 同じ場所で重なる名前に「本アカ 2」のように番号を付け、付けた件数を返す。only があれば、その1枚だけに付ける */
+function numberDuplicates(cards, { entries, names, outside }, isBulk, only) {
   const used = new Set(isBulk ? names.keys() : [...names.keys(), ...entries.map(nameKey)]),
     kept = new Set();
   let count = 0;
   cards.forEach((c, i) => {
     const e = entries[i],
       key = nameKey(e);
-    if (c.fp || !e.dup || e.same) return;
+    if (c.fp || !e.dup || e.same || (only && c != only)) return;
     /* まとめて編集では、最初の1件は元の名前のまま残す */
-    if (isBulk && !kept.has(key) && !outside.has(key)) {
+    if (!only && isBulk && !kept.has(key) && !outside.has(key)) {
       kept.add(key);
       return;
     }

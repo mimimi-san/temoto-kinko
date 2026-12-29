@@ -136,7 +136,19 @@ function showFolderForm(path, parent = '') {
         toast('フォルダを解除しました。中身は' + (to ? '「' + to + '」' : '一覧') + 'に残っています。');
       }),
     },
-    'フォルダを解除',
+    'フォルダだけ解除（中身は残す）',
+  );
+  const deleteButton = el(
+    'button',
+    {
+      id: 'fwipe',
+      type: 'button',
+      class: 'del',
+      onclick: guard(async () => {
+        if (await deleteSelection([path], [])) showList(parentPath(path) || null);
+      }),
+    },
+    'フォルダを中身ごと削除',
   );
   renderPage(
     path ? 'フォルダ設定' : 'フォルダを作る',
@@ -202,6 +214,11 @@ function showFolderForm(path, parent = '') {
               'div',
               {},
               el('p', { style: 'font-weight:700' }, '入れるものを選ぶ（なしでも作れます）'),
+              el(
+                'p',
+                { class: 'mut' },
+                '「作る場所」に今あるものだけが出ます。ほかの場所のものは、作ったあとに「選択」から移動できます。',
+              ),
               contentsBox,
             ),
           ]),
@@ -211,7 +228,7 @@ function showFolderForm(path, parent = '') {
         el('button', { type: 'button', id: 'fno', onclick: () => showList() }, 'やめる'),
         el('button', { id: 'fsave', class: 'main' }, '保存'),
       ),
-      ...(path ? [releaseButton] : []),
+      ...(path ? [releaseButton, deleteButton] : []),
     ),
   );
   view = {

@@ -25,7 +25,7 @@ async function restoreOne(d) {
     if (!v || !session) return;
     x.folder = v.to;
   }
-  const res = await restoreEntries([[d, x]], { skip: 'やめる' });
+  const res = await restoreEntries([[d, x]], {});
   if (!res) return;
   showTrash();
   toast((x.folder ? '「' + x.folder + '」' : '一覧') + 'に復元しました');

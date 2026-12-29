@@ -108,7 +108,7 @@ function showCardEditor(isBulk) {
       l = c.lines[li],
       un = l.k == 'skip' && k == 'skip';
     if (un) k = l.pk || 'memo';
-    if (l.k == k) {
+    if (l.k == k && how != 'cut') {
       kindClash = null;
       return render();
     }
@@ -376,6 +376,25 @@ function showCardEditor(isBulk) {
           ]
         : []),
       ...e.warn.map(w => el('p', { class: 'err' }, w)),
+      ...(e.dup && !e.same && !c.fp
+        ? [
+            el(
+              'button',
+              {
+                class: 'num1',
+                onclick: () => {
+                  if (hasUnsavedText()) return;
+                  anchorIndex = ci;
+                  selected = editing = folderCard = null;
+                  applyEdit('「' + shorten(e.name) + '」に番号を付ける', () =>
+                    numberDuplicates(getCards(), evaluateCards(getCards(), isBulk), isBulk, c),
+                  );
+                },
+              },
+              '名前に番号を付ける',
+            ),
+          ]
+        : []),
       ...(addingTo == ci ? [renderAddField(c)] : []),
       el(
         'div',
@@ -420,12 +439,14 @@ function showCardEditor(isBulk) {
                   'button',
                   {
                     class: 'del dl1',
-                    onclick: () =>
+                    onclick: () => {
+                      if (hasUnsavedText()) return;
                       applyEdit('「' + shorten(e.name) + '」の' + (c.del ? '削除の取りやめ' : '削除'), () => {
                         anchorIndex = ci;
-                        selected = null;
+                        selected = editing = null;
                         c.del = !c.del;
-                      }),
+                      });
+                    },
                   },
                   c.del ? '削除をやめる' : '削除',
                 ),
@@ -739,26 +760,6 @@ function showCardEditor(isBulk) {
           ),
         ),
       ),
-      ...(m.length
-        ? [
-            el(
-              'button',
-              {
-                class: 'smb',
-                onclick: () =>
-                  applyEdit(m.length + '件に同じ並びを使用', () => {
-                    const p = c.lines.map(l => l.k);
-                    for (const x of m) {
-                      x.lines.forEach((l, i) => setLineKind(l, p[i]));
-                      resetChecks(x);
-                    }
-                    toast(m.length + '件に同じ並びを使いました。手で直したものは変えていません。');
-                  }),
-              },
-              (isBulk ? '同じ形のほかの' : 'この並びをほかの') + m.length + '件にも使う',
-            ),
-          ]
-        : []),
       el(
         'div',
         { class: 'acts' },
@@ -820,6 +821,26 @@ function showCardEditor(isBulk) {
               ),
             ]
           : []),
+      ...(m.length
+        ? [
+            el(
+              'button',
+              {
+                class: 'smb',
+                onclick: () =>
+                  applyEdit(m.length + '件に同じ並びを使用', () => {
+                    const p = c.lines.map(l => l.k);
+                    for (const x of m) {
+                      x.lines.forEach((l, i) => setLineKind(l, p[i]));
+                      resetChecks(x);
+                    }
+                    toast(m.length + '件に同じ並びを使いました。手で直したものは変えていません。');
+                  }),
+              },
+              (isBulk ? '同じ形のほかの' : 'この並びをほかの') + m.length + '件にも使う',
+            ),
+          ]
+        : []),
       ),
     );
   }
@@ -853,7 +874,9 @@ function showCardEditor(isBulk) {
           : E.length + '件あります。') +
         (n || d ? '変更' + n + '件、削除' + d + '件。' : 'まだ変更はありません。') +
         (w ? '確認してほしいものが' + w + '件あります。' : '');
-      submitButton.textContent = n + d + '件の変更を保存';
+      submitButton.textContent = d
+        ? (n ? '変更' + n + '件と' : '') + '削除' + d + '件を保存'
+        : n + '件の変更を保存';
       submitButton.disabled = !(n + d);
       submitButton.onclick = guard(() => saveBulkChanges(result, n, d));
     } else {

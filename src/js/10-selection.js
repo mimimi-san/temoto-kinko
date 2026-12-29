@@ -78,33 +78,13 @@ function showSelection(folder, firstKey) {
     toast(a.length + '件に連携を設定しました');
   });
   deleteButton.onclick = guard(async () => {
-    const fs = selectedFolders(),
-      id = new Set([
-        ...selectedItems().map(x => x.id),
-        ...items.filter(x => fs.some(p => isUnder(x.folder, p))).map(x => x.id),
-      ]),
-      nu = items.filter(x => !id.has(x.id) && linkIds(x).some(i => id.has(i))).length;
     if (
-      !(await confirmYes(
-        fs.length
-          ? 'フォルダ' + fs.length + '個と、中のものを含む' + id.size + '件を削除しますか？'
-          : id.size + '件を削除しますか？',
-        (id.size ? '「最近削除した項目」に移り、' + TRASH_DAYS + '日間は元に戻せます。' : '') +
-          (nu ? '\nほかの' + nu + '件が、ログインの連携に使っています。' : ''),
-      )) ||
-      !session
+      await deleteSelection(
+        selectedFolders(),
+        selectedItems().map(x => x.id),
+      )
     )
-      return;
-    await commit(
-      items.filter(x => !id.has(x.id)),
-      {
-        label: (fs.length ? 'フォルダを含む' : '') + id.size + '件の削除',
-        folders: new Map([...folderMap].filter(([p]) => !fs.some(q => isUnder(p, q)))),
-      },
-    );
-    markChanged();
-    showList();
-    toast('削除しました');
+      showList();
   });
   renderPage(
     '選択',
@@ -125,6 +105,35 @@ function showSelection(folder, firstKey) {
   refresh();
   scroller.scrollTop = firstKey ? y : 0;
   glideToElement(listEl.querySelector('[aria-checked=true]'), 8, 90);
+}
+/* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら true */
+async function deleteSelection(folderPaths, itemIds) {
+  const ids = new Set([
+      ...itemIds,
+      ...items.filter(x => folderPaths.some(p => isUnder(x.folder, p))).map(x => x.id),
+    ]),
+    users = items.filter(x => !ids.has(x.id) && linkIds(x).some(i => ids.has(i))).length;
+  if (
+    !(await confirmYes(
+      folderPaths.length
+        ? 'フォルダ' + folderPaths.length + '個と、中のものを含む' + ids.size + '件を削除しますか？'
+        : ids.size + '件を削除しますか？',
+      (ids.size ? '「最近削除した項目」に移り、' + TRASH_DAYS + '日間は元に戻せます。' : '') +
+        (users ? '\nほかの' + users + '件が、ログインの連携に使っています。' : ''),
+    )) ||
+    !session
+  )
+    return false;
+  await commit(
+    items.filter(x => !ids.has(x.id)),
+    {
+      label: (folderPaths.length ? 'フォルダを含む' : '') + ids.size + '件の削除',
+      folders: new Map([...folderMap].filter(([p]) => !folderPaths.some(q => isUnder(p, q)))),
+    },
+  );
+  markChanged();
+  toast('削除しました');
+  return true;
 }
 /* 移動先を選ぶ。フォルダを開きながら場所を決める */
 function showMovePicker(folderPaths, itemIds, source, current = source, newFolders = []) {
@@ -201,7 +210,7 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
           disabled: current == source,
           onclick: guard(() => moveSelection(folderPaths, itemIds, current, source)),
         },
-        current == source ? '今ここにあります' : 'ここに移動',
+        current == source ? '移動先を開いてください' : 'ここに移動',
       ),
     ),
   );
@@ -222,7 +231,7 @@ async function askNameClash(incoming, existing, clashState, remaining) {
       [
         ['上書きする', 'over', 'main'],
         ['番号を付けて両方残す', 'both'],
-        [clashState.skip, 'skip'],
+        clashState.skip ? [clashState.skip, 'skip'] : ['やめる', null],
       ],
       remaining > 0 ? [el('label', { class: 'chk' }, c, '残りも同じようにする')] : undefined,
     );
@@ -262,7 +271,7 @@ async function placeItem(target, incoming, clashState, remaining) {
 const countClashes = (list, placed) => list.filter(x => placed.some(y => nameKey(y) == nameKey(x))).length;
 
 /* 移すフォルダごとの行き先を決める。同じ名前があれば尋ねる。やめたときは null */
-async function planFolderMoves(folderPaths, destination) {
+async function planFolderMoves(folderPaths, destination, itemCount) {
   const moves = new Map();
   for (const path of folderPaths) {
     let target = joinPath(destination, leafName(path));
@@ -274,7 +283,7 @@ async function planFolderMoves(folderPaths, destination) {
         [
           ['中身を1つにまとめる', 'merge', 'main'],
           ['番号を付けて別に残す', 'both'],
-          ['このフォルダは移動しない', 'skip'],
+          folderPaths.length + itemCount > 1 ? ['このフォルダは移動しない', 'skip'] : ['やめる', null],
         ],
       );
       if (!answer || !session) return null;
@@ -291,7 +300,7 @@ async function planFolderMoves(folderPaths, destination) {
 }
 async function moveSelection(folderPaths, itemIds, destination, source) {
   const up = Date.now(),
-    moves = await planFolderMoves(folderPaths, destination);
+    moves = await planFolderMoves(folderPaths, destination, itemIds.length);
   if (!moves) return;
   const movePath = path => {
       for (const [from, to] of moves) if (isUnder(path, from)) return rebasePath(path, from, to);
@@ -321,7 +330,7 @@ async function moveSelection(folderPaths, itemIds, destination, source) {
   }
 
   const target = { items: items.filter(x => !moving.includes(x)), overwritten: [], reserved: planned },
-    clashState = { skip: 'これは移動しない' };
+    clashState = { skip: planned.length + moves.size > 1 ? 'これは移動しない' : '' };
   let moved = 0;
   for (let i = 0; i < planned.length; i++) {
     const remaining = countClashes(planned.slice(i + 1), target.items),

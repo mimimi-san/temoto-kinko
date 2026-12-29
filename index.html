@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ex1QwlB6mFesewZorLXLTWzg+BmwicbZRkCGW44c4xc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jZEdUFH8OPuPQghlLVxI5bt+end6c/0V/jMXJmM/FlM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -795,7 +795,7 @@ main > .bar {
   border-top: 3px solid var(--y);
   padding: 10px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
   display: grid;
-  gap: 10px;
+  gap: 8px;
   max-height: 68%;
   overflow: auto;
   box-shadow: 0 -6px 24px #0003;
@@ -843,6 +843,36 @@ main > .bar {
 .kinds button {
   padding-inline: 1px;
   font-size: 13.5px;
+}
+/* 下のパネル。編集中の一覧が見えるよう、低く収める */
+#sheet .kinds:not(.adks) {
+  gap: 6px;
+}
+#sheet .kinds:not(.adks) button {
+  min-height: 38px;
+  padding-block: 2px;
+}
+#sheet .st button,
+#sheet .acts button {
+  min-height: 40px;
+  padding-block: 4px;
+}
+#sheet .acts {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+#sheet .acts button {
+  flex: 1 0 auto;
+}
+@media (min-width: 600px) {
+  .kinds {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.num1 {
+  min-height: 44px;
+  margin-top: 6px;
+  font-size: 15px;
 }
 .acts,
 .chips {
@@ -1113,7 +1143,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 26,
+  APP_VERSION = 27,
   APP_DATE = '2026年12月29日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -2581,6 +2611,7 @@ const folderOptions = (sel, skip) =>
       return el('option', { value: p, selected: p == sel }, '　'.repeat(d) + (d ? '└ ' : '') + leafName(p));
     });
 /* よく使うサイトの候補。フォルダ名から選ぶ */
+/* サイトの候補。偽サイトへの誘導を避けるため、銀行・証券・カード会社と、確かでない住所は載せない */
 const SITE_SUGGESTIONS = {
   ついったー: 'https://x.com/',
   いんすたぐらむ: 'https://www.instagram.com/',
@@ -2610,6 +2641,154 @@ const SITE_SUGGESTIONS = {
   ずーむ: 'https://zoom.us/',
   ちゃっとじーぴーてぃー: 'https://chatgpt.com/',
   くろーど: 'https://claude.ai/',
+  すれっず: 'https://www.threads.net/',
+  ぴんたれすと: 'https://jp.pinterest.com/',
+  すなっぷちゃっと: 'https://www.snapchat.com/',
+  れでぃっと: 'https://www.reddit.com/',
+  たんぶらー: 'https://www.tumblr.com/',
+  みすきー: 'https://misskey.io/',
+  ぶるーすかい: 'https://bsky.app/',
+  みくしぃ: 'https://mixi.jp/',
+  りんくといん: 'https://www.linkedin.com/',
+  うぉんてっどりー: 'https://www.wantedly.com/',
+  すらっく: 'https://slack.com/',
+  ちゃっとわーく: 'https://www.chatwork.com/',
+  てれぐらむ: 'https://web.telegram.org/',
+  わっつあっぷ: 'https://www.whatsapp.com/',
+  らいん: 'https://line.me/',
+  じーめーる: 'https://mail.google.com/',
+  ぐーぐるどらいぶ: 'https://drive.google.com/',
+  あっぷるあいでぃー: 'https://account.apple.com/',
+  あいくらうど: 'https://www.icloud.com/',
+  あうとるっく: 'https://outlook.live.com/',
+  わんどらいぶ: 'https://onedrive.live.com/',
+  おふぃす: 'https://www.office.com/',
+  ちーむず: 'https://teams.microsoft.com/',
+  やふーじゃぱん: 'https://www.yahoo.co.jp/',
+  やふおく: 'https://auctions.yahoo.co.jp/',
+  らくてんいちば: 'https://www.rakuten.co.jp/',
+  らくてんもばいる: 'https://network.mobile.rakuten.co.jp/',
+  らくてんとらべる: 'https://travel.rakuten.co.jp/',
+  らくま: 'https://fril.jp/',
+  ぺいぺい: 'https://paypay.ne.jp/',
+  ぺいぱる: 'https://www.paypal.com/',
+  ぞぞたうん: 'https://zozo.jp/',
+  しーいん: 'https://jp.shein.com/',
+  てむ: 'https://www.temu.com/',
+  ゆにくろ: 'https://www.uniqlo.com/',
+  むじるしりょうひん: 'https://www.muji.com/',
+  いけあ: 'https://www.ikea.com/',
+  よどばしかめら: 'https://www.yodobashi.com/',
+  びっくかめら: 'https://www.biccamera.com/',
+  あめぶろ: 'https://www.ameba.jp/',
+  はてな: 'https://www.hatena.ne.jp/',
+  わーどぷれす: 'https://wordpress.com/',
+  くっくぱっど: 'https://cookpad.com/',
+  くらしる: 'https://www.kurashiru.com/',
+  たべろぐ: 'https://tabelog.com/',
+  ほっとぺっぱー: 'https://www.hotpepper.jp/',
+  ほっとぺっぱーびゅーてぃー: 'https://beauty.hotpepper.jp/',
+  ぐるなび: 'https://www.gnavi.co.jp/',
+  うーばーいーつ: 'https://www.ubereats.com/',
+  うーばー: 'https://www.uber.com/',
+  でまえかん: 'https://demae-can.com/',
+  うぉると: 'https://wolt.com/',
+  まくどなるど: 'https://www.mcdonalds.co.jp/',
+  すたーばっくす: 'https://www.starbucks.co.jp/',
+  せぶんいれぶん: 'https://www.sej.co.jp/',
+  ふぁみりーまーと: 'https://www.family.co.jp/',
+  ろーそん: 'https://www.lawson.co.jp/',
+  あまぷら: 'https://www.amazon.co.jp/',
+  ふーるー: 'https://www.hulu.jp/',
+  でぃずにーぷらす: 'https://www.disneyplus.com/',
+  ゆーねくすと: 'https://video.unext.jp/',
+  あべま: 'https://abema.tv/',
+  でぃーあにめすとあ: 'https://animestore.docomo.ne.jp/',
+  てぃーばー: 'https://tver.jp/',
+  だぞーん: 'https://www.dazn.com/',
+  あっぷるみゅーじっく: 'https://music.apple.com/',
+  ぴっこま: 'https://piccoma.com/',
+  らいんまんが: 'https://manga.line.me/',
+  しょうねんじゃんぷぷらす: 'https://shonenjumpplus.com/',
+  にんてんどーすいっち: 'https://accounts.nintendo.com/',
+  ぷれいすてーしょん: 'https://www.playstation.com/',
+  えっくすぼっくす: 'https://www.xbox.com/',
+  えぴっくげーむず: 'https://www.epicgames.com/',
+  ふぉーとないと: 'https://www.fortnite.com/',
+  ゔぁろらんと: 'https://playvalorant.com/',
+  らいおっとげーむず: 'https://account.riotgames.com/',
+  まいんくらふと: 'https://www.minecraft.net/',
+  ほよばーす: 'https://www.hoyoverse.com/',
+  ぽけもん: 'https://www.pokemon.co.jp/',
+  ろぶろっくす: 'https://www.roblox.com/',
+  すくうぇあえにっくす: 'https://jp.square-enix.com/',
+  かぷこん: 'https://www.capcom.com/',
+  せが: 'https://www.sega.jp/',
+  いーえー: 'https://www.ea.com/',
+  ゆーびーあいそふと: 'https://www.ubisoft.com/',
+  ぶりざーど: 'https://battle.net/',
+  でぃーえむえむ: 'https://www.dmm.com/',
+  どこも: 'https://www.docomo.ne.jp/',
+  えーゆー: 'https://www.au.com/',
+  そふとばんく: 'https://www.softbank.jp/',
+  わいもばいる: 'https://www.ymobile.jp/',
+  ゆーきゅーもばいる: 'https://www.uqwimax.jp/',
+  あはも: 'https://ahamo.com/',
+  ぽぼ: 'https://povo.jp/',
+  らいんも: 'https://www.linemo.jp/',
+  まいねお: 'https://mineo.jp/',
+  あいあいじぇーみお: 'https://www.iijmio.jp/',
+  しぇあふる: 'https://sharefull.com/',
+  たいみー: 'https://timee.co.jp/',
+  ばいとる: 'https://www.baitoru.com/',
+  たうんわーく: 'https://www.townwork.net/',
+  いんでぃーど: 'https://jp.indeed.com/',
+  まいなび: 'https://www.mynavi.jp/',
+  りくなび: 'https://job.rikunabi.com/',
+  はろーわーく: 'https://www.hellowork.mhlw.go.jp/',
+  まいなぽーたる: 'https://myna.go.jp/',
+  いーたっくす: 'https://www.e-tax.nta.go.jp/',
+  まねふぉわーど: 'https://moneyforward.com/',
+  えきねっと: 'https://www.eki-net.com/',
+  じゃるまいれーじばんく: 'https://www.jal.co.jp/',
+  あな: 'https://www.ana.co.jp/',
+  じゃらん: 'https://www.jalan.net/',
+  えあびーあんどびー: 'https://www.airbnb.jp/',
+  ぶっきんぐどっとこむ: 'https://www.booking.com/',
+  えくすぺでぃあ: 'https://www.expedia.co.jp/',
+  くろねこめんばーず: 'https://www.kuronekoyamato.co.jp/',
+  さがわきゅうびん: 'https://www.sagawa-exp.co.jp/',
+  ぎっとらぼ: 'https://gitlab.com/',
+  おーぷんえーあい: 'https://openai.com/',
+  じぇみに: 'https://gemini.google.com/',
+  こぱいろっと: 'https://copilot.microsoft.com/',
+  のーしょん: 'https://www.notion.so/',
+  とれろ: 'https://trello.com/',
+  ふぃぐま: 'https://www.figma.com/',
+  きゃんば: 'https://www.canva.com/',
+  えばーのーと: 'https://evernote.com/',
+  えーだぶりゅーえす: 'https://aws.amazon.com/',
+  くらうどふれあ: 'https://www.cloudflare.com/',
+  どっかー: 'https://www.docker.com/',
+  きーた: 'https://qiita.com/',
+  ぜん: 'https://zenn.dev/',
+  すたっくおーばーふろー: 'https://stackoverflow.com/',
+  ぱいざ: 'https://paiza.jp/',
+  あっとこーだー: 'https://atcoder.jp/',
+  ぷろげーと: 'https://prog-8.com/',
+  どっといんすとーる: 'https://dotinstall.com/',
+  ゆーでみー: 'https://www.udemy.com/',
+  でゅおりんご: 'https://www.duolingo.com/',
+  すたでぃさぷり: 'https://studysapuri.jp/',
+  ぶーす: 'https://booth.pm/',
+  すずり: 'https://suzuri.jp/',
+  べいす: 'https://thebase.com/',
+  しょっぴふぁい: 'https://www.shopify.com/',
+  てぃけっとぴあ: 'https://t.pia.jp/',
+  いーぷらす: 'https://eplus.jp/',
+  ろーちけ: 'https://l-tike.com/',
+  らうんどわん: 'https://www.round1.co.jp/',
+  こなすて: 'https://p.eagate.573.jp/',
 };
 const markChanged = () => {
   writeStore('-ch', Date.now());
@@ -3141,33 +3320,13 @@ function showSelection(folder, firstKey) {
     toast(a.length + '件に連携を設定しました');
   });
   deleteButton.onclick = guard(async () => {
-    const fs = selectedFolders(),
-      id = new Set([
-        ...selectedItems().map(x => x.id),
-        ...items.filter(x => fs.some(p => isUnder(x.folder, p))).map(x => x.id),
-      ]),
-      nu = items.filter(x => !id.has(x.id) && linkIds(x).some(i => id.has(i))).length;
     if (
-      !(await confirmYes(
-        fs.length
-          ? 'フォルダ' + fs.length + '個と、中のものを含む' + id.size + '件を削除しますか？'
-          : id.size + '件を削除しますか？',
-        (id.size ? '「最近削除した項目」に移り、' + TRASH_DAYS + '日間は元に戻せます。' : '') +
-          (nu ? '\nほかの' + nu + '件が、ログインの連携に使っています。' : ''),
-      )) ||
-      !session
+      await deleteSelection(
+        selectedFolders(),
+        selectedItems().map(x => x.id),
+      )
     )
-      return;
-    await commit(
-      items.filter(x => !id.has(x.id)),
-      {
-        label: (fs.length ? 'フォルダを含む' : '') + id.size + '件の削除',
-        folders: new Map([...folderMap].filter(([p]) => !fs.some(q => isUnder(p, q)))),
-      },
-    );
-    markChanged();
-    showList();
-    toast('削除しました');
+      showList();
   });
   renderPage(
     '選択',
@@ -3188,6 +3347,35 @@ function showSelection(folder, firstKey) {
   refresh();
   scroller.scrollTop = firstKey ? y : 0;
   glideToElement(listEl.querySelector('[aria-checked=true]'), 8, 90);
+}
+/* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら true */
+async function deleteSelection(folderPaths, itemIds) {
+  const ids = new Set([
+      ...itemIds,
+      ...items.filter(x => folderPaths.some(p => isUnder(x.folder, p))).map(x => x.id),
+    ]),
+    users = items.filter(x => !ids.has(x.id) && linkIds(x).some(i => ids.has(i))).length;
+  if (
+    !(await confirmYes(
+      folderPaths.length
+        ? 'フォルダ' + folderPaths.length + '個と、中のものを含む' + ids.size + '件を削除しますか？'
+        : ids.size + '件を削除しますか？',
+      (ids.size ? '「最近削除した項目」に移り、' + TRASH_DAYS + '日間は元に戻せます。' : '') +
+        (users ? '\nほかの' + users + '件が、ログインの連携に使っています。' : ''),
+    )) ||
+    !session
+  )
+    return false;
+  await commit(
+    items.filter(x => !ids.has(x.id)),
+    {
+      label: (folderPaths.length ? 'フォルダを含む' : '') + ids.size + '件の削除',
+      folders: new Map([...folderMap].filter(([p]) => !folderPaths.some(q => isUnder(p, q)))),
+    },
+  );
+  markChanged();
+  toast('削除しました');
+  return true;
 }
 /* 移動先を選ぶ。フォルダを開きながら場所を決める */
 function showMovePicker(folderPaths, itemIds, source, current = source, newFolders = []) {
@@ -3264,7 +3452,7 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
           disabled: current == source,
           onclick: guard(() => moveSelection(folderPaths, itemIds, current, source)),
         },
-        current == source ? '今ここにあります' : 'ここに移動',
+        current == source ? '移動先を開いてください' : 'ここに移動',
       ),
     ),
   );
@@ -3285,7 +3473,7 @@ async function askNameClash(incoming, existing, clashState, remaining) {
       [
         ['上書きする', 'over', 'main'],
         ['番号を付けて両方残す', 'both'],
-        [clashState.skip, 'skip'],
+        clashState.skip ? [clashState.skip, 'skip'] : ['やめる', null],
       ],
       remaining > 0 ? [el('label', { class: 'chk' }, c, '残りも同じようにする')] : undefined,
     );
@@ -3325,7 +3513,7 @@ async function placeItem(target, incoming, clashState, remaining) {
 const countClashes = (list, placed) => list.filter(x => placed.some(y => nameKey(y) == nameKey(x))).length;
 
 /* 移すフォルダごとの行き先を決める。同じ名前があれば尋ねる。やめたときは null */
-async function planFolderMoves(folderPaths, destination) {
+async function planFolderMoves(folderPaths, destination, itemCount) {
   const moves = new Map();
   for (const path of folderPaths) {
     let target = joinPath(destination, leafName(path));
@@ -3337,7 +3525,7 @@ async function planFolderMoves(folderPaths, destination) {
         [
           ['中身を1つにまとめる', 'merge', 'main'],
           ['番号を付けて別に残す', 'both'],
-          ['このフォルダは移動しない', 'skip'],
+          folderPaths.length + itemCount > 1 ? ['このフォルダは移動しない', 'skip'] : ['やめる', null],
         ],
       );
       if (!answer || !session) return null;
@@ -3354,7 +3542,7 @@ async function planFolderMoves(folderPaths, destination) {
 }
 async function moveSelection(folderPaths, itemIds, destination, source) {
   const up = Date.now(),
-    moves = await planFolderMoves(folderPaths, destination);
+    moves = await planFolderMoves(folderPaths, destination, itemIds.length);
   if (!moves) return;
   const movePath = path => {
       for (const [from, to] of moves) if (isUnder(path, from)) return rebasePath(path, from, to);
@@ -3384,7 +3572,7 @@ async function moveSelection(folderPaths, itemIds, destination, source) {
   }
 
   const target = { items: items.filter(x => !moving.includes(x)), overwritten: [], reserved: planned },
-    clashState = { skip: 'これは移動しない' };
+    clashState = { skip: planned.length + moves.size > 1 ? 'これは移動しない' : '' };
   let moved = 0;
   for (let i = 0; i < planned.length; i++) {
     const remaining = countClashes(planned.slice(i + 1), target.items),
@@ -3445,7 +3633,7 @@ async function restoreOne(d) {
     if (!v || !session) return;
     x.folder = v.to;
   }
-  const res = await restoreEntries([[d, x]], { skip: 'やめる' });
+  const res = await restoreEntries([[d, x]], {});
   if (!res) return;
   showTrash();
   toast((x.folder ? '「' + x.folder + '」' : '一覧') + 'に復元しました');
@@ -3728,7 +3916,19 @@ function showFolderForm(path, parent = '') {
         toast('フォルダを解除しました。中身は' + (to ? '「' + to + '」' : '一覧') + 'に残っています。');
       }),
     },
-    'フォルダを解除',
+    'フォルダだけ解除（中身は残す）',
+  );
+  const deleteButton = el(
+    'button',
+    {
+      id: 'fwipe',
+      type: 'button',
+      class: 'del',
+      onclick: guard(async () => {
+        if (await deleteSelection([path], [])) showList(parentPath(path) || null);
+      }),
+    },
+    'フォルダを中身ごと削除',
   );
   renderPage(
     path ? 'フォルダ設定' : 'フォルダを作る',
@@ -3794,6 +3994,11 @@ function showFolderForm(path, parent = '') {
               'div',
               {},
               el('p', { style: 'font-weight:700' }, '入れるものを選ぶ（なしでも作れます）'),
+              el(
+                'p',
+                { class: 'mut' },
+                '「作る場所」に今あるものだけが出ます。ほかの場所のものは、作ったあとに「選択」から移動できます。',
+              ),
               contentsBox,
             ),
           ]),
@@ -3803,7 +4008,7 @@ function showFolderForm(path, parent = '') {
         el('button', { type: 'button', id: 'fno', onclick: () => showList() }, 'やめる'),
         el('button', { id: 'fsave', class: 'main' }, '保存'),
       ),
-      ...(path ? [releaseButton] : []),
+      ...(path ? [releaseButton, deleteButton] : []),
     ),
   );
   view = {
@@ -4516,17 +4721,17 @@ function bulkChange(cards, { entries, paths }) {
     ];
   return { items: next, folders, trash, movePath };
 }
-/* 同じ場所で重なる名前に「本アカ 2」のように番号を付け、付けた件数を返す */
-function numberDuplicates(cards, { entries, names, outside }, isBulk) {
+/* 同じ場所で重なる名前に「本アカ 2」のように番号を付け、付けた件数を返す。only があれば、その1枚だけに付ける */
+function numberDuplicates(cards, { entries, names, outside }, isBulk, only) {
   const used = new Set(isBulk ? names.keys() : [...names.keys(), ...entries.map(nameKey)]),
     kept = new Set();
   let count = 0;
   cards.forEach((c, i) => {
     const e = entries[i],
       key = nameKey(e);
-    if (c.fp || !e.dup || e.same) return;
+    if (c.fp || !e.dup || e.same || (only && c != only)) return;
     /* まとめて編集では、最初の1件は元の名前のまま残す */
-    if (isBulk && !kept.has(key) && !outside.has(key)) {
+    if (!only && isBulk && !kept.has(key) && !outside.has(key)) {
       kept.add(key);
       return;
     }
@@ -4835,7 +5040,7 @@ function showCardEditor(isBulk) {
       l = c.lines[li],
       un = l.k == 'skip' && k == 'skip';
     if (un) k = l.pk || 'memo';
-    if (l.k == k) {
+    if (l.k == k && how != 'cut') {
       kindClash = null;
       return render();
     }
@@ -5103,6 +5308,25 @@ function showCardEditor(isBulk) {
           ]
         : []),
       ...e.warn.map(w => el('p', { class: 'err' }, w)),
+      ...(e.dup && !e.same && !c.fp
+        ? [
+            el(
+              'button',
+              {
+                class: 'num1',
+                onclick: () => {
+                  if (hasUnsavedText()) return;
+                  anchorIndex = ci;
+                  selected = editing = folderCard = null;
+                  applyEdit('「' + shorten(e.name) + '」に番号を付ける', () =>
+                    numberDuplicates(getCards(), evaluateCards(getCards(), isBulk), isBulk, c),
+                  );
+                },
+              },
+              '名前に番号を付ける',
+            ),
+          ]
+        : []),
       ...(addingTo == ci ? [renderAddField(c)] : []),
       el(
         'div',
@@ -5147,12 +5371,14 @@ function showCardEditor(isBulk) {
                   'button',
                   {
                     class: 'del dl1',
-                    onclick: () =>
+                    onclick: () => {
+                      if (hasUnsavedText()) return;
                       applyEdit('「' + shorten(e.name) + '」の' + (c.del ? '削除の取りやめ' : '削除'), () => {
                         anchorIndex = ci;
-                        selected = null;
+                        selected = editing = null;
                         c.del = !c.del;
-                      }),
+                      });
+                    },
                   },
                   c.del ? '削除をやめる' : '削除',
                 ),
@@ -5466,26 +5692,6 @@ function showCardEditor(isBulk) {
           ),
         ),
       ),
-      ...(m.length
-        ? [
-            el(
-              'button',
-              {
-                class: 'smb',
-                onclick: () =>
-                  applyEdit(m.length + '件に同じ並びを使用', () => {
-                    const p = c.lines.map(l => l.k);
-                    for (const x of m) {
-                      x.lines.forEach((l, i) => setLineKind(l, p[i]));
-                      resetChecks(x);
-                    }
-                    toast(m.length + '件に同じ並びを使いました。手で直したものは変えていません。');
-                  }),
-              },
-              (isBulk ? '同じ形のほかの' : 'この並びをほかの') + m.length + '件にも使う',
-            ),
-          ]
-        : []),
       el(
         'div',
         { class: 'acts' },
@@ -5547,6 +5753,26 @@ function showCardEditor(isBulk) {
               ),
             ]
           : []),
+      ...(m.length
+        ? [
+            el(
+              'button',
+              {
+                class: 'smb',
+                onclick: () =>
+                  applyEdit(m.length + '件に同じ並びを使用', () => {
+                    const p = c.lines.map(l => l.k);
+                    for (const x of m) {
+                      x.lines.forEach((l, i) => setLineKind(l, p[i]));
+                      resetChecks(x);
+                    }
+                    toast(m.length + '件に同じ並びを使いました。手で直したものは変えていません。');
+                  }),
+              },
+              (isBulk ? '同じ形のほかの' : 'この並びをほかの') + m.length + '件にも使う',
+            ),
+          ]
+        : []),
       ),
     );
   }
@@ -5580,7 +5806,9 @@ function showCardEditor(isBulk) {
           : E.length + '件あります。') +
         (n || d ? '変更' + n + '件、削除' + d + '件。' : 'まだ変更はありません。') +
         (w ? '確認してほしいものが' + w + '件あります。' : '');
-      submitButton.textContent = n + d + '件の変更を保存';
+      submitButton.textContent = d
+        ? (n ? '変更' + n + '件と' : '') + '削除' + d + '件を保存'
+        : n + '件の変更を保存';
       submitButton.disabled = !(n + d);
       submitButton.onclick = guard(() => saveBulkChanges(result, n, d));
     } else {
@@ -6095,6 +6323,11 @@ function showHelp() {
             mk(bt('中にフォルダ作成')),
           ],
           ['名前・場所・サイトは「フォルダ設定」で変えられます。', mk(bt('フォルダ設定'))],
+          [
+            'いらなくなったら「フォルダ設定」の下のボタンを使います。フォルダだけをなくすことも、中身ごと削除することもできます。',
+            bt('フォルダだけ解除（中身は残す）', 'del'),
+            bt('フォルダを中身ごと削除', 'del'),
+          ],
         ],
         'フォルダを作る',
         () => openInTab('list', 'folder', () => showFolderForm(null)),

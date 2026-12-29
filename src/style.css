@@ -786,7 +786,7 @@ main > .bar {
   border-top: 3px solid var(--y);
   padding: 10px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
   display: grid;
-  gap: 10px;
+  gap: 8px;
   max-height: 68%;
   overflow: auto;
   box-shadow: 0 -6px 24px #0003;
@@ -834,6 +834,36 @@ main > .bar {
 .kinds button {
   padding-inline: 1px;
   font-size: 13.5px;
+}
+/* 下のパネル。編集中の一覧が見えるよう、低く収める */
+#sheet .kinds:not(.adks) {
+  gap: 6px;
+}
+#sheet .kinds:not(.adks) button {
+  min-height: 38px;
+  padding-block: 2px;
+}
+#sheet .st button,
+#sheet .acts button {
+  min-height: 40px;
+  padding-block: 4px;
+}
+#sheet .acts {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+#sheet .acts button {
+  flex: 1 0 auto;
+}
+@media (min-width: 600px) {
+  .kinds {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.num1 {
+  min-height: 44px;
+  margin-top: 6px;
+  font-size: 15px;
 }
 .acts,
 .chips {
