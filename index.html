@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E8qN5wz/JxTjp+93rxxSB2XyYrwRH4y3d8L0JpxTHkQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VQj8UN7DC7GBXJICiIWrpGPX55IaqYDqcTiipsreQrE='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -40,7 +40,7 @@ ul{list-style:none;margin:12px 0;padding:0}li+li{border-top:1px solid var(--line
 .kb #tabs{visibility:hidden}.ver{padding-bottom:14px}
 .card{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px;scroll-margin:90px 0}.card.off>:not(.ch){opacity:.6}.ch{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px}.ch input{flex:none}
 .ln{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;background:none;font-weight:400;border-radius:8px;padding:7px 6px;border-top:1px solid var(--line);scroll-margin:90px 0 400px;touch-action:manipulation}.ln i{font-style:normal;font-weight:700;font-size:13px;text-align:center;background:var(--y);color:var(--k);border-radius:6px;padding:4px 2px}.k-memo i{background:var(--field);color:var(--ink)}.k-skip i{background:none;color:var(--mut)}.k-skip span{text-decoration:line-through;color:var(--mut)}.ln.on{outline:3px solid #2f6fde;outline-offset:-1px}
-.adf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:10px;border-top:1px solid var(--line)}.adf select,.adf input{grid-column:1/-1}.edl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:8px}.card .err{font-size:14px;margin-top:6px}.tagf{margin-left:auto;font-weight:700;font-size:13px;background:var(--k);color:var(--y);border-radius:6px;padding:3px 8px;flex:0 1 auto}.hl{background:var(--field);border-radius:10px}
+.adf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:10px;border-top:1px solid var(--line)}.adf select,.adf input{grid-column:1/-1}.edl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:8px}.card .err{font-size:14px;margin-top:6px}.tagf{margin-left:auto;font-weight:700;font-size:13px;background:var(--k);color:var(--y);border-radius:6px;padding:3px 8px;flex:0 1 auto}.tagc{font-weight:700;font-size:13px;color:var(--bad);flex:none}.tl{margin-top:10px}.tl #add{grid-column:1/-1}.ln span{white-space:pre-wrap}.hl{background:var(--field);border-radius:10px}
 .cf{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cf button{font-size:15px;min-height:44px}
 #sheet{position:fixed;inset:auto 0 0;z-index:4;background:var(--bg);border-top:3px solid var(--y);padding:10px max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(14px,env(safe-area-inset-left));display:grid;gap:10px;max-height:70%;overflow:auto;box-shadow:0 -6px 24px #0003}#sheet>*{width:100%;max-width:644px;margin-inline:auto}.sh main{padding-bottom:440px}.sh #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 76px)}
 .st{display:flex;align-items:center;gap:10px}.st b{flex:1;max-height:3em;overflow:auto}.st button{flex:none}.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kinds .used{box-shadow:inset 0 0 0 2px var(--y)}.three{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px}.three button{padding-inline:10px;font-size:15px}.st #undo,.st #rdo{font-size:15px;padding-inline:12px}.kinds button{padding-inline:4px;font-size:15px}.acts,.chips{display:flex;flex-wrap:wrap;gap:8px}.acts button,.chips button{flex:1 1 auto;font-size:15px;padding-inline:10px}.chips{max-height:30vh;overflow:auto}#sheet button{touch-action:manipulation}
@@ -70,7 +70,7 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=10,VDATE='2026年12月29日',SK='temoto-kinko';
+const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=11,VDATE='2026年12月29日',SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -92,10 +92,10 @@ async function sealed(s,a){const t=await seal(s,a),o=JSON.parse(t),d=await crypt
 function store(t){const old=get('');put('',t);if(get('')!==t){if(old!==null)put('',old);throw Error('保存できませんでした。')}}
 const clean=a=>(Array.isArray(a)?a:[]).map(x=>({id:String(x.id||crypto.randomUUID()),name:String(x.name||''),uname:String(x.uname||''),user:String(x.user||''),mail:String(x.mail||''),tel:String(x.tel||''),pw:String(x.pw||''),url:String(x.url||''),memo:String(x.memo||''),folder:String(x.folder||'').trim(),up:+x.up||0}));
 
-let S=null,items=[],busy=false,seen=Date.now(),mins=+(get('-mins')||3),q='',pending=null,fold=null,dirty=false,tops={},D=null,U=[],H=null,hl=null;
+let S=null,items=[],busy=false,seen=Date.now(),mins=+(get('-mins')||3),q='',pending=null,fold=null,dirty=false,tops={},D=null,U=[],B=null,hl=null;
 async function commit(next,what,ns=S,draft){if(!ns)throw Error('ロックされています。');const t=await sealed(ns,next);if(!S)throw Error('ロックされたため保存していません。');store(t);S=ns;if(what){U.push({items,what,draft});if(U.length>20)U.shift()}items=next}
 /* 直前の操作を取り消す。戻した分は新しい変更として扱う */
-async function undoVault(){const u=U[U.length-1];if(!u)return;const m=new Map(items.map(x=>[x.id,JSON.stringify(x)])),up=Date.now();await commit(u.items.map(x=>m.get(x.id)===JSON.stringify(x)?x:{...x,up}));U.pop();if(u.draft&&!D?.cards){D=u.draft;H=null;saveDraft()}changed();list();toast('元に戻しました：'+u.what)}
+async function undoVault(){const u=U[U.length-1];if(!u)return;const m=new Map(items.map(x=>[x.id,JSON.stringify(x)])),up=Date.now();await commit(u.items.map(x=>m.get(x.id)===JSON.stringify(x)?x:{...x,up}));U.pop();if(u.draft&&!D?.cards){D=u.draft;saveDraft()}changed();list();toast('元に戻しました：'+u.what)}
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
 const el=(t,p={},...c)=>{const e=document.createElement(t);for(const k in p)k=='class'?e.className=p[k]:k.includes('-')?e.setAttribute(k,p[k]):e[k]=p[k];e.append(...c);return e};
 const guard=f=>async e=>{e?.preventDefault?.();if(busy)return;busy=true;try{await f(e)}catch(x){toast(x.name=='QuotaExceededError'?'保存できませんでした。端末の空き容量を確認してください。':x.message||'失敗しました。')}finally{busy=false}};
@@ -104,7 +104,7 @@ const guard=f=>async e=>{e?.preventDefault?.();if(busy)return;busy=true;try{awai
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 function gate(msg){
- S=null;items=[];q='';D=null;U=[];H=null;$('sheet').hidden=true;$('sheet').replaceChildren();document.body.classList.remove('sh');fold=null;dirty=false;tops={};$('view').replaceChildren();$('app').hidden=true;$('gate').hidden=false;$('mp').value=$('mp2').value='';
+ S=null;items=[];q='';D=null;B=null;U=[];$('sheet').hidden=true;$('sheet').replaceChildren();document.body.classList.remove('sh');fold=null;dirty=false;tops={};$('view').replaceChildren();$('app').hidden=true;$('gate').hidden=false;$('mp').value=$('mp2').value='';
  const has=!!get('')&&!pending,mk=!has&&!pending;
  $('l2').hidden=!mk;$('hint').hidden=!(mk&&ios&&!standalone());$('restore').hidden=has;$('forgot').hidden=!has;$('wipe').hidden=true;$('wt').value='';$('gnote').hidden=!mk;
  $('gbtn').textContent=has?'開ける':pending?'復元する':'金庫を作る';
@@ -120,12 +120,12 @@ $('gform').onsubmit=async e=>{
   if(pending||get('')){const src=pending||get(''),r=await open(src,pw);if(pending){if(get(''))throw Error('別の画面ですでに金庫が作られています。開き直してください。');store(src);pending=null}S=r.s;items=r.items}
   else{const salt=b64(rnd(16));const ns={key:await derive(pw,un(salt),ITER),salt,iter:ITER};const t=await sealed(ns,[]);if(get(''))throw Error('別の画面ですでに金庫が作られています。開き直してください。');store(t);S=ns;items=[]}
   try{navigator.storage?.persist?.()}catch{}
-  await loadDraft();$('mp').value=$('mp2').value='';$('gate').hidden=true;$('app').hidden=false;seen=Date.now();list()
+  await loadDrafts();$('mp').value=$('mp2').value='';$('gate').hidden=true;$('app').hidden=false;seen=Date.now();list()
  }catch(x){$('gbtn').textContent=lb;gerr(x.message||'失敗しました。')}
  finally{busy=false;$('gbtn').disabled=false}};
 $('restore').onclick=()=>{if(pending){pending=null;return gate()}pick(t=>{pending=t;gate()})};
 $('forgot').onclick=()=>{$('wipe').hidden=!$('wipe').hidden};
-$('wgo').onclick=()=>{if(busy)return;if($('wt').value.trim()!='消去')return toast('「消去」と入力してください。');if(volatile)mem={};else for(const k of['','-bk','-ch','-draft'])localStorage.removeItem(SK+k);gate();toast('金庫を消しました')};
+$('wgo').onclick=()=>{if(busy)return;if($('wt').value.trim()!='消去')return toast('「消去」と入力してください。');if(volatile)mem={};else for(const k of['','-bk','-ch','-draft','-edit'])localStorage.removeItem(SK+k);gate();toast('金庫を消しました')};
 async function read(x){const b=new Uint8Array(await x.arrayBuffer());if(b[0]==255&&b[1]==254)return new TextDecoder('utf-16le').decode(b);try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('shift_jis').decode(b)}}
 function pick(f){const i=$('file');i.value='';i.onchange=async()=>{const x=i.files[0];if(!x)return;if(x.size>2e7)return toast('ファイルが大きすぎます。');f(await read(x))};i.click()}
 
@@ -211,7 +211,8 @@ function list(f=fold){
   if(!items.length)ul.append(el('div',{class:'empty'},el('p',{},'まだ何も入っていません。'),el('button',{class:'main',onclick:()=>imp()},'メモからまとめて取り込む')))};
  inp.oninput=()=>{q=inp.value;draw()};draw();
  const need=items.length&&(+get('-ch')||0)>(+get('-bk')||0);
- page(f||'てもと金庫',f?()=>{q='';list(null);scrollTo(0,tops['']||0)}:null,'list',inp,el('div',{class:'two',style:'margin-top:10px'},el('button',{id:'add',class:'main',onclick:()=>edit()},'追加'),f?el('button',{id:'fed',onclick:()=>folder(f)},'フォルダを編集'):el('button',{id:'fnew',onclick:()=>folder(null)},'フォルダを作る')),
+ page(f||'てもと金庫',f?()=>{q='';list(null);scrollTo(0,tops['']||0)}:null,'list',inp,el('div',{class:'two tl'},el('button',{id:'add',class:'main',onclick:()=>edit()},'追加'),f?el('button',{id:'fed',onclick:()=>folder(f)},'フォルダを編集'):el('button',{id:'fnew',onclick:()=>folder(null)},'フォルダを作る'),el('button',{id:'bulkgo',onclick:()=>bulk(f)},'まとめて編集')),
+ ...(B?.dirty?[el('div',{class:'warn'},el('span',{},'まとめて編集の途中です。まだ保存していません。'),el('button',{onclick:()=>bulk()},'続ける'))]:[]),
  ...(U.length?[el('div',{class:'warn'},el('span',{},'直前の操作: '+U[U.length-1].what),el('button',{id:'uv',onclick:guard(undoVault)},'元に戻す'))]:[]),
  ...(need&&!f?[el('div',{class:'warn'},el('span',{},'バックアップしていない変更があります。'),el('button',{onclick:async e=>{await exp(e);list()}},'書き出す'))]:[]),ul)}
 function folder(old){
@@ -243,8 +244,19 @@ function edit(x){
 
 /* 取り込みの下書き。途中の作業も暗号化して端末に残す */
 let chain=Promise.resolve(),dt;
-function saveDraft(){clearTimeout(dt);const s=S,d=D;if(!s)return;chain=chain.then(async()=>{if(d&&(d.text||d.cards))put('-draft',await seal(s,d));else del('-draft')}).catch(()=>toast('途中の作業を保存できませんでした。'))}
-async function loadDraft(){const t=get('-draft');D=null;if(!t)return;try{const o=JSON.parse(t);if(o.salt!=S.salt)throw 0;const d=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv),additionalData:aad(o)},S.key,un(o.data))));if(d&&typeof d.text=='string')D=d}catch{del('-draft')}}
+function keep(k,d){clearTimeout(dt);const s=S;if(!s)return;chain=chain.then(async()=>{if(d)put(k,await seal(s,d));else del(k)}).catch(()=>toast('途中の作業を保存できませんでした。'))}
+const saveDraft=()=>keep('-draft',D&&(D.text||D.cards)?D:null),saveEdit=()=>keep('-edit',B),HS=new WeakMap();
+async function load1(k){const t=get(k);if(!t)return null;try{const o=JSON.parse(t);if(o.salt!=S.salt)throw 0;return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv),additionalData:aad(o)},S.key,un(o.data))))}catch{del(k);return null}}
+async function loadDrafts(){const d=await load1('-draft'),b=await load1('-edit');D=typeof d?.text=='string'?d:null;B=Array.isArray(b?.cards)?b:null}
+
+/* まとめて編集: 登録済みのものをカードに直す */
+const FK=['name','uname','user','mail','tel','pw','url','memo'],fields=x=>JSON.stringify([...FK,'folder'].map(k=>x[k]));
+const toCard=x=>{const c=mkCard(x.folder);c.lines=FK.filter(k=>x[k]).map(k=>({k,v:x[k],raw:x[k],set:1}));c.id=x.id;c.up=x.up;c.f=fields(x);c.seq=c.lines.map(l=>l.k).join();return c};
+const altered=c=>c.del||!c.id||fields(entry(c))!=c.f;
+function bulk(f){
+ if(B?.dirty){const m=new Map(items.map(x=>[x.id,x]));B.cards=B.cards.flatMap(c=>{if(!c.id||altered(c))return[c];const x=m.get(c.id);return x?[x.up==c.up?c:toCard(x)]:[]})}
+ else{const a=(f?items.filter(x=>x.folder==f):[...items]).sort((a,b)=>a.folder.localeCompare(b.folder,'ja')||byName(a,b));if(!a.length)return toast('先にパスワードを追加してください。');B={cards:a.map(toCard),scope:f||'',dirty:false}}
+ tidy(true)}
 
 /* 取り込み 1: 貼り付け */
 function imp(){
@@ -262,13 +274,14 @@ function imp(){
   el('details',{class:'gen',id:'lbl'},el('summary',{},'使える見出しの一覧'),el('dl',{},...LV.flatMap(([a,b])=>[el('dt',{},a+'の欄に入る'),el('dd',{},b)])),el('p',{},'見出しのあとに「：」を付けます。全角と半角、英字の大文字と小文字は、どれでも読み取れます。'),el('p',{},'ここにない見出しは、その行ごとメモの欄に入ります。'))));upd()}
 
 /* 取り込み 2: 整える */
-function tidy(){
+/* M: true なら登録済みのまとめて編集、なければ取り込み */
+function tidy(M){
  $('toast').hidden=true;
- let sel=null,ed=null,fo=null,only=false,ask=null,ad=null,at=0,arm=false,narm=false;if(H?.d!=D)H={d:D,past:[],next:[]};const C=()=>D.cards;
+ let sel=null,ed=null,fo=null,only=false,ask=null,ad=null,at=-1,find1='',vis=new Set(),arm=false,narm=false;const X=M?B:D,C=()=>X.cards,save=()=>{if(M){X.dirty=true;saveEdit()}else saveDraft()},H=HS.get(X)||{past:[],next:[]},memo=new WeakMap();HS.set(X,H);
  let host=el('div',{class:'cards'});const sh=$('sheet'),btn=el('button',{id:'impok',class:'main'}),bar=el('div',{class:'bar three'}),head=el('p',{id:'sum'});
  const snap=()=>({c:JSON.stringify(C()),sel});
- const act=(what,f)=>{H.past.push({...snap(),what});if(H.past.length>100)H.past.shift();H.next=[];ask=ad=null;f();D.cards=C().filter(c=>c.lines.length);saveDraft();draw()};
- const go=(a,b,m)=>{const h=a.pop();if(!h)return;b.push({...snap(),what:h.what});D.cards=JSON.parse(h.c);sel=h.sel;ed=fo=ask=ad=null;saveDraft();draw();toast(m+'：'+h.what)};
+ const act=(what,f)=>{H.past.push({...snap(),what});if(H.past.length>100)H.past.shift();H.next=[];ask=ad=null;f();X.cards=C().filter(c=>c.lines.length||c.id);save();draw()};
+ const go=(a,b,m)=>{const h=a.pop();if(!h)return;b.push({...snap(),what:h.what});X.cards=JSON.parse(h.c);sel=h.sel;ed=fo=ask=ad=null;save();draw();toast(m+'：'+h.what)};
  const ub=()=>[el('button',{id:'undo',disabled:!H.past.length,onclick:()=>go(H.past,H.next,'元に戻しました')},'元に戻す'),el('button',{id:'rdo',disabled:!H.next.length,onclick:()=>go(H.next,H.past,'やり直しました')},'やり直す')];
  const touch=c=>{c.note=[];c.on=null};
  /* 種類に合わせた値。元の行(raw)は残してあるので、何度変えても失われない */
@@ -288,52 +301,60 @@ function tidy(){
    else{if(o){put2(o,l.k=='skip'?'memo':l.k);o.hand=1}put2(l,k);l.hand=1;touch(c)}
    move(1)})}
  /* その1件の名前が画面に見えるようにする。キーボードが閉じた後にも確かめる */
- const show=i=>{const f=()=>{if(!D?.cards||!host.isConnected)return;const e=[...host.children].find(x=>x.card===C()[i]);if(!e?.isConnected)return;const t=e.getBoundingClientRect().top;if(t<70||t>innerHeight*.4)e.scrollIntoView({block:'start'})};f();setTimeout(f,120);setTimeout(f,450)};
- const same=(c)=>{const n=c.lines.length,p=c.lines.map(l=>l.k).join();return C().filter(x=>x!=c&&!x.lines.some(l=>l.hand)&&x.lines.length==n&&x.lines.map(l=>l.k).join()!=p)};
+ const show=i=>{const f=()=>{if(!S||!host.isConnected)return;const e=[...host.children].find(x=>x.card===C()[i]);if(!e?.isConnected)return;const t=e.getBoundingClientRect().top;if(t<70||t>innerHeight*.4)e.scrollIntoView({block:'start'})};f();setTimeout(f,120);setTimeout(f,450)};
+ const same=(c)=>{const n=c.lines.length,p=c.lines.map(l=>l.k).join();return C().filter(x=>x!=c&&(!M||x.seq&&x.seq==c.seq)&&!x.lines.some(l=>l.hand)&&x.lines.length==n&&x.lines.map(l=>l.k).join()!=p)};
  /* 項目を足す。1つしか持てない種類は、入力済みなら選べない */
  function addf(c){const has=k=>c.lines.some(l=>l.k==k),ks=['name','uname','user','mail','tel','pw','url','memo'],k=el('select',{id:'adk','aria-label':'種類'},...ks.map(x=>el('option',{value:x,disabled:x!='memo'&&has(x),selected:x=='memo'},KN[x]+(x!='memo'&&has(x)?'（入力済み）':'')))),i=el('input',{id:'adv',placeholder:'内容',autocomplete:'off',autocapitalize:'off',spellcheck:false,enterKeyHint:'done','aria-label':'内容'});i.setAttribute('autocorrect','off');
   const ok=()=>{const v=i.value.trim();if(!v)return toast('内容を入力してください。');act(KN[k.value]+'の追加',()=>{c.lines.push({k:k.value,v,raw:v,set:1,hand:1});touch(c)})};i.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();ok()}};
   return el('div',{class:'adf'},k,i,el('button',{onclick:()=>{ad=null;draw()}},'やめる'),el('button',{id:'adok',class:'main',onclick:ok},'足す'))}
  function draw(){
-  const have=new Set(items.map(x=>JSON.stringify([x.name,x.uname,x.user,x.mail,x.tel,x.pw]))),E=C().map(c=>{const e=entry(c),k=JSON.stringify([e.name,e.uname,e.user,e.mail,e.tel,e.pw]);if(have.has(k)){e.dup=true;e.warn.push('同じものがすでにあります')}have.add(k);e.on=c.on??(e.ok&&!e.dup);return e});
+  const cur=M&&new Map(items.map(x=>[x.id,x.up])),have=new Set(M?[]:items.map(x=>JSON.stringify([x.name,x.uname,x.user,x.mail,x.tel,x.pw]))),E=C().map(c=>{const e=entry(c),k=JSON.stringify([e.name,e.uname,e.user,e.mail,e.tel,e.pw]);if(have.has(k)){e.dup=true;e.warn.push(M?'同じ内容のものがほかにもあります':'同じものがすでにあります')}have.add(k);if(M){e.on=!c.del;e.ch=altered(c);if(e.ch&&c.id&&cur.get(c.id)!=c.up)e.warn.push('ほかの画面で変更されています。保存すると、この内容で上書きします')}else e.on=c.on??(e.ok&&!e.dup);return e});
+  at=sel?.[0]??fo??ed?.[0]??ad??at;const A=C()[at],find=()=>[...host.children].find(x=>x.card===A)||host.children[at],was=find()?.getBoundingClientRect().top,w1=norm(find1.trim());vis=new Set();
   const nh=el('div',{class:'cards'},...C().flatMap((c,ci)=>{
-   const e=E[ci],s=sel?.[0]==ci||ed?.[0]==ci||fo==ci||ad==ci||at==ci;if(only&&!e.warn.length&&!s)return[];
+   const e=E[ci],s=sel?.[0]==ci||ed?.[0]==ci||fo==ci||ad==ci||at==ci;if(!s&&(only=='w'&&!e.warn.length||only=='c'&&!e.ch||w1&&!norm([...FK,'folder'].map(k=>e[k]).join(' ')).includes(w1)))return[];vis.add(c);
+   const sig=JSON.stringify([c,ci,e.on,e.ch,e.warn,e.name,e.folder,sel?.[0]==ci&&sel[1],ed?.[0]==ci&&ed[1],ad==ci]),old=memo.get(c);if(old?.sig==sig&&ed?.[0]!=ci&&ad!=ci)return[old.el];
    const cb=el('input',{type:'checkbox',checked:e.on,'aria-label':e.name+'を追加する',onchange:()=>act('「'+sh1(e.name)+'」の選択',()=>c.on=cb.checked)});
-   return[el('section',{class:'card'+(e.on?'':' off'),card:c},el('label',{class:'ch'},cb,el('b',{},e.name),...(e.folder?[el('small',{class:'tagf'},e.folder)]:[])),
+   const box=el('section',{class:'card'+(e.on?'':' off'),card:c},el(M?'div':'label',{class:'ch'},...(M?[]:[cb]),el('b',{},e.name),...(M&&e.ch?[el('small',{class:'tagc'},c.del?'削除':c.id?'変更あり':'新しい1件')]:[]),...(e.folder?[el('small',{class:'tagf'},e.folder)]:[])),
     ...c.lines.map((l,li)=>{
-     if(ed?.[0]==ci&&ed[1]==li){const i=el('input',{id:'eline',value:l.v,autocomplete:'off',autocapitalize:'off',spellcheck:false,enterKeyHint:'done','aria-label':'文字を直す'}),done=()=>{if(!ed)return;ed=null;const v=i.value.trim();v==l.v?draw():act('文字の修正',()=>{l.v=l.raw=v;delete l.lab;l.set=1;if(!v)c.lines.splice(li,1);touch(c)})};i.setAttribute('autocorrect','off');i.onkeydown=k=>{if(k.key=='Enter'&&!k.isComposing){k.preventDefault();done()}};return el('div',{class:'edl'},i,el('button',{id:'edone',class:'main',onclick:done},'決定'))}
+     if(ed?.[0]==ci&&ed[1]==li){const ml=M&&l.k=='memo',i=el(ml?'textarea':'input',{id:'eline',value:l.v,autocomplete:'off',autocapitalize:'off',spellcheck:false,enterKeyHint:'done','aria-label':'文字を直す'}),done=()=>{if(!ed)return;ed=null;const v=i.value.trim();v==l.v?draw():act('文字の修正',()=>{l.v=l.raw=v;delete l.lab;l.set=1;if(!v)c.lines.splice(li,1);touch(c)})};i.setAttribute('autocorrect','off');i.onkeydown=k=>{if(k.key=='Enter'&&!ml&&!k.isComposing){k.preventDefault();done()}};return el('div',{class:'edl'},i,el('button',{id:'edone',class:'main',onclick:done},'決定'))}
      const on=sel?.[0]==ci&&sel[1]==li;return el('button',{class:'ln k-'+l.k+(on?' on':''),'aria-pressed':String(on),onclick:()=>{sel=on?null:[ci,li];ed=fo=ask=ad=null;draw()}},el('i',{},KN[l.k]),el('span',{},l.v))}),
     ...e.warn.map(w=>el('p',{class:'err'},w)),
     ...(ad==ci?[addf(c)]:[]),
-    el('div',{class:'cf'},el('button',{class:'adb',onclick:()=>{ad=ad==ci?null:ci;sel=ed=fo=null;draw()}},'項目を足す'),el('button',{class:'fob',onclick:()=>{fo=fo==ci?null:ci;sel=ed=ad=null;draw();show(ci)}},'フォルダ: '+(e.folder||'なし'))))]}));
-  at=sel?.[0]??fo??ed?.[0]??ad??at;const A=C()[at],find=()=>[...host.children].find(x=>x.card===A)||host.children[at],was=find()?.getBoundingClientRect().top;
+    el('div',{class:'cf'},el('button',{class:'adb',onclick:()=>{ad=ad==ci?null:ci;sel=ed=fo=null;draw()}},'項目を足す'),el('button',{class:'fob',onclick:()=>{fo=fo==ci?null:ci;sel=ed=ad=null;draw();show(ci)}},'フォルダ: '+(e.folder||'なし')),...(M?[el('button',{class:'del dl1',onclick:()=>act('「'+sh1(e.name)+'」の'+(c.del?'削除の取りやめ':'削除'),()=>{at=ci;sel=null;c.del=!c.del})},c.del?'削除をやめる':'削除')]:[])));memo.set(c,{sig,el:box});return[box]}));
   host.replaceWith(nh);host=nh;const now=find()?.getBoundingClientRect().top;if(was!=null&&now!=null)scrollBy(0,now-was);
-  const n=E.filter(e=>e.on).length,w=E.filter(e=>e.warn.length).length;
+  if(M){const d=C().filter(c=>c.del&&c.id).length,n=C().filter((c,i)=>E[i].ch&&!c.del).length,w=E.filter(e=>e.warn.length).length;head.textContent=(vis.size<E.length?E.length+'件のうち'+vis.size+'件を表示中。':E.length+'件あります。')+(n||d?'変更'+n+'件、削除'+d+'件。':'まだ変更はありません。')+(w?'確認してほしいものが'+w+'件あります。':'');btn.textContent=n+d+'件の変更を保存';btn.disabled=!(n+d);
+   btn.onclick=guard(async()=>{const up=Date.now(),m=new Map(items.map(x=>[x.id,x]));C().forEach((c,i)=>{const e=E[i];if(!e.ch)return;if(c.del){if(c.id)m.delete(c.id);return}const id=c.id||crypto.randomUUID(),x={id};for(const k of FK)x[k]=e[k];x.folder=e.folder;x.up=up;m.set(id,x)});await commit([...m.values()],'まとめて編集（'+(n+d)+'件）');changed();const f=X.scope;B=null;saveEdit();q='';list(f||null);toast(n+d+'件の変更を保存しました')});
+  }else{const n=E.filter(e=>e.on).length,w=E.filter(e=>e.warn.length).length;
   head.textContent=E.length+'件あります。'+(w?'確認してほしいものが'+w+'件あります。':'このまま追加できます。');btn.textContent=n+'件を追加する';btn.disabled=!n;
   btn.onclick=guard(async()=>{const up=Date.now(),add=E.filter(e=>e.on),rest=C().filter((c,i)=>!E[i].on),before={text:D.text,cards:JSON.parse(JSON.stringify(C()))};if(D.pasted)navigator.clipboard?.writeText('').catch(()=>{});
-   await commit([...items,...add.map(e=>({id:crypto.randomUUID(),name:e.name,uname:e.uname,user:e.user,mail:e.mail,tel:e.tel,pw:e.pw,url:e.url,memo:e.memo,folder:e.folder,up}))],add.length+'件の取り込み',S,before);changed();for(const c of rest)c.on=false;D=rest.length?{text:'',cards:rest}:null;saveDraft();q='';list(null);toast(add.length+'件を追加しました'+(rest.length?'。残り'+rest.length+'件は「取り込み」にあります':''))});
+   await commit([...items,...add.map(e=>({id:crypto.randomUUID(),name:e.name,uname:e.uname,user:e.user,mail:e.mail,tel:e.tel,pw:e.pw,url:e.url,memo:e.memo,folder:e.folder,up}))],add.length+'件の取り込み',S,before);changed();for(const c of rest)c.on=false;D=rest.length?{text:'',cards:rest}:null;saveDraft();q='';list(null);toast(add.length+'件を追加しました'+(rest.length?'。残り'+rest.length+'件は「取り込み」にあります':''))})}
   sheet();host.querySelector('.on')?.scrollIntoView({block:'nearest'});if(ad!=null)host.querySelector('.adf')?.scrollIntoView({block:'center'});if(ed){const i=$('eline');i.focus();i.scrollIntoView({block:'center'})}}
  function sheet(){
   bar.hidden=!!sel||fo!=null;bar.replaceChildren(...(bar.hidden?[]:[...ub(),btn]));sh.hidden=!sel&&fo==null;document.body.classList.toggle('sh',!sh.hidden);if(sh.hidden)return sh.replaceChildren();
   const x=el('button',{class:'cls',onclick:()=>{sel=fo=null;draw()}},'閉じる');
   if(fo!=null){const ci0=fo,c=C()[fo],i=el('input',{id:'fnew2',placeholder:'新しいフォルダの名前',autocomplete:'off','aria-label':'新しいフォルダの名前'});let pickd=entry(c).folder;const all=[...new Set([...folders(),...C().map(k=>entry(k).folder)].filter(Boolean))],ch=el('div',{class:'chips'}),dc=()=>ch.replaceChildren(...['',...all].map(n=>el('button',{class:n==pickd&&!i.value?'main':'',onclick:()=>{pickd=n;i.value='';dc()}},n||'なし')));dc();i.oninput=dc;
-   const set=all=>{document.activeElement?.blur?.();act('フォルダの変更',()=>{const v=i.value.trim()||pickd;C().slice(fo,all?undefined:fo+1).forEach(k=>{k.folder=v;k.lines=k.lines.filter(l=>l.k!='folder')});fo=null;if(all)toast('ここから下の'+C().slice(ci0).length+'件を、同じフォルダにしました')});show(ci0)};
+   const set=all=>{document.activeElement?.blur?.();act('フォルダの変更',()=>{const v=i.value.trim()||pickd;(all?C().slice(fo).filter(k=>vis.has(k)):[c]).forEach(k=>{k.folder=v;k.lines=k.lines.filter(l=>l.k!='folder')});fo=null;if(all)toast('ここから下の'+C().slice(ci0).filter(k=>vis.has(k)).length+'件を、同じフォルダにしました')});show(ci0)};
    return sh.replaceChildren(el('div',{class:'st'},el('b',{},'入れるフォルダ'),...ub(),x),ch,i,el('div',{class:'two'},el('button',{id:'fone',class:'main',onclick:()=>set(false)},'この1件だけ'),el('button',{id:'fall',onclick:()=>set(true)},'ここから下も全部')))}
-  const[ci,li]=sel,c=C()[ci],m=same(c),l=c.lines[li],parts=l.v.split(/[\s\u3000]+|\s*[\/／]\s*(?!\/)/).filter(Boolean),sp=!isUrl(l.v)&&parts.length>1;
+  const[ci,li]=sel,c=C()[ci],m=same(c),l=c.lines[li],parts=(l.v.includes('\n')?l.v.split(/\s*\n\s*/):l.v.split(/[\s\u3000]+|\s*[\/／]\s*(?!\/)/)).filter(Boolean),sp=!isUrl(l.v)&&parts.length>1;
   const top=el('div',{class:'st'},...ub(),el('span',{style:'flex:1'}),x);
   if(ask?.l==l){const{k,o}=ask,ok=l.k=='skip'?'memo':l.k;return sh.replaceChildren(top,el('p',{},'この1件には、すでに'+KN[k]+'「',el('b',{},o.v),'」があります。「',el('b',{},l.v),'」をどうしますか？'),
    el('div',{class:'stack',style:'gap:8px'},...(k=='name'&&li?[el('button',{id:'qcut',class:'main',onclick:()=>tag(k,'cut')},'ここから別の1件にする')]:[]),el('button',{id:'qswap',onclick:()=>tag(k,'swap')},'入れ替える（「'+sh1(o.v)+'」は'+KN[ok]+'にする）'),el('button',{id:'qno',onclick:()=>{ask=null;draw()}},'変えない')))}
   sh.replaceChildren(top,
    el('div',{class:'kinds'},...['name','uname','user','mail','tel','pw','url','memo','skip'].map(k=>el('button',{class:l.k==k?'main':!['memo','skip'].includes(k)&&c.lines.some(z=>z.k==k)?'used':'','data-k':k,onclick:()=>tag(k)},KN[k]))),
-   ...(m.length?[el('button',{class:'smb',onclick:()=>act(m.length+'件に同じ並びを使用',()=>{const p=c.lines.map(l=>l.k);for(const x of m){x.lines.forEach((l,i)=>put2(l,p[i]));touch(x)}toast(m.length+'件に同じ並びを使いました。手で直したものは変えていません。')})},'この並びをほかの'+m.length+'件にも使う')]:[]),
+   ...(m.length?[el('button',{class:'smb',onclick:()=>act(m.length+'件に同じ並びを使用',()=>{const p=c.lines.map(l=>l.k);for(const x of m){x.lines.forEach((l,i)=>put2(l,p[i]));touch(x)}toast(m.length+'件に同じ並びを使いました。手で直したものは変えていません。')})},(M?'同じ形のほかの':'この並びをほかの')+m.length+'件にも使う')]:[]),
    el('div',{class:'acts'},el('button',{id:'aed',onclick:()=>{ed=sel;sel=null;draw()}},'文字を直す'),
-    ...(li?[el('button',{id:'acut',onclick:()=>tag('name','cut')},'ここから別の1件')]:ci?[el('button',{id:'ajoin',onclick:()=>act('上の1件とつなげる',()=>{const p=C()[ci-1],n=p.lines.length;for(const z of c.lines)if(z.k!='memo'&&z.k!='skip'&&p.lines.some(y=>y.k==z.k))put2(z,'memo');p.lines.push(...c.lines);c.lines=[];touch(p);sel=[ci-1,n]})},'上の1件とつなげる')]:[]),
+    ...(li?[el('button',{id:'acut',onclick:()=>tag('name','cut')},'ここから別の1件')]:ci&&!M?[el('button',{id:'ajoin',onclick:()=>act('上の1件とつなげる',()=>{const p=C()[ci-1],n=p.lines.length;for(const z of c.lines)if(z.k!='memo'&&z.k!='skip'&&p.lines.some(y=>y.k==z.k))put2(z,'memo');p.lines.push(...c.lines);c.lines=[];touch(p);sel=[ci-1,n]})},'上の1件とつなげる')]:[]),
     ...(sp?[el('button',{id:'asp',onclick:()=>act('行を分ける',()=>{const ls=parts.map(v=>({k:'memo',v,raw:v}));c.lines.splice(li,1,...ls);touch(c);if(!c.lines.some(z=>z.lab||z.set)){const g=guess(c.lines.map(z=>z.raw));c.lines.forEach((z,i)=>z.k=g[i])}})},parts.length+'つに分ける')]:[])))}
  const num=el('select',{id:'num','aria-label':'1件の行数'},...[2,3,4,5,6].map(n=>el('option',{value:n,selected:n==3},n+'行ごと')));
  const redo=el('button',{id:'redo',class:'del',onclick:()=>{if(!arm){arm=true;redo.textContent='もう一度押すと、整えた内容を消して戻ります';return}D=D.text?{text:D.text,cards:null}:null;saveDraft();imp()}},'貼り付けからやり直す');
- const oc=el('input',{id:'only',type:'checkbox',onchange:()=>{only=oc.checked;draw()}});
+ const oc=el('input',{id:'only',type:'checkbox',onchange:()=>{only=oc.checked?'w':'';at=-1;draw()}});
+ if(M){
+  let da=false;const drop=el('button',{id:'bdrop',class:'del',onclick:()=>{if(X.cards.some(altered)&&!da){da=true;drop.textContent='本当に破棄する';return}B=null;saveEdit();list();toast('変更を破棄しました')}},'変更を破棄して終わる'),
+   fs=el('input',{id:'bq',type:'search',placeholder:'名前・ID・メモなどで絞り込む',autocomplete:'off',autocapitalize:'off','aria-label':'絞り込み',oninput:()=>{find1=fs.value;sel=ed=fo=ad=ask=null;at=-1;draw()}}),
+   vw=el('select',{id:'bv','aria-label':'表示するもの',onchange:()=>{only=vw.value;sel=ed=fo=ad=ask=null;at=-1;draw()}},el('option',{value:''},'すべて表示'),el('option',{value:'w'},'確認が必要なものだけ'),el('option',{value:'c'},'変更したものだけ'));
+  page('まとめて編集',()=>{if(!X.cards.some(altered)){B=null;saveEdit()}list()},'list',el('div',{class:'stack'},head,el('p',{class:'mut'},'行を押すと、文字や種類を直せます。「保存」を押すまで、元の内容は変わりません。途中でやめても、続きから再開できます。'),fs,vw,drop,host,bar));return draw()}
  page('整える',null,'imp',el('div',{class:'stack'},head,el('p',{class:'mut'},'種類が違う行を押して、下から選び直します。1件の途中に別のサービスが混ざっていたら、その行を押して「ここから別の1件」を選びます。間違えても「元に戻す」で戻せます。途中でやめても、続きから再開できます。'),
-  el('details',{class:'gen'},el('summary',{id:'bulk'},'まとめて直す'),el('label',{class:'chk'},oc,'確認が必要なものだけ表示'),el('p',{},'空の行がなく、1件の行数が決まっている文章は、行数で区切れます。'),el('div',{class:'two'},num,el('button',{id:'numgo',onclick:e=>{if(!narm&&C().some(c=>c.lines.some(l=>l.hand))){narm=true;e.target.textContent='手で直した分も変わります。もう一度押す';return}narm=false;e.target.textContent='区切り直す';act('行数で区切り直す',()=>{const r=C().flatMap(c=>c.lines.filter(l=>!l.auto).map(l=>l.raw)),n=+num.value,o=[];for(let i=0;i<r.length;i+=n)o.push(r.slice(i,i+n).join('\n'));D.cards=cards(o.join('\n\n'));sel=null})}},'区切り直す')),redo),host,bar));draw()}
+  el('details',{class:'gen'},el('summary',{id:'bulk'},'まとめて直す'),el('label',{class:'chk'},oc,'確認が必要なものだけ表示'),el('p',{},'空の行がなく、1件の行数が決まっている文章は、行数で区切れます。'),el('div',{class:'two'},num,el('button',{id:'numgo',onclick:e=>{if(!narm&&C().some(c=>c.lines.some(l=>l.hand))){narm=true;e.target.textContent='手で直した分も変わります。もう一度押す';return}narm=false;e.target.textContent='区切り直す';act('行数で区切り直す',()=>{const r=C().flatMap(c=>c.lines.filter(l=>!l.auto).map(l=>l.raw)),n=+num.value,o=[];for(let i=0;i<r.length;i+=n)o.push(r.slice(i,i+n).join('\n'));X.cards=cards(o.join('\n\n'));sel=null})}},'区切り直す')),redo),host,bar));draw()}
 
 /* 使い方 */
 function help(){
@@ -341,6 +362,7 @@ function help(){
  page('使い方',null,'help',el('p',{class:'mut'},'できることの一覧です。押すと説明が開きます。'),el('div',{},
  h('パスワードを追加する','一覧の「追加」から登録します。「パスワードを自動で作る」で、推測されにくいものも作れます。','追加を開く',()=>edit()),
  h('メモからまとめて取り込む','メモを貼り付けて「次へ」を押し、行を押して種類を選びます。見出しを書き足す必要はありません。1件を直したら「この並びをほかの○件にも使う」で、同じ行数のものをまとめて直せます。足りない内容は「項目を足す」で書き足せます。間違えたときは「元に戻す」を押します。途中の作業は暗号化して残るので、続きから再開できます。','取り込みを開く',imp),
+ h('まとめて編集する','登録済みのものを、取り込みと同じ形で一覧にして、続けて直せます。フォルダを開いてから押すと、そのフォルダの中だけになります。検索や「変更したものだけ」で絞り込めます。「保存」を押すまで、元の内容は変わりません。','まとめて編集を開く',()=>bulk()),
  h('操作を元に戻す','追加・変更・削除・フォルダ・取り込みは、一覧の上に出る「元に戻す」で、直前のものから順に20回分まで戻せます。ロックすると戻せなくなります。整える画面にも「元に戻す」と「やり直す」があります。','一覧を開く',()=>list(null)),
  h('コピーして使う','一覧の「コピー」でパスワードをコピーします。名前を押すと、ユーザー名・ID・メールアドレス・電話番号・メモも見られます。30秒後にコピーを消そうとしますが、端末によっては残ります。','一覧を開く',()=>list(null)),
  h('フォルダに分ける','「フォルダを作る」で名前を決め、入れるものを選びます。フォルダを開いて「フォルダを編集」を押すと、名前や中身を変えられます。解除しても中身は消えません。','フォルダを作る',()=>folder(null)),
@@ -384,7 +406,7 @@ function settings(){
  el('section',{class:'s'},el('h2',{},'バックアップ'),el('p',{class:'mut'},(+get('-bk')?'前回の書き出し: '+new Date(+get('-bk')).toLocaleDateString('ja-JP')+'。':'まだ書き出していません。')+'暗号化されたまま書き出します。開くにはその時点のマスターパスワードが必要です。'),el('button',{id:'exp',class:'main',onclick:exp},'書き出す'),el('button',{id:'imp',onclick:()=>pick(t=>{const[l,i]=pwf('bp','バックアップのマスターパスワード');slot.replaceChildren(el('form',{onsubmit:guard(async()=>{const z=await open(t,i.value),m=new Map(items.map(k=>[k.id,k]));for(const k of z.items)if(!m.has(k.id)||m.get(k.id).up<k.up)m.set(k.id,k);await commit([...m.values()],'バックアップの読み込み');put('-ch',Date.now());list();toast('読み込みました')})},l,el('button',{id:'impgo',class:'main'},'今の中身に追加する')))})},'バックアップを読み込む'),slot),
  el('section',{class:'s'},el('h2',{},'ロックとオフライン'),el('label',{},'操作しないとき自動でロックするまで',sel),off),
  el('section',{class:'s'},el('h2',{},'アプリの更新'),el('p',{class:'mut'},'新しい版があれば、その場で切り替えます。切り替わると、マスターパスワードの入力画面に戻ります。中身はそのままです。'),el('button',{id:'upd',onclick:guard(e=>update(e.currentTarget))},'更新を確認する')),
- el('section',{class:'s'},el('h2',{},'マスターパスワードの変更'),el('form',{onsubmit:guard(async()=>{const w=weak(n.value)||(n.value!=r.value&&'2つの入力が一致していません。');if(w)throw Error(w);await open(get(''),o.value);const salt=b64(rnd(16));await commit(items,'',{key:await derive(n.value,un(salt),ITER),salt,iter:ITER});saveDraft();put('-ch',Date.now());list();toast('変更しました。バックアップも取り直してください。')})},a,b,c,el('button',{id:'chg'},'変更する'))))}
+ el('section',{class:'s'},el('h2',{},'マスターパスワードの変更'),el('form',{onsubmit:guard(async()=>{const w=weak(n.value)||(n.value!=r.value&&'2つの入力が一致していません。');if(w)throw Error(w);await open(get(''),o.value);const salt=b64(rnd(16));await commit(items,'',{key:await derive(n.value,un(salt),ITER),salt,iter:ITER});saveDraft();if(B?.dirty)saveEdit();else B=null;put('-ch',Date.now());list();toast('変更しました。バックアップも取り直してください。')})},a,b,c,el('button',{id:'chg'},'変更する'))))}
 $('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;if(dirty){dirty=false;return toast('保存していません。もう一度押すと、保存せずに移動します。')}t=='list'?(q='',list(null)):({imp,help,set:settings})[t]()};$('lock').onclick=()=>gate();
 
 /* 文字の入力中は、下のメニューを隠す(スマホだけ) */
