@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SG/gtyRs4GIecRaFb+uYVi0sTcUZ+MLI/Do9cPBf1Mk='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-auw58cKrmkN+azaqMI9zKNZ+IvfP/tqkXt2876SvjeE='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -61,7 +61,7 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=2,SK='temoto-kinko';
+const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=3,SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -80,7 +80,7 @@ async function open(text,pw){
 /* 保存前に復号して一致を確かめ、書いた後に読み戻す。だめなら元に戻す */
 async function sealed(s,a){const t=await seal(s,a),o=JSON.parse(t),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv),additionalData:aad(o)},s.key,un(o.data));if(td.decode(d)!=JSON.stringify(a))throw Error('暗号化の確認に失敗したため、保存していません。');return t}
 function store(t){const old=get('');put('',t);if(get('')!==t){if(old!==null)put('',old);throw Error('保存できませんでした。')}}
-const clean=a=>(Array.isArray(a)?a:[]).map(x=>({id:String(x.id||crypto.randomUUID()),name:String(x.name||''),user:String(x.user||''),pw:String(x.pw||''),url:String(x.url||''),memo:String(x.memo||''),folder:String(x.folder||'').trim(),up:+x.up||0}));
+const clean=a=>(Array.isArray(a)?a:[]).map(x=>({id:String(x.id||crypto.randomUUID()),name:String(x.name||''),user:String(x.user||''),mail:String(x.mail||''),pw:String(x.pw||''),url:String(x.url||''),memo:String(x.memo||''),folder:String(x.folder||'').trim(),up:+x.up||0}));
 
 let S=null,items=[],busy=false,seen=Date.now(),mins=+(get('-mins')||3),q='',pending=null,fold=null,dirty=false,tops={};
 async function commit(next,ns=S){if(!ns)throw Error('ロックされています。');const t=await sealed(ns,next);if(!S)throw Error('ロックされたため保存していません。');store(t);S=ns;items=next}
@@ -119,22 +119,22 @@ function pick(f){const i=$('file');i.value='';i.onchange=async()=>{const x=i.fil
 
 /* 取り込み: 文章を1件ずつに分ける */
 /*PARSE*/
-const LB={name:'名前|名称|タイトル|サービス名|サービス|name|title',user:'ログインID|ユーザーID|ユーザー名|ユーザー|アカウント名|アカウントID|アカウント|メールアドレス|メアド|メール|e-?mail|mail|username|user|id',pw:'ログインパスワード|パスワード|パスコード|暗証番号|パス|password|pass|pwd|pw',url:'サイト|url|リンク',memo:'メモ|備考|memo|note',folder:'フォルダー|フォルダ|folder'};
+const LB={name:'名前|名称|タイトル|サービス名|サービス|name|title',user:'ログインID|ユーザーID|ユーザー名|ユーザー|アカウント名|アカウントID|アカウント|username|user|id',mail:'メールアドレス|メアド|メール|e-?mail|mail',pw:'ログインパスワード|パスワード|パスコード|暗証番号|パス|password|pass|pwd|pw',url:'サイト|url|リンク',memo:'メモ|備考|memo|note',folder:'フォルダー|フォルダ|folder'};
 function label(l,first){
  for(const k in LB){let m=l.match(new RegExp(`^(${LB[k]})\\s*[:：=＝]\\s*(.*)$`,'i'));if(m)return[k,m[2].trim(),m[1]];
-  if(!first){m=l.match(new RegExp(`^(${LB[k]})$`,'i'));if(m)return[k,'',m[1]];if(k=='user'||k=='pw'){m=l.match(new RegExp(`^(${LB[k]})\\s+(\\S+)$`,'i'));if(m)return[k,m[2],m[1]]}}}
+  if(!first){m=l.match(new RegExp(`^(${LB[k]})$`,'i'));if(m)return[k,'',m[1]];if(k=='user'||k=='pw'||k=='mail'){m=l.match(new RegExp(`^(${LB[k]})\\s+(\\S+)$`,'i'));if(m)return[k,m[2],m[1]]}}}
  return null}
 function parse(text){
  const out=[];let folder='',blk=[];
- const add=(e,w)=>{if(!e.name){e.name=e.url?e.url.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:e.user||'名前なし';w.push('名前がなかったので仮の名前を付けました')}
+ const add=(e,w)=>{if(!e.name){e.name=e.url?e.url.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:e.user||e.mail||'名前なし';w.push('名前がなかったので仮の名前を付けました')}
   if(!e.pw)w.push('パスワードが見つかりません');else if(/[^\x21-\x7e]/.test(e.pw))w.push('パスワードに全角文字か空白が入っています');
-  if(!e.user)w.push('IDが見つかりません');out.push({...e,memo:e.memo.join('\n'),warn:w,on:!!(e.pw||e.user)})};
- const neu=n=>({name:n||'',user:'',pw:'',url:'',memo:[],folder});
+  if(!e.user&&!e.mail)w.push('IDもメールアドレスも見つかりません');out.push({...e,memo:e.memo.join('\n'),warn:w,on:!!(e.pw||e.user||e.mail)})};
+ const neu=n=>({name:n||'',user:'',mail:'',pw:'',url:'',memo:[],folder});
  const flush=()=>{
   let b=blk;blk=[];const h=b[0]?.match(/^[#＃](?:\s+(.*))?$/);if(h){folder=(h[1]||'').trim();b=b.slice(1)}if(!b.length)return;
   if(!b.some((l,i)=>label(l,!i))){
    const e=neu(),w=[],u=b.findIndex(l=>/^https?:\/\/\S+$/i.test(l));if(u>=0){e.url=b[u];b=b.filter((_,i)=>i!=u)}
-   e.name=b[0]||'';if(b.length==2){e.pw=b[1];w.push('2行だけなので、2行目をパスワードにしました')}else if(b.length>2){e.user=b[1];e.pw=b[2];e.memo=b.slice(3);if(b.length>3)w.push('4行目からはメモに入れました')}
+   e.name=b[0]||'';if(b.length==2){e.pw=b[1];w.push('2行だけなので、2行目をパスワードにしました')}else if(b.length>2){const M=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;let c=b.slice(1);if(M.test(c[0]))e.mail=c.shift();else{e.user=c.shift();if(c.length>1&&M.test(c[0]))e.mail=c.shift()}e.pw=c.shift();e.memo=c;if(c.length)w.push('パスワードより後の行はメモに入れました')}
    return add(e,w)}
   let e=neu(),w=[],ul='',any=false;
   const next=n=>{add(e,w);e=neu(n);w=[];ul='';any=false;if(n)w.push('名前は1つ上と同じにしました')};
@@ -142,10 +142,11 @@ function parse(text){
    const r=label(b[i],!i);
    if(!r){if(/^https?:\/\/\S+$/i.test(b[i])&&!e.url)e.url=b[i];else if(!e.name&&!any)e.name=b[i];else e.memo.push(b[i]);any=true;continue}
    let[k,v,l]=r;if(!v&&i+1<b.length&&!label(b[i+1]))v=b[++i];
-   if(k=='folder'){if(any&&(e.user||e.pw)&&e.folder!=folder)next('');e.folder=v;continue}
+   if(k=='folder'){if(any&&(e.user||e.mail||e.pw)&&e.folder!=folder)next('');e.folder=v;continue}
    if(k=='memo'){if(v)e.memo.push(v)}
-   else if(k=='name'){if(e.name||e.pw||e.user)next('');e.name=v}
-   else if(k=='user'&&e.user){if(e.pw&&l==ul){next(e.name);e.user=v;ul=l}else e.memo.push(l+': '+v)}
+   else if(k=='name'){if(e.name||e.pw||e.user||e.mail)next('');e.name=v}
+   else if(k=='user'&&e.user){if(e.pw&&l==ul){next(e.name);e.user=v;ul=l}else if(/id$/i.test(l)&&!/id$/i.test(ul)){e.memo.push(ul+': '+e.user);e.user=v;ul=l}else e.memo.push(l+': '+v)}
+   else if(k=='mail'&&e.mail){if(e.pw){next(e.name);e.mail=v}else e.memo.push(l+': '+v)}
    else if(k=='pw'&&e.pw){next(e.name);e.pw=v}
    else if(k=='url'&&e.url)e.memo.push(v);
    else{e[k]=v;if(k=='user')ul=l}
@@ -155,7 +156,7 @@ function parse(text){
   const l=x.trim();if(!l||/^[-=ー―─━_＿*＊]{3,}$/.test(l))flush();else{if(/^[#＃](\s|$)/.test(l))flush();blk.push(l)}}
  flush();return out}
 /*END*/
-const SAMPLE='# Twitter\n名前: 本アカ\nID: sample_main\nパスワード: Abcd-1234\n\n名前: 趣味アカ\nID: sample_sub\nパスワード: Efgh-5678\nメモ: 電話番号は未登録\n\n#\n名前: 通販サイト\nID: sample@example.com\nパスワード: Ijkl-9012\nサイト: https://example.com';
+const SAMPLE='# Twitter\n名前: 本アカ\nID: sample_main\nパスワード: Abcd-1234\n\n名前: 趣味アカ\nID: sample_sub\nパスワード: Efgh-5678\nメモ: 電話番号は未登録\n\n#\n名前: 通販サイト\nメール: sample@example.com\nパスワード: Ijkl-9012\nサイト: https://example.com';
 
 /* 画面 */
 function page(t,back,tab,...c){
@@ -167,12 +168,12 @@ const norm=s=>s.normalize('NFKC').toLowerCase(),byName=(a,b)=>a.name.localeCompa
 const folders=()=>[...new Set(items.map(x=>x.folder).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
 const changed=()=>put('-ch',Date.now());
 const FI=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('width','26');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d','M2 5.5A1.5 1.5 0 0 1 3.5 4H9l2.5 3h9A1.5 1.5 0 0 1 22 8.500V18.500A1.500 1.500 0 0 1 20.500 20h-17A1.500 1.500 0 0 1 2 18.500z');p.setAttribute('fill','currentColor');s.append(p);return s};
-const row=(x,where)=>el('li',{class:'it'},el('button',{class:'row',onclick:()=>{tops[fold??'']=scrollY;detail(x.id)}},el('i',{'aria-hidden':'true'},[...x.name][0]||'?'),el('b',{},x.name),el('span',{},[where&&x.folder,x.user||'ID未登録'].filter(Boolean).join(' / '))),...(x.pw?[el('button',{class:'cp','aria-label':x.name+'のパスワードをコピー',onclick:()=>copy(x.pw,'パスワード')},'コピー')]:[]));
+const row=(x,where)=>el('li',{class:'it'},el('button',{class:'row',onclick:()=>{tops[fold??'']=scrollY;detail(x.id)}},el('i',{'aria-hidden':'true'},[...x.name][0]||'?'),el('b',{},x.name),el('span',{},[where&&x.folder,x.user||x.mail||'ID未登録'].filter(Boolean).join(' / '))),...(x.pw?[el('button',{class:'cp','aria-label':x.name+'のパスワードをコピー',onclick:()=>copy(x.pw,'パスワード')},'コピー')]:[]));
 function list(f=fold){
  if(f&&!folders().includes(f))f=null;fold=f;
  const ul=el('ul'),inp=el('input',{id:'search',type:'search',placeholder:f?'このフォルダの中を検索':'名前・ID・フォルダで検索',value:q,autocomplete:'off',autocapitalize:'off','aria-label':'検索'});
  const draw=()=>{const w=norm(q.trim()),pool=f?items.filter(x=>x.folder==f):items;
-  if(w){const a=pool.filter(x=>norm([x.name,x.user,x.url,x.folder].join(' ')).includes(w)).sort(byName);ul.replaceChildren(...a.map(x=>row(x,!f)));if(!a.length)ul.append(el('p',{class:'mut'},'見つかりません。'));return}
+  if(w){const a=pool.filter(x=>norm([x.name,x.user,x.mail,x.url,x.folder].join(' ')).includes(w)).sort(byName);ul.replaceChildren(...a.map(x=>row(x,!f)));if(!a.length)ul.append(el('p',{class:'mut'},'見つかりません。'));return}
   ul.replaceChildren(...(f?[]:folders().map(n=>el('li',{class:'it'},el('button',{class:'row fo',onclick:()=>{tops['']=scrollY;list(n)}},el('i',{'aria-hidden':'true'},FI()),el('b',{},n),el('span',{},items.filter(x=>x.folder==n).length+'件'))))),...pool.filter(x=>f||!x.folder).sort(byName).map(x=>row(x)));
   if(!items.length)ul.append(el('div',{class:'empty'},el('p',{},'まだ何も入っていません。'),el('button',{class:'main',onclick:()=>imp()},'メモからまとめて取り込む')))};
  inp.oninput=()=>{q=inp.value;draw()};draw();
@@ -181,7 +182,7 @@ function list(f=fold){
  ...(need&&!f?[el('div',{class:'warn'},el('span',{},'バックアップしていない変更があります。'),el('button',{onclick:async e=>{await exp(e);list()}},'書き出す'))]:[]),ul)}
 function folder(old){
  if(!items.length)return toast('先にパスワードを追加してください。');
- const n=el('input',{id:'fn',value:old||'',autocomplete:'off',required:true,placeholder:'例: Twitter'}),bx=[...items].sort(byName).map(x=>{const c=el('input',{type:'checkbox',checked:!!old&&x.folder==old});return[x,c,el('label',{class:'pick'},c,el('span',{},el('b',{},x.name),el('small',{},[x.user,x.folder&&x.folder!=old?'今は「'+x.folder+'」':''].filter(Boolean).join(' / '))))]});
+ const n=el('input',{id:'fn',value:old||'',autocomplete:'off',required:true,placeholder:'例: Twitter'}),bx=[...items].sort(byName).map(x=>{const c=el('input',{type:'checkbox',checked:!!old&&x.folder==old});return[x,c,el('label',{class:'pick'},c,el('span',{},el('b',{},x.name),el('small',{},[x.user||x.mail,x.folder&&x.folder!=old?'今は「'+x.folder+'」':''].filter(Boolean).join(' / '))))]});
  let arm=false;const del=el('button',{id:'fdel',type:'button',class:'del',onclick:guard(async()=>{if(!arm){arm=true;del.textContent='もう一度押すと解除（中身は残ります）';return}await commit(items.map(x=>x.folder==old?{...x,folder:'',up:Date.now()}:x));changed();list(null);toast('フォルダを解除しました。中身は一覧に残っています。')})},'フォルダを解除');
  page(old?'フォルダを編集':'フォルダを作る',()=>list(),'list',el('form',{oninput:()=>dirty=true,onsubmit:guard(async()=>{
   const v=n.value.trim(),on=new Set(bx.filter(b=>b[1].checked).map(b=>b[0].id));if(!v)throw Error('フォルダの名前を入力してください。');if(v!=old&&folders().includes(v))throw Error('同じ名前のフォルダがあります。');if(!on.size)throw Error('入れるものを1つ以上選んでください。');
@@ -194,30 +195,30 @@ function detail(id){
  const f=(n,v)=>v?[el('div',{class:'f'},el('small',{},n),el('div',{},v),el('button',{onclick:()=>copy(v,n)},'コピー'))]:[];
  const pv=el('div',{class:'mono'},'••••••••'),sh=el('button',{id:'show',onclick:()=>{const on=sh.textContent=='表示';pv.textContent=on?x.pw:'••••••••';sh.textContent=on?'隠す':'表示'}},'表示');
  let arm=false;const del=el('button',{id:'del',class:'del',onclick:guard(async()=>{if(!arm){arm=true;del.textContent='本当に削除する';return}await commit(items.filter(i=>i.id!=id));changed();back2();toast('削除しました')})},'削除');
- page(x.name,back2,'list',el('div',{class:'stack'},...f('ID・メール',x.user),...(x.pw?[el('div',{class:'f'},el('small',{},'パスワード'),pv,sh,el('button',{class:'main',onclick:()=>copy(x.pw,'パスワード')},'コピー'))]:[]),...f('サイト',x.url),...f('メモ',x.memo),el('p',{class:'mut'},x.folder?'フォルダ: '+x.folder:'フォルダには入っていません'),el('div',{class:'two'},el('button',{id:'edit',onclick:()=>edit(x)},'編集'),del)))}
+ page(x.name,back2,'list',el('div',{class:'stack'},...f('ID・ユーザー名',x.user),...f('メールアドレス',x.mail),...(x.pw?[el('div',{class:'f'},el('small',{},'パスワード'),pv,sh,el('button',{class:'main',onclick:()=>copy(x.pw,'パスワード')},'コピー'))]:[]),...f('サイト',x.url),...f('メモ',x.memo),el('p',{class:'mut'},x.folder?'フォルダ: '+x.folder:'フォルダには入っていません'),el('div',{class:'two'},el('button',{id:'edit',onclick:()=>edit(x)},'編集'),del)))}
 function gen(n,sym){const sets=['abcdefghijkmnopqrstuvwxyz','ABCDEFGHJKLMNPQRSTUVWXYZ','23456789',...(sym?['!#$%&*+-=?@_']:[])],all=sets.join(''),lim=256-256%all.length;
  for(;;){let s='';while(s.length<n)for(const b of rnd(64))if(b<lim&&s.length<n)s+=all[b%all.length];if(sets.every(k=>[...k].some(c=>s.includes(c))))return s}}
 function edit(x){
  const mk=(id,l,v,p={})=>{const i=el(p.area?'textarea':'input',{id,value:v||'',autocomplete:'off',autocapitalize:'off',spellcheck:false});return[el('label',{},l,i),i]};
- const[a,n]=mk('n','名前',x?.name),[b,u]=mk('u','ID・メール',x?.user),[c,p]=mk('p','パスワード',x?.pw),[d,w]=mk('w','サイト',x?.url),[e,m]=mk('m','メモ',x?.memo,{area:1});n.required=true;p.classList.add('mono');
+ const[a,n]=mk('n','名前',x?.name),[b,u]=mk('u','ID・ユーザー名',x?.user),[bm,em]=mk('em','メールアドレス',x?.mail),[c,p]=mk('p','パスワード',x?.pw),[d,w]=mk('w','サイト',x?.url),[e,m]=mk('m','メモ',x?.memo,{area:1});n.required=true;em.inputMode='email';p.classList.add('mono');
  const fs=folders(),now=x?x.folder:fold||'',nf=el('input',{id:'nf',placeholder:'新しいフォルダの名前',autocomplete:'off',hidden:true,'aria-label':'新しいフォルダの名前'}),sel=el('select',{id:'fsel',onchange:()=>{nf.hidden=sel.value!='+';if(!nf.hidden)nf.focus()}},el('option',{value:'-'},'なし'),...fs.map((k,i)=>el('option',{value:String(i),selected:k==now},k)),el('option',{value:'+'},'新しいフォルダを作る…'));
  const len=el('input',{id:'len',type:'range',min:8,max:40,value:20,'aria-label':'文字数'}),out=el('b',{},'20文字'),sy=el('input',{id:'sym',type:'checkbox',checked:true}),go=()=>{out.textContent=len.value+'文字';p.value=gen(+len.value,sy.checked);dirty=true};
  len.oninput=()=>out.textContent=len.value+'文字';
- page(x?'編集':'追加',()=>x?detail(x.id):back2(),'list',el('form',{oninput:()=>dirty=true,onsubmit:guard(async()=>{const g=sel.value=='-'?'':sel.value=='+'?nf.value.trim():fs[+sel.value];if(sel.value=='+'&&!g)throw Error('新しいフォルダの名前を入力してください。');const o={id:x?.id||crypto.randomUUID(),name:n.value.trim(),user:u.value.trim(),pw:p.value,url:w.value.trim(),memo:m.value,folder:g,up:Date.now()};if(!o.name)throw Error('名前を入力してください。');await commit([...items.filter(i=>i.id!=o.id),o]);changed();detail(o.id);toast('保存しました')})},a,b,c,el('details',{class:'gen'},el('summary',{id:'gopen'},'パスワードを自動で作る'),el('div',{class:'chk'},out,len),el('label',{class:'chk'},sy,'記号を入れる'),el('button',{id:'gen',type:'button',onclick:go},'作って入れる')),el('label',{},'フォルダ',sel),nf,d,e,el('button',{id:'save',class:'main'},'保存')))}
+ page(x?'編集':'追加',()=>x?detail(x.id):back2(),'list',el('form',{oninput:()=>dirty=true,onsubmit:guard(async()=>{const g=sel.value=='-'?'':sel.value=='+'?nf.value.trim():fs[+sel.value];if(sel.value=='+'&&!g)throw Error('新しいフォルダの名前を入力してください。');const o={id:x?.id||crypto.randomUUID(),name:n.value.trim(),user:u.value.trim(),mail:em.value.trim(),pw:p.value,url:w.value.trim(),memo:m.value,folder:g,up:Date.now()};if(!o.name)throw Error('名前を入力してください。');await commit([...items.filter(i=>i.id!=o.id),o]);changed();detail(o.id);toast('保存しました')})},a,b,bm,c,el('details',{class:'gen'},el('summary',{id:'gopen'},'パスワードを自動で作る'),el('div',{class:'chk'},out,len),el('label',{class:'chk'},sy,'記号を入れる'),el('button',{id:'gen',type:'button',onclick:go},'作って入れる')),el('label',{},'フォルダ',sel),nf,d,e,el('button',{id:'save',class:'main'},'保存')))}
 
 /* 取り込み画面 */
 function imp(){
  const ta=el('textarea',{id:'src',class:'big',placeholder:'ここにメモの文章を貼り付け',autocomplete:'off',autocapitalize:'off',spellcheck:false,'aria-label':'取り込む文章'}),res=el('div',{class:'stack',style:'scroll-margin-top:calc(env(safe-area-inset-top) + 84px)'});
  const check=()=>{
   const a=parse(ta.value);if(!a.length)return toast('取り込む文章を貼り付けてください。');
-  const key=x=>JSON.stringify([x.name,x.user,x.pw]),have=new Set(items.map(key));for(const x of a){if(have.has(key(x))){x.on=false;x.warn.push('同じものがあるので外しました')}have.add(key(x))}
-  const btn=el('button',{id:'impok',class:'main',onclick:guard(async()=>{const s=a.filter(x=>x.on);if(!s.length)throw Error('追加するものを選んでください。');const up=Date.now();await commit([...items,...s.map(x=>({id:crypto.randomUUID(),name:x.name,user:x.user,pw:x.pw,url:x.url,memo:x.memo,folder:x.folder,up}))]);changed();q='';list(null);toast(s.length+'件を追加しました')})}),cnt=()=>btn.textContent=a.filter(x=>x.on).length+'件を追加する';cnt();
+  const key=x=>JSON.stringify([x.name,x.user,x.mail,x.pw]),have=new Set(items.map(key));for(const x of a){if(have.has(key(x))){x.on=false;x.warn.push('同じものがあるので外しました')}have.add(key(x))}
+  const btn=el('button',{id:'impok',class:'main',onclick:guard(async()=>{const s=a.filter(x=>x.on);if(!s.length)throw Error('追加するものを選んでください。');const up=Date.now();await commit([...items,...s.map(x=>({id:crypto.randomUUID(),name:x.name,user:x.user,mail:x.mail,pw:x.pw,url:x.url,memo:x.memo,folder:x.folder,up}))]);changed();q='';list(null);toast(s.length+'件を追加しました')})}),cnt=()=>btn.textContent=a.filter(x=>x.on).length+'件を追加する';cnt();
   const nw=a.filter(x=>x.warn.length).length;
   res.replaceChildren(el('h2',{},a.length+'件見つかりました'),el('p',{},nw?nw+'件に確認してほしい点があります。違っていたら、上の文章を直してもう一度「内容を確認する」を押してください。':'まだ追加していません。内容を見て、よければ追加してください。'),
-   ...a.map(x=>{const c=el('input',{type:'checkbox',checked:x.on,onchange:()=>{x.on=c.checked;cnt()}});return el('label',{class:'pick'},c,el('span',{},el('b',{},(x.folder?x.folder+' / ':'')+x.name),el('small',{},'ID: '+(x.user||'なし')),el('small',{class:'mono'},x.pw||'パスワードなし'),...(x.url?[el('small',{},x.url)]:[]),...(x.memo?[el('small',{},'メモ: '+x.memo)]:[]),...x.warn.map(w=>el('small',{class:'err'},w))))}),btn);
+   ...a.map(x=>{const c=el('input',{type:'checkbox',checked:x.on,onchange:()=>{x.on=c.checked;cnt()}});return el('label',{class:'pick'},c,el('span',{},el('b',{},(x.folder?x.folder+' / ':'')+x.name),...(x.user?[el('small',{},'ID: '+x.user)]:[]),...(x.mail?[el('small',{},'メール: '+x.mail)]:[]),el('small',{class:'mono'},x.pw||'パスワードなし'),...(x.url?[el('small',{},x.url)]:[]),...(x.memo?[el('small',{},'メモ: '+x.memo)]:[]),...x.warn.map(w=>el('small',{class:'err'},w))))}),btn);
   dirty=true;res.scrollIntoView()};
  page('取り込み',null,'imp',el('div',{class:'stack'},el('p',{},'メモの文章を貼り付けると、まとめて追加できます。追加の前に内容を確認できます。'),
-  el('details',{class:'gen',open:!items.length},el('summary',{},'文章の書き方'),el('pre',{},SAMPLE),el('p',{},'1件ごとに空の行を1つ入れます。「# 名前」と書くと、そこから下がそのフォルダに入り、「#」だけの行でフォルダなしに戻ります。'),el('p',{},'「名前:」などを省いて、名前・ID・パスワードの順に3行で書いても読み取れます。')),
+  el('details',{class:'gen',open:!items.length},el('summary',{},'文章の書き方'),el('pre',{},SAMPLE),el('p',{},'1件ごとに空の行を1つ入れます。「# 名前」と書くと、そこから下がそのフォルダに入り、「#」だけの行でフォルダなしに戻ります。'),el('p',{},'「名前:」などを省いて、名前・ID・パスワードの順に3行で書いても読み取れます。IDとパスワードの間にメールアドレスの行を入れても大丈夫です。')),
   ta,el('div',{class:'two'},el('button',{id:'chk',class:'main',onclick:check},'内容を確認する'),el('button',{id:'txt',onclick:()=>pick(t=>{ta.value=t;check()})},'ファイルを選ぶ')),res))}
 
 /* 使い方 */
@@ -226,9 +227,9 @@ function help(){
  page('使い方',null,'help',el('p',{class:'mut'},'できることの一覧です。押すと説明が開きます。'),el('div',{},
  h('パスワードを追加する','一覧の「追加」から登録します。「パスワードを自動で作る」で、推測されにくいものも作れます。','追加を開く',()=>edit()),
  h('メモからまとめて取り込む','文章を貼り付けるか、テキストファイルを選びます。書き方の見本は取り込み画面にあります。','取り込みを開く',imp),
- h('コピーして使う','一覧の「コピー」でパスワードをコピーします。名前を押すと、IDやメモも見られます。30秒後にコピーを消そうとしますが、端末によっては残ります。','一覧を開く',()=>list(null)),
+ h('コピーして使う','一覧の「コピー」でパスワードをコピーします。名前を押すと、IDやメールアドレス、メモも見られます。30秒後にコピーを消そうとしますが、端末によっては残ります。','一覧を開く',()=>list(null)),
  h('フォルダに分ける','「フォルダを作る」で名前を決め、入れるものを選びます。フォルダを開いて「フォルダを編集」を押すと、名前や中身を変えられます。解除しても中身は消えません。','フォルダを作る',()=>folder(null)),
- h('探す','一覧の検索欄に、名前・ID・サイト・フォルダの一部を入れます。'),
+ h('探す','一覧の検索欄に、名前・ID・メールアドレス・サイト・フォルダの一部を入れます。'),
  h('直す・消す','一覧で名前を押し、「編集」か「削除」を選びます。削除は2回押すと実行されます。'),
  h('バックアップを取る','設定の「書き出す」で、暗号化したまま保存します。端末の外にもコピーしてください。','設定を開く',settings),
  h('バックアップから戻す','金庫が空になったときは、最初の画面の「バックアップから復元」を使います。今の中身に足すときは、設定の「バックアップを読み込む」を使います。同じものは新しいほうが残り、削除したものは戻ります。','設定を開く',settings),
