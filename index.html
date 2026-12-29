@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JolDSaa4iCBV372JfIXjS8ZCEBB759sNKgWmnaia6jM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<title>てもと金庫</title>
+<style>
+:root{color-scheme:light dark;--y:#f4bd1a;--k:#1d1a12;--bg:light-dark(#fff,#1d1a12);--ink:light-dark(#1d1a12,#fff7e0);--mut:light-dark(#625b49,#c2b894);--line:light-dark(#ddd6c2,#453e2c);--field:light-dark(#f6f2e6,#2c2719);--bad:light-dark(#b3261e,#ff9a8f)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+h1,h2,p{margin:0}h1{font-size:36px;line-height:1.1;font-weight:800}h2{font-size:22px;line-height:1.25}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 16px;border:0;border-radius:10px;background:var(--field);font-weight:700;cursor:pointer}
+button.main{background:var(--y);color:var(--k)}button.del{color:var(--bad)}
+button:disabled{opacity:.55}
+:focus-visible{outline:3px solid #2f6fde;outline-offset:2px}
+input,textarea,select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+input[type=checkbox]{width:24px;min-height:24px;accent-color:#a87900}input[type=range]{padding:0;border:0;background:none;accent-color:#a87900}
+textarea{min-height:96px;resize:vertical}label{display:grid;gap:4px;font-weight:700;font-size:15px}label input,label textarea{font-weight:400;font-size:16px}
+.err{color:var(--bad);font-weight:700}.mut{color:var(--mut);font-size:14px}
+.pad{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));max-width:680px;margin-inline:auto}
+#gate{min-height:100%;background:var(--y);color:var(--k);color-scheme:light}
+#gate .pad{padding-top:calc(env(safe-area-inset-top) + 28px);padding-bottom:calc(env(safe-area-inset-bottom) + 28px);display:grid;gap:18px;max-width:440px}
+#gate svg{width:min(62vw,250px);display:block;margin-inline:auto}
+#gate input{background:#fff;border-color:var(--k)}#gate .main{background:var(--k);color:#fff7e0}#gate button:not(.main){background:none;text-decoration:underline}#gate .mut{color:#463800}#gate .err{color:#8c1109}
+form,.stack{display:grid;gap:14px}
+header{position:sticky;top:0;z-index:2;background:var(--y);color:var(--k);padding-top:env(safe-area-inset-top)}
+header .pad{display:flex;align-items:center;gap:8px;padding-block:10px}header h2{flex:1}header button{background:none;color:inherit;padding-inline:10px}
+main{padding-block:16px calc(env(safe-area-inset-bottom) + 32px)}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ul{list-style:none;margin:12px 0;padding:0}li+li{border-top:1px solid var(--line)}
+li button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;width:100%;text-align:left;background:none;border-radius:0;padding:12px 0;align-items:center}
+li i{grid-row:1/3;width:44px;height:44px;border-radius:10px;background:var(--k);color:var(--y);display:grid;place-items:center;font-style:normal;font-size:20px}
+@media(prefers-color-scheme:dark){li i{background:var(--y);color:var(--k)}}
+li span{font-weight:400;font-size:14px;color:var(--mut)}
+.f{border-bottom:1px solid var(--line);padding-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px;align-items:center}.f small{grid-column:1/-1;color:var(--mut);font-size:14px}.f div{white-space:pre-wrap}.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gen{background:var(--field);border-radius:12px;padding:14px;display:grid;gap:8px}.gen button{background:var(--bg)}.chk{display:flex;align-items:center;gap:10px}.chk b{flex:none;width:4em}
+section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--line)}section.s:first-child{border:0;padding-top:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 20px);background:var(--k);color:#fff7e0;border:2px solid var(--y);border-radius:10px;padding:10px 16px;z-index:5;width:max-content;max-width:calc(100% - 32px)}
+#cover{position:fixed;inset:0;background:var(--y);z-index:9}
+</style></head><body>
+<div id="gate" hidden><div class="pad">
+<svg viewBox="0 0 200 172" aria-hidden="true"><path d="M26 160h26v12H26zM148 160h26v12h-26z" fill="#1d1a12"/><rect x="10" y="4" width="180" height="158" rx="14" fill="#1d1a12"/><rect x="22" y="16" width="156" height="134" rx="7" fill="#fff7e0"/><path d="M178 16v134H29L178 16z" fill="#ead9a4"/><path d="M16 38h9v26h-9zM16 102h9v26h-9z" fill="#b07f00"/><circle cx="104" cy="86" r="46" fill="#b58a14"/><circle cx="100" cy="82" r="46" fill="#1d1a12"/><circle cx="100" cy="82" r="38" fill="none" stroke="#f4bd1a" stroke-width="7" stroke-dasharray="2 9.94"/><circle cx="100" cy="82" r="23" fill="#f4bd1a"/><path d="M97 44h6v34h-6z" fill="#fff7e0"/><circle cx="100" cy="82" r="8" fill="#1d1a12"/></svg>
+<h1>てもと金庫</h1><p id="gmsg"></p><p id="hint" hidden><b>先にホーム画面へ追加してください。</b>Safariの共有ボタンから「ホーム画面に追加」を選び、そのアイコンから開いて登録します。Safari側とは保存場所が別です。</p>
+<form id="gform"><label>マスターパスワード<input id="mp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label id="l2">もう一度入力<input id="mp2" type="password" autocomplete="off" autocapitalize="off"></label><p id="gerr" class="err" role="alert" hidden></p><button id="gbtn" class="main"></button></form>
+<button id="restore">バックアップから復元</button><button id="forgot">マスターパスワードを忘れた</button><div id="wipe" class="stack" hidden><p><b>この端末の金庫を消して、最初からやり直します。</b>中身は戻せません。バックアップがあれば、消したあとに復元できます。</p><label>「消去」と入力<input id="wt" autocomplete="off"></label><button id="wgo" class="main">金庫を消す</button></div><p id="gnote" class="mut">忘れると誰にも復元できません。紙に書いて、安全な場所に保管してください。</p>
+</div></div>
+<div id="app" hidden><header><div class="pad"><button id="back" hidden>戻る</button><h2 id="ttl"></h2><button id="set">設定</button><button id="lock">ロック</button></div></header><main class="pad" id="view"></main></div>
+<input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
+<script>
+'use strict';{
+const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,SK='temoto-kinko';
+let mem={},volatile=false;
+try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
+const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
+const b64=u=>{let s='';for(const b of u)s+=String.fromCharCode(b);return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+
+/* 暗号: PBKDF2-SHA256 → AES-256-GCM。保存のたびに新しいIV */
+async function derive(pw,salt,iter){const b=await crypto.subtle.importKey('raw',te.encode(pw.normalize('NFKC')),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const aad=o=>te.encode(`temoto-kinko|${o.v}|${o.iter}|${o.salt}`);
+async function seal(s,items){const o={app:'temoto-kinko',v:1,iter:s.iter,salt:s.salt},iv=rnd(12);o.iv=b64(iv);o.data=b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(o)},s.key,te.encode(JSON.stringify(items)))));return JSON.stringify(o)}
+async function open(text,pw){
+ let o;try{o=JSON.parse(text)}catch{throw Error('このアプリのバックアップではありません。')}
+ if(o?.app!='temoto-kinko'||o.v!==1||!Number.isInteger(o.iter)||o.iter<100000||o.iter>5000000||[o.salt,o.iv,o.data].some(x=>typeof x!='string'))throw Error('このアプリのバックアップではありません。');
+ try{const key=await derive(pw,un(o.salt),o.iter),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv),additionalData:aad(o)},key,un(o.data));
+  return{s:{key,salt:o.salt,iter:o.iter},items:clean(JSON.parse(td.decode(d)))}}catch{throw Error('開けませんでした。パスワードを確認してください。')}}
+/* 保存前に復号して一致を確かめ、書いた後に読み戻す。だめなら元に戻す */
+async function sealed(s,a){const t=await seal(s,a),o=JSON.parse(t),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv),additionalData:aad(o)},s.key,un(o.data));if(td.decode(d)!=JSON.stringify(a))throw Error('暗号化の確認に失敗したため、保存していません。');return t}
+function store(t){const old=get('');put('',t);if(get('')!==t){if(old!==null)put('',old);throw Error('保存できませんでした。')}}
+const clean=a=>(Array.isArray(a)?a:[]).map(x=>({id:String(x.id||crypto.randomUUID()),name:String(x.name||''),user:String(x.user||''),pw:String(x.pw||''),url:String(x.url||''),memo:String(x.memo||''),up:+x.up||0}));
+
+let S=null,items=[],busy=false,seen=Date.now(),mins=+(get('-mins')||3),q='',pending=null;
+async function commit(next,ns=S){if(!ns)throw Error('ロックされています。');const t=await sealed(ns,next);if(!S)throw Error('ロックされたため保存していません。');store(t);S=ns;items=next}
+let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
+const el=(t,p={},...c)=>{const e=document.createElement(t);for(const k in p)k=='class'?e.className=p[k]:k.includes('-')?e.setAttribute(k,p[k]):e[k]=p[k];e.append(...c);return e};
+const guard=f=>async e=>{e?.preventDefault?.();if(busy)return;busy=true;try{await f(e)}catch(x){toast(x.name=='QuotaExceededError'?'保存できませんでした。端末の空き容量を確認してください。':x.message||'失敗しました。')}finally{busy=false}};
+
+/* 入口 */
+const standalone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+function gate(msg){
+ S=null;items=[];q='';$('view').replaceChildren();$('app').hidden=true;$('gate').hidden=false;$('mp').value=$('mp2').value='';
+ const has=!!get('')&&!pending,mk=!has&&!pending;
+ $('l2').hidden=!mk;$('hint').hidden=!(mk&&ios&&!standalone());$('restore').hidden=has;$('forgot').hidden=!has;$('wipe').hidden=true;$('wt').value='';$('gnote').hidden=!mk;
+ $('gbtn').textContent=has?'開ける':pending?'復元する':'金庫を作る';
+ $('gmsg').textContent=volatile?'この画面はお試しです。閉じると登録内容は消えます。':pending?'バックアップを作ったときのマスターパスワードを入力してください。':has?'':'パスワードを暗号化して、この端末の中だけに保存します。';
+ $('gmsg').hidden=!$('gmsg').textContent;$('restore').textContent=pending?'復元をやめる':'バックアップから復元';gerr(msg)}
+const gerr=m=>{$('gerr').textContent=m||'';$('gerr').hidden=!m};
+function weak(p){return [...p].length<12?'12文字以上にしてください。':new Set(p).size<6?'同じ文字の繰り返しが多すぎます。':''}
+$('gform').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;const pw=$('mp').value;gerr();
+ if(!get('')&&!pending){const w=weak(pw)||(pw!=$('mp2').value&&'2つの入力が一致していません。');if(w)return gerr(w)}
+ busy=true;const lb=$('gbtn').textContent;$('gbtn').disabled=true;$('gbtn').textContent='処理中…';
+ try{
+  if(pending||get('')){const src=pending||get(''),r=await open(src,pw);if(pending){if(get(''))throw Error('別の画面ですでに金庫が作られています。開き直してください。');store(src);pending=null}S=r.s;items=r.items}
+  else{const salt=b64(rnd(16));const ns={key:await derive(pw,un(salt),ITER),salt,iter:ITER};const t=await sealed(ns,[]);if(get(''))throw Error('別の画面ですでに金庫が作られています。開き直してください。');store(t);S=ns;items=[]}
+  try{navigator.storage?.persist?.()}catch{}
+  $('mp').value=$('mp2').value='';$('gate').hidden=true;$('app').hidden=false;seen=Date.now();list()
+ }catch(x){$('gbtn').textContent=lb;gerr(x.message||'失敗しました。')}
+ finally{busy=false;$('gbtn').disabled=false}};
+$('restore').onclick=()=>{if(pending){pending=null;return gate()}pick(t=>{pending=t;gate()})};
+$('forgot').onclick=()=>{$('wipe').hidden=!$('wipe').hidden};
+$('wgo').onclick=()=>{if(busy)return;if($('wt').value.trim()!='消去')return toast('「消去」と入力してください。');if(volatile)mem={};else for(const k of['','-bk','-ch'])localStorage.removeItem(SK+k);gate();toast('金庫を消しました')};
+function pick(f){const i=$('file');i.value='';i.onchange=async()=>{const x=i.files[0];if(!x)return;if(x.size>2e7)return toast('ファイルが大きすぎます。');f(await x.text())};i.click()}
+
+/* 画面 */
+function page(t,back,...c){$('ttl').textContent=t;$('back').hidden=!back;$('back').onclick=back;$('set').hidden=!!back;$('view').replaceChildren(...c);scrollTo(0,0)}
+function list(){
+ const ul=el('ul'),inp=el('input',{id:'search',type:'search',placeholder:'検索',value:q,autocomplete:'off','aria-label':'検索'});
+ const draw=()=>{const w=q.normalize('NFKC').toLowerCase(),a=items.filter(x=>(x.name+' '+x.user+' '+x.url).normalize('NFKC').toLowerCase().includes(w)).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+  ul.replaceChildren(...a.map(x=>el('li',{},el('button',{onclick:()=>detail(x.id)},el('i',{'aria-hidden':'true'},[...x.name][0]||'?'),x.name,el('span',{},x.user||'ID未登録')))));
+  if(!a.length)ul.append(el('p',{class:'mut'},items.length?'見つかりません。':'まだ何も入っていません。「追加」から最初のパスワードを登録してください。'))};
+ inp.oninput=()=>{q=inp.value;draw()};draw();
+ const last=+get('-bk')||0,ch=+get('-ch')||0;
+ page('てもと金庫',null,el('div',{class:'tools'},inp,el('button',{id:'add',class:'main',onclick:()=>edit()},'追加')),...(items.length&&ch>last?[el('p',{class:'mut',style:'margin-top:12px'},'まだバックアップしていない変更があります。設定から保存できます。')]:[]),ul)}
+let ct;async function copy(v,n){try{await navigator.clipboard.writeText(v);toast(n+'をコピーしました');clearTimeout(ct);ct=setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30000)}catch{toast('コピーできませんでした。表示して長押しでコピーしてください。')}}
+function detail(id){
+ const x=items.find(i=>i.id==id);if(!x)return list();
+ const f=(n,v)=>v?[el('div',{class:'f'},el('small',{},n),el('div',{},v),el('button',{onclick:()=>copy(v,n)},'コピー'))]:[];
+ const pv=el('div',{class:'mono'},'••••••••'),sh=el('button',{id:'show',onclick:()=>{const on=sh.textContent=='表示';pv.textContent=on?x.pw:'••••••••';sh.textContent=on?'隠す':'表示'}},'表示');
+ let arm=false;const del=el('button',{id:'del',class:'del',onclick:guard(async()=>{if(!arm){arm=true;del.textContent='本当に削除する';return}await commit(items.filter(i=>i.id!=id));put('-ch',Date.now());list();toast('削除しました')})},'削除');
+ page(x.name,list,el('div',{class:'stack'},...f('ID・メール',x.user),...(x.pw?[el('div',{class:'f'},el('small',{},'パスワード'),pv,sh,el('button',{onclick:()=>copy(x.pw,'パスワード')},'コピー'))]:[]),...f('サイト',x.url),...f('メモ',x.memo),el('div',{class:'two'},el('button',{id:'edit',class:'main',onclick:()=>edit(x)},'編集'),del)))}
+function gen(n,sym){const sets=['abcdefghijkmnopqrstuvwxyz','ABCDEFGHJKLMNPQRSTUVWXYZ','23456789',...(sym?['!#$%&*+-=?@_']:[])],all=sets.join(''),lim=256-256%all.length;
+ for(;;){let s='';while(s.length<n)for(const b of rnd(64))if(b<lim&&s.length<n)s+=all[b%all.length];if(sets.every(k=>[...k].some(c=>s.includes(c))))return s}}
+function edit(x){
+ const mk=(id,l,v,p={})=>{const i=el(p.area?'textarea':'input',{id,value:v||'',autocomplete:'off',autocapitalize:'off',spellcheck:false});return[el('label',{},l,i),i]};
+ const[a,n]=mk('n','名前',x?.name),[b,u]=mk('u','ID・メール',x?.user),[c,p]=mk('p','パスワード',x?.pw),[d,w]=mk('w','サイト',x?.url),[e,m]=mk('m','メモ',x?.memo,{area:1});n.required=true;p.classList.add('mono');
+ const len=el('input',{id:'len',type:'range',min:8,max:40,value:20,'aria-label':'文字数'}),out=el('b',{},'20文字'),sy=el('input',{id:'sym',type:'checkbox',checked:true}),go=()=>{out.textContent=len.value+'文字';p.value=gen(+len.value,sy.checked)};len.oninput=go;sy.onchange=go;
+ page(x?'編集':'追加',()=>x?detail(x.id):list(),el('form',{onsubmit:guard(async()=>{const o={id:x?.id||crypto.randomUUID(),name:n.value.trim(),user:u.value.trim(),pw:p.value,url:w.value.trim(),memo:m.value,up:Date.now()};if(!o.name)throw Error('名前を入力してください。');await commit([...items.filter(i=>i.id!=o.id),o]);put('-ch',Date.now());detail(o.id);toast('保存しました')})},a,b,c,el('div',{class:'gen'},el('div',{class:'chk'},out,len),el('label',{class:'chk'},sy,'記号を入れる'),el('button',{id:'gen',type:'button',onclick:go},'自動で作る')),d,e,el('button',{id:'save',class:'main'},'保存')))}
+
+/* 設定 */
+const exp=guard(async()=>{
+ const t=get(''),d=new Date(),z=v=>String(v).padStart(2,'0'),name=`temoto-kinko-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}.json`,f=new File([t],name,{type:'application/json'});
+ if(ios&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(x){if(x.name=='AbortError')return;throw Error('書き出せませんでした。')}}
+ else{const u=URL.createObjectURL(f),a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+ put('-bk',Date.now());toast('書き出しました。保存先にあるか確認してください。')});
+function settings(){
+ const sel=el('select',{id:'mins',onchange:()=>{mins=+sel.value;put('-mins',mins)}},...[1,3,10].map(v=>el('option',{value:v,selected:v==mins},v+'分')));
+ const pwf=(id,l)=>{const i=el('input',{id,type:'password',autocomplete:'off',required:true});return[el('label',{},l,i),i]};
+ const[a,o]=pwf('o','今のマスターパスワード'),[b,n]=pwf('n1','新しいマスターパスワード'),[c,r]=pwf('n2','もう一度入力'),off=el('p',{class:'mut'},'オフライン利用: 未準備（公開したアドレスで開くと準備されます）');
+ try{navigator.serviceWorker?.ready.then(()=>off.textContent='オフライン利用: 準備完了。機内モードでも開けます。').catch(()=>{})}catch{}
+ const slot=el('div');
+ page('設定',list,
+ el('section',{class:'s'},el('h2',{},'バックアップ'),el('p',{class:'mut'},(+get('-bk')?'前回の書き出し: '+new Date(+get('-bk')).toLocaleDateString('ja-JP')+'。':'まだ書き出していません。')+'暗号化されたまま書き出します。開くにはその時点のマスターパスワードが必要です。'),el('button',{id:'exp',class:'main',onclick:exp},'書き出す'),el('button',{id:'imp',onclick:()=>pick(t=>{const[l,i]=pwf('bp','バックアップのマスターパスワード');slot.replaceChildren(el('form',{onsubmit:guard(async()=>{const z=await open(t,i.value),m=new Map(items.map(k=>[k.id,k]));for(const k of z.items)if(!m.has(k.id)||m.get(k.id).up<k.up)m.set(k.id,k);await commit([...m.values()]);put('-ch',Date.now());list();toast('読み込みました')})},l,el('button',{id:'impgo',class:'main'},'今の中身に追加する')))})},'読み込む'),slot),
+ el('section',{class:'s'},el('label',{},'操作しないとき自動でロックするまで',sel),off),
+ el('section',{class:'s'},el('h2',{},'マスターパスワードの変更'),el('form',{onsubmit:guard(async()=>{const w=weak(n.value)||(n.value!=r.value&&'2つの入力が一致していません。');if(w)throw Error(w);await open(get(''),o.value);const salt=b64(rnd(16));await commit(items,{key:await derive(n.value,un(salt),ITER),salt,iter:ITER});put('-ch',Date.now());list();toast('変更しました。バックアップも取り直してください。')})},a,b,c,el('button',{id:'chg'},'変更する'))))}
+$('set').onclick=settings;$('lock').onclick=()=>gate();
+
+/* 自動ロック */
+const stale=()=>{const d=Date.now()-seen;return S&&(d>=mins*6e4||d<-5000)};
+for(const n of['pointerdown','keydown','input'])addEventListener(n,()=>{if(stale())gate('自動でロックしました。');else seen=Date.now()},true);
+setInterval(()=>stale()&&gate('自動でロックしました。'),5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stale())gate('自動でロックしました。');$('cover').hidden=!(document.hidden&&S)});
+addEventListener('storage',e=>{if(e.key==SK&&S)gate('別の画面で変更されたため、ロックしました。')});
+if(!globalThis.crypto?.subtle||!crypto.randomUUID){$('gate').hidden=false;$('gform').hidden=$('restore').hidden=true;$('gmsg').textContent='この開き方では暗号化が使えません。https のアドレスから開いてください。'}else gate();
+try{if(location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch{}
+}
+</script></body></html>
