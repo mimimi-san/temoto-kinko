@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nhrniktHS4u+v1CuoBcONxwywVTTL449DwPDRWVyKh0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vljy3W9vmhtKmBwJa4MfLgyfJ/41uw8ipFYHt8QyrFY='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -24,6 +24,15 @@
 }
 [hidden] {
   display: none !important;
+}
+/* iPhoneが押した場所に重ねる灰色の影を消す。欄が動くと、影だけが元の場所に取り残されるため。
+   代わりに、押している間はボタン自体の色を変える */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled):active,
+summary:active {
+  opacity: 0.6;
 }
 html,
 body {
@@ -1464,7 +1473,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 28,
+  APP_VERSION = 29,
   APP_DATE = '2026年12月29日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},

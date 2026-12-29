@@ -16,6 +16,15 @@
 [hidden] {
   display: none !important;
 }
+/* iPhoneが押した場所に重ねる灰色の影を消す。欄が動くと、影だけが元の場所に取り残されるため。
+   代わりに、押している間はボタン自体の色を変える */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled):active,
+summary:active {
+  opacity: 0.6;
+}
 html,
 body {
   height: 100%;
