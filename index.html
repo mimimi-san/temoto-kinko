@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMWZlXoiMpo8a2jMDxymkvQ5fpYtncKoLTMcqBw+plo='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fc6X8Y7jToTaM9sjdxwmOfheilr+p0+uydJUs4OTlkI='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -10,9 +10,9 @@
 :root{color-scheme:light dark;--y:#f4bd1a;--k:#1d1a12;--bg:light-dark(#fff,#1d1a12);--ink:light-dark(#1d1a12,#fff7e0);--mut:light-dark(#625b49,#c2b894);--line:light-dark(#ddd6c2,#453e2c);--field:light-dark(#f6f2e6,#2c2719);--bad:light-dark(#b3261e,#ff9a8f)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}body{position:fixed;inset:0;width:100%}
-#gate,#app{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%)}#app{display:flex;flex-direction:column}#app>*{flex:none}
+#gate,#app{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%)}#app{display:flex;flex-direction:column;background:var(--bg)}#app>*{flex:none}
 #app>#scr{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+body{background:linear-gradient(var(--y) 50%,var(--bg) 50%);color:var(--ink);font:16px/1.55 -apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
 h1,h2,p{margin:0}h1{font-size:36px;line-height:1.1;font-weight:800}h2{font-size:22px;line-height:1.25}
 button,input,textarea,select{font:inherit;color:inherit}
 button{min-height:48px;padding:10px 16px;border:0;border-radius:10px;background:var(--field);font-weight:700;cursor:pointer}
@@ -77,7 +77,7 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <input id="file" type="file" hidden><div id="dlg" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="dmsg"></div></div><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),SC=document.getElementById('scr'),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=23,VDATE='2026年12月29日',SK='temoto-kinko';
+const $=i=>document.getElementById(i),SC=document.getElementById('scr'),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=24,VDATE='2026年12月29日',SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -628,6 +628,7 @@ function switchTo(tab){
 function openIn(tab,kind,f){const p=cur!=tab&&P[tab];if(p&&(p.d||kind&&p.V.kind==kind)){switchTo(tab);if(kind&&V.kind!=kind)toast('入力の途中の画面があります。保存か破棄をしてから、もう一度選んでください。');return}f()}
 const toList=f=>openIn('list','',()=>list(f));
 function page(t,back,tab,...c){
+ endGlide();
  keepHelp();inHelp=false;unpad();if(cur!=tab)stash();delete P[tab];cur=tab;V={}; dirty=false;$('sheet').hidden=true;$('sheet').replaceChildren();document.body.classList.remove('sh');$('ttl').textContent=t;$('back').hidden=!back;
  $('back').onclick=()=>{if(!dirty)return back();yes('保存せずに戻りますか？','入力した内容は消えます。').then(ok=>{if(ok&&S)back()})};
  setTab();
@@ -787,7 +788,7 @@ function tidy(M){
    else{if(o){put2(o,l.k=='skip'?'memo':l.k);o.hand=1}if(k=='skip')l.pk=l.k;put2(l,k);l.hand=1;touch(c)}
    if(!un)move(1)})}
  /* その1件の名前が画面に見えるようにする。キーボードが閉じた後にも確かめる */
- const show=i=>{const f=()=>{if(!S||!host.isConnected)return;const e=[...host.children].find(x=>x.card===C()[i]);if(!e?.isConnected)return;const t=e.getBoundingClientRect().top-SC.getBoundingClientRect().top;if(t<0||t>SC.clientHeight*.6)e.scrollIntoView({block:'start'})};f();setTimeout(f,120);setTimeout(f,450)};
+ const show=i=>{const f=()=>{if(S&&host.isConnected)see([...host.children].find(x=>x.card===C()[i]),8,12,.45)};requestAnimationFrame(f);setTimeout(f,450)};
  const same=(c)=>{const n=c.lines.length,p=c.lines.map(l=>l.k).join();return C().filter(x=>x!=c&&(!M||x.seq&&x.seq==c.seq)&&!x.lines.some(l=>l.hand)&&x.lines.length==n&&x.lines.map(l=>l.k).join()!=p)};
  /* 項目を足す。欄は1つのまま、種類は下のパネルのボタンで変える(欄を作り直さないので、キーボードが閉じない) */
  const grow=i=>{const f=()=>{i.style.height='0';i.style.height=Math.max(42,i.scrollHeight+2)+'px'};i.addEventListener('input',f);f()};
@@ -799,7 +800,7 @@ function tidy(M){
  /* 書きかけの文字があるときは、ほかの行を押しても消さない */
  const typingNow=()=>{const t=ed?$('eline'):ad!=null?$('adv'):null;if(!t)return false;const was=ed?C()[ed[0]].lines[ed[1]].v:'';if(t.value.trim()==was.trim())return false;toast(ed?'先に「決定」か「やめる」を押してください。':'先に「足す」か「やめる」を押してください。');return true};
  function draw(){
-  const y0=SC.scrollTop;if(typing(document.activeElement)&&host.contains(document.activeElement))document.activeElement.blur();if(edp)fit();
+  endGlide(true);const y0=SC.scrollTop;if(typing(document.activeElement)&&host.contains(document.activeElement))document.activeElement.blur();if(edp)fit();
   const cur=M&&new Map(items.map(x=>[x.id,x.up])),ids=new Set(M?C().map(c=>c.id):[]),cnt=new Map(),E=C().map(entry);const all=new Set(),ids2=new Set();for(const x of items)if(!ids.has(x.id)){ids2.add(nkey(x));cnt.set(nkey(x),1);all.add(fields(x))}
   if(M)C().forEach((c,i)=>{if(!c.del){const k=nkey(E[i]);cnt.set(k,(cnt.get(k)||0)+1)}});
   E.forEach((e,i)=>{const c=C()[i],k=nkey(e);e.dup=M?!c.del&&cnt.get(k)>1:cnt.has(k);e.same=!M&&all.has(fields(e));
@@ -827,7 +828,7 @@ function tidy(M){
    await commit([...items,...add.map(e=>({id:crypto.randomUUID(),name:e.name,yomi:e.yomi,uname:e.uname,user:e.user,lid:e.lid,mail:e.mail,tel:e.tel,pw:e.pw,url:e.url,memo:e.memo,folder:e.folder,up}))],add.length+'件の取り込み',S,before);changed();D=rest.length?{text:'',cards:rest}:null;saveDraft();q='';V.old=true;toList(null);toast(add.length+'件を追加しました'+(sk?'。同じもの'+sk+'件は省きました':'')+(rest.length?'。残り'+rest.length+'件は「取り込み」にあります':''))})}
   const dn=E.filter(e=>e.dup&&!e.same).length;nb.hidden=!dn;nb.onclick=()=>{const u=new Set(M?[...cnt.keys()]:[...cnt.keys(),...E.map(nkey)]),seen=new Set();let n=0;
    act('同じ名前に番号を付ける',()=>{C().forEach((c,i)=>{const e=E[i],k=nkey(e);if(!e.dup||e.same)return;if(M&&!seen.has(k)&&!ids2.has(k)){seen.add(k);return}const v=numbered(e.name,e.folder,x=>u.has(x));u.add(nkey({name:v,folder:e.folder}));let l=c.lines.find(l=>l.k=='name');if(!l){l={k:'name'};c.lines.unshift(l)}l.v=l.raw=v;delete l.lab;l.set=1;c.note=[];n++})});toast(n+'件の名前に番号を付けました。「元に戻す」で戻せます。')};
-  sheet();host.querySelector('.on')?.scrollIntoView({block:'nearest'});if(edp&&!ed&&ad==null&&SC.scrollTop<goal-1){const h=goal-(SC.scrollHeight-SC.clientHeight)+4;if(!pad){pad=el('div',{'aria-hidden':'true'});bar.before(pad)}pad.style.height=pad.offsetHeight+Math.max(0,h)+'px';SC.scrollTop=goal}edp=!!ed||ad!=null;if(ad!=null){const i=$('adv');grow(i);i.focus({preventScroll:true})}if(ed){const i=$('eline');if(i.tagName=='TEXTAREA')grow(i);i.focus({preventScroll:true})}}
+  sheet();{const o=host.querySelector('.on');if(o)see(o,48,16)}if(edp&&!ed&&ad==null&&SC.scrollTop<goal-1){const h=goal-(SC.scrollHeight-SC.clientHeight)+4;if(!pad){pad=el('div',{'aria-hidden':'true'});bar.before(pad)}pad.style.height=pad.offsetHeight+Math.max(0,h)+'px';SC.scrollTop=goal}edp=!!ed||ad!=null;if(ad!=null){const i=$('adv');grow(i);i.focus({preventScroll:true})}if(ed){const i=$('eline');if(i.tagName=='TEXTAREA')grow(i);i.focus({preventScroll:true})}}
  function sheet(){
   bar.hidden=!!sel||fo!=null||!!ed||ad!=null;bar.replaceChildren(...(bar.hidden?[]:[...ub(),btn]));sh.hidden=!sel&&fo==null&&!ed&&ad==null;document.body.classList.toggle('sh',!sh.hidden);if(sh.hidden)return sh.replaceChildren();
   if(ad!=null){const hold=b=>{b.onmousedown=b.onpointerdown=e=>e.preventDefault();return b};return sh.replaceChildren(el('div',{class:'kinds adks'},...adui.ks.map(k=>hold(el('button',{type:'button',class:k=='memo'?'main':'','data-k':k,onclick:()=>adui.pickK(k)},KN[k])))),el('div',{class:'two'},el('button',{id:'adno',onclick:()=>{ad=null;draw()}},'やめる'),hold(el('button',{id:'adok',class:'main',onclick:()=>adui.ok()},'足す'))))}
@@ -927,18 +928,29 @@ function settings(){
  el('section',{class:'s'},el('h2',{},'マスターパスワードの変更'),el('form',{onsubmit:guard(async()=>{const w=weak(n.value)||(n.value!=r.value&&'2つの入力が一致していません。');if(w)throw Error(w);await open(get(''),o.value);const salt=b64(rnd(16));await commit(items,'',{key:await derive(n.value,un(salt),ITER),salt,iter:ITER});saveDraft();if(B?.dirty)saveEdit();else B=null;put('-ch',Date.now());V.old=true;toList();toast('変更しました。バックアップも取り直してください。')})},a,b,c,el('button',{id:'chg'},'変更する'))));V={kind:'set',re:settings}}
 $('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;if(t!=cur)return switchTo(t);if(t!='list'){SC.scrollTop=0;return}if(dirty)return yes('保存せずに一覧へ戻りますか？','入力した内容は消えます。').then(ok=>{if(ok&&S){q='';list(null)}});q='';list(null)};$('lock').onclick=()=>gate();
 
-/* キーボードの扱い。
-   出すとき: 触れた瞬間に、欄をキーボードに隠れない高さへ動かす。iPhoneが画面全体をずらす必要がなくなる
+/* キーボードの扱い。画面酔いを防ぐため、瞬間的に飛ぶ動きをなくす
+   入力欄を選んだとき: 上寄り〜中央へなめらかに動かす。はじめから見やすい位置にあれば動かさない
    閉じるとき: 一覧は動かさず、先に全体の高さへ戻す。キーボードだけが下へ消えて見える */
-let rt=[],KH=0,pad=null;
-const FULL=()=>document.documentElement.clientHeight,scOf=a=>typing(a)?a.closest('#scr,#gate'):null,barOf=(sc,a)=>[...sc.querySelectorAll('.bar')].find(x=>x.offsetHeight&&!x.contains(a));
+let rt=[],KH=0,pad=null,gl=null,ft=0;
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),FULL=()=>document.documentElement.clientHeight,scOf=a=>typing(a)?a.closest('#scr,#gate'):null,barOf=(sc,a)=>[...sc.querySelectorAll('.bar')].find(x=>x.offsetHeight&&!x.contains(a));
 const unpad=()=>{if(pad){pad.remove();pad=null}};
-function lift(){const a=document.activeElement,sc=scOf(a);if(!sc)return;const r=a.getBoundingClientRect(),v=sc.getBoundingClientRect(),sh=$('sheet'),b=barOf(sc,a),low=(KH?FULL()-KH:FULL()*.54)-(b?b.offsetHeight:0)-(sc==SC&&!sh.hidden?sh.offsetHeight:0)-12,t=v.top+8;if(r.top>=t&&r.bottom<=low)return;
- const want=sc.scrollTop+(r.height>low-t?r.top-t:r.top-(t+Math.max(0,(low-t-r.height)/2))),over=want-(sc.scrollHeight-sc.clientHeight);
- if(over>0){if(!pad){pad=el('div',{'aria-hidden':'true'});b?b.before(pad):(sc==SC?$('view'):sc.firstElementChild).append(pad)}pad.style.height=(pad.offsetHeight+over+4)+'px'}
- sc.scrollTop=want}
-const reveal=()=>{const a=document.activeElement,sc=scOf(a);if(!sc)return;const r=a.getBoundingClientRect(),v=sc.getBoundingClientRect(),b=barOf(sc,a),t=v.top,z=v.bottom-(b?b.offsetHeight:0);if(r.top>=t&&r.bottom<=z)return;sc.scrollTop+=r.height>z-t?r.top-t-8:r.bottom>z?r.bottom-z+12:r.top-t-8};
-const stopReveal=()=>{rt.forEach(clearTimeout);rt=[]},revealSoon=()=>{stopReveal();rt=[60,300].map(d=>setTimeout(reveal,d))};
+/* なめらかに動かす。指で触れたらその場で止める */
+function endGlide(jump){if(!gl)return;cancelAnimationFrame(gl.id);if(jump)gl.sc.scrollTop=gl.to;gl=null}
+function glide(sc,to,from=sc.scrollTop){endGlide();const d=to-from;if(Math.abs(d)<3||calm.matches){sc.scrollTop=to;return}const t0=performance.now(),D=Math.min(360,200+Math.abs(d)*.35),g=gl={sc,to,id:0},f=()=>{if(gl!=g)return;const k=Math.min(1,(performance.now()-t0)/D);sc.scrollTop=from+d*(k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2);if(k<1)g.id=requestAnimationFrame(f);else gl=null};sc.scrollTop=from;g.id=requestAnimationFrame(f)}
+/* 欄をどこまで動かすか。見やすい範囲にあれば null */
+function aim(a,sc,open){const y=gl&&gl.sc==sc?gl.to-sc.scrollTop:0,r=a.getBoundingClientRect(),v=sc.getBoundingClientRect(),sh=$('sheet'),b=barOf(sc,a),t=v.top,z=(open?v.bottom:(KH?FULL()-KH:FULL()*.54)-(sc==SC&&!sh.hidden?sh.offsetHeight:0))-(b?b.offsetHeight:0),h=z-t,top=r.top-y,bot=r.bottom-y,c=(top+bot)/2;
+ if(r.height>h*.8)return top>=t&&top<t+h*.3?null:sc.scrollTop+y+top-t-12;
+ if(top>=t+8&&bot<=z-8&&c<=t+h*.62)return null;return Math.max(0,sc.scrollTop+y+c-t-h*.38)}
+/* 一番下の欄でも上げられるように、足りない分だけ余白を足す */
+function room(sc,to,a){const over=to-(sc.scrollHeight-sc.clientHeight);if(over<=0)return;const b=barOf(sc,a);if(!pad){pad=el('div',{'aria-hidden':'true'});b?b.before(pad):(sc==SC?$('view'):sc.firstElementChild).append(pad)}pad.style.height=(pad.offsetHeight+over+4)+'px'}
+/* 直前の位置を覚えておき、ブラウザが先に飛ばしたときも、元の位置からなめらかに動かす */
+for(const q of[SC,document.getElementById('gate')])q.addEventListener('scroll',()=>q.y0=q.scrollTop,{passive:true});
+function lift(){const a=document.activeElement,sc=scOf(a);if(!sc)return;const from=gl||sc.y0==null?sc.scrollTop:sc.y0;let to=aim(a,sc,fit.on);if(to===null){if(Math.abs(sc.scrollTop-from)<3)return;to=sc.scrollTop}room(sc,to,a);
+ if(fit.on)return glide(sc,to,from);endGlide();sc.scrollTop=to;requestAnimationFrame(()=>{if(document.activeElement==a)glide(sc,to,from)})}
+const reveal=()=>{const a=document.activeElement,sc=scOf(a);if(!sc||gl)return;const r=a.getBoundingClientRect(),v=sc.getBoundingClientRect(),b=barOf(sc,a);if(r.top>=v.top&&r.bottom<=v.bottom-(b?b.offsetHeight:0))return;const to=aim(a,sc,true);if(to!==null){room(sc,to,a);glide(sc,to)}};
+const stopReveal=()=>{rt.forEach(clearTimeout);rt=[]},revealSoon=()=>{stopReveal();rt=[60,420].map(d=>setTimeout(reveal,d))};
+/* 行やカードが見える位置まで、必要な分だけなめらかに動かす */
+function see(e,top=8,low=12,want){if(!e?.isConnected)return;const r=e.getBoundingClientRect(),v=SC.getBoundingClientRect(),y=gl&&gl.sc==SC?gl.to-SC.scrollTop:0,a=r.top-y-v.top,b=v.bottom-(r.bottom-y);if(want){if(a>=0&&a<=SC.clientHeight*want)return;glide(SC,Math.max(0,SC.scrollTop+y+a-top));return}if(a<top)glide(SC,Math.max(0,SC.scrollTop+y+a-top));else if(b<low)glide(SC,SC.scrollTop+y+Math.min(low-b,a-top))}
 const vv=window.visualViewport;
 /* 2本指の拡大・縮小を止める。iPhoneは設定だけでは止まらないので、動きそのものを受け付けない */
 for(const n of['gesturestart','gesturechange','gestureend'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
@@ -948,9 +960,15 @@ function fit(){if(!vv||vv.scale>1.01)return;const R=document.documentElement.sty
  if(kb){const first=KH!=d;KH=d;R.setProperty('--vh',vv.height+'px');R.setProperty('--vt',Math.max(0,vv.offsetTop)+'px');if(first||!fit.on)revealSoon();fit.on=true}
  else{fit.on=false;R.removeProperty('--vh');if(vv.offsetTop<1||d<=100)R.removeProperty('--vt');if(d<=100&&scrollY)scrollTo(0,0)}}
 if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
-addEventListener('focusin',e=>{if(typing(e.target)&&matchMedia('(pointer:coarse)').matches)lift()});
-addEventListener('focusout',()=>{stopReveal();setTimeout(fit,0)});
-for(const n of['touchmove','wheel'])addEventListener(n,()=>{stopReveal();if(pad&&!typing(document.activeElement)){const sc=pad.closest('#scr,#gate');if(!sc||sc.scrollTop<=sc.scrollHeight-pad.offsetHeight-sc.clientHeight)unpad()}},{passive:true,capture:true});
+const coarse=matchMedia('(pointer:coarse)');
+addEventListener('focusin',e=>{if(!typing(e.target))return;clearTimeout(ft);if(coarse.matches){fit();lift()}});
+/* 欄から欄へ移るときは一瞬だけ選択が外れる。閉じたと早合点して画面の高さを変えない */
+addEventListener('focusout',()=>{stopReveal();clearTimeout(ft);ft=setTimeout(fit,60)});
+/* iPhoneが自動で画面をずらすのを止めるため、欄に触れたらこちらで選択する。長押しと、選択済みの欄はそのまま */
+let tp=null;
+document.addEventListener('touchstart',e=>{endGlide();tp=e.touches.length==1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}:null},{passive:true,capture:true});
+document.addEventListener('touchend',e=>{const a=e.target,q=e.changedTouches[0];if(!tp||!typing(a)||a.readOnly||a.disabled||a==document.activeElement||Date.now()-tp.t>450||Math.hypot(q.clientX-tp.x,q.clientY-tp.y)>10||!e.cancelable)return;e.preventDefault();a.focus({preventScroll:true});try{if(a.id!='src')a.setSelectionRange(a.value.length,a.value.length)}catch{}},{passive:false});
+for(const n of['touchmove','wheel'])addEventListener(n,()=>{stopReveal();endGlide();if(pad&&!typing(document.activeElement)){const sc=pad.closest('#scr,#gate');if(!sc||sc.scrollTop<=sc.scrollHeight-pad.offsetHeight-sc.clientHeight)unpad()}},{passive:true,capture:true});
 /* 下のパネルで入力中に一覧を動かしたら、キーボードを閉じる。入力した文字は残る */
 SC.addEventListener('touchmove',()=>{const a=document.activeElement;if(a&&$('sheet').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur()},{passive:true});
 /* 文字の入力中は、下のメニューを隠す(スマホだけ) */
