@@ -1,0 +1,263 @@
+/* 更新: 新しい版を確かめ、準備ができたら読み込み直す */
+const hasNewerVersion = async () =>
+  (await caches.keys()).some(k => +k.match(/^temoto-kinko-v(\d+)$/)?.[1] > APP_VERSION);
+async function updateApp(btn) {
+  const g = await navigator.serviceWorker?.getRegistration?.();
+  if (!g) throw Error('この開き方では更新できません。公開したアドレスから開いてください。');
+  btn.disabled = true;
+  btn.textContent = '確認しています…';
+  try {
+    {
+      let on = true;
+      try {
+        await g.update();
+      } catch {
+        on = false;
+        if (!(await hasNewerVersion()))
+          throw Error('確認できませんでした。通信できる状態で、もう一度押してください。');
+      }
+      const n = on && (g.installing || g.waiting);
+      if (n) {
+        btn.textContent = '準備しています…';
+        await new Promise((ok, ng) => {
+          const e = () =>
+              Error(
+                '更新を準備できませんでした。今の版はそのまま使えます。少し時間をおいて、もう一度押してください。',
+              ),
+            c = () => (n.state == 'activated' ? ok() : n.state == 'redundant' && ng(e()));
+          n.addEventListener('statechange', c);
+          c();
+          setTimeout(() => ng(e()), 60000);
+        });
+      }
+    }
+    if (!(await hasNewerVersion())) return toast('最新の版です（第' + APP_VERSION + '版）');
+    try {
+      sessionStorage.setItem(STORAGE_KEY + '-up', '1');
+    } catch {}
+    lockVault();
+    location.reload();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '更新を確認する';
+  }
+}
+
+/* 設定 */
+const exportBackup = guard(async () => {
+  const t = readStore(''),
+    d = new Date(),
+    z = v => String(v).padStart(2, '0'),
+    name = `temoto-kinko-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.json`,
+    f = new File([t], name, { type: 'application/json' });
+  if (isIOS && navigator.canShare?.({ files: [f] })) {
+    try {
+      await navigator.share({ files: [f] });
+    } catch (x) {
+      if (x.name == 'AbortError') return;
+      throw Error('書き出せませんでした。');
+    }
+  } else {
+    const u = URL.createObjectURL(f),
+      a = el('a', { href: u, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 6e4);
+  }
+  writeStore('-bk', Date.now());
+  revision++;
+  toast('書き出しました。保存先にあるか確認してください。');
+});
+function showSettings() {
+  const sel = el(
+    'select',
+    {
+      id: 'mins',
+      onchange: () => {
+        lockMinutes = +sel.value;
+        writeStore('-mins', lockMinutes);
+      },
+    },
+    ...[1, 3, 10].map(v => el('option', { value: v, selected: v == lockMinutes }, v + '分')),
+  );
+  const pwf = (id, l) => {
+    const i = el('input', { id, type: 'password', autocomplete: 'off', required: true });
+    return [el('label', {}, l, i), i];
+  };
+  const [a, o] = pwf('o', '今のマスターパスワード'),
+    [b, n] = pwf('n1', '新しいマスターパスワード'),
+    [c, r] = pwf('n2', 'もう一度入力'),
+    off = el('p', { class: 'mut' }, 'オフライン利用: 未準備（公開したアドレスで開くと準備されます）');
+  try {
+    navigator.serviceWorker?.ready
+      .then(() => (off.textContent = 'オフライン利用: 準備完了。機内モードでも開けます。'))
+      .catch(() => {});
+  } catch {}
+  const slot = el('div');
+  renderPage(
+    '設定',
+    null,
+    'set',
+    el('p', { class: 'ver' }, el('b', {}, 'バージョン 第' + APP_VERSION + '版'), ' (' + APP_DATE + ')'),
+    el(
+      'section',
+      { class: 's' },
+      el('h2', {}, 'バックアップ'),
+      el(
+        'p',
+        { class: 'mut' },
+        (+readStore('-bk')
+          ? '前回の書き出し: ' + new Date(+readStore('-bk')).toLocaleDateString('ja-JP') + '。'
+          : 'まだ書き出していません。') +
+          '暗号化されたまま書き出します。開くにはその時点のマスターパスワードが必要です。',
+      ),
+      el('button', { id: 'exp', class: 'main', onclick: exportBackup }, '書き出す'),
+      el(
+        'button',
+        {
+          id: 'imp',
+          onclick: () =>
+            pickFile(t => {
+              const [l, i] = pwf('bp', 'バックアップのマスターパスワード');
+              slot.replaceChildren(
+                el(
+                  'form',
+                  {
+                    onsubmit: guard(async () => {
+                      const z = await decryptVault(t, i.value),
+                        m = new Map(items.map(k => [k.id, k]));
+                      const hv = new Set(items.map(fieldsSignature)),
+                        nk = new Set(items.map(nameKey));
+                      let sk = 0,
+                        rn = 0;
+                      for (const k of z.items) {
+                        if (!m.has(k.id)) {
+                          if (hv.has(fieldsSignature(k))) {
+                            sk++;
+                            continue;
+                          }
+                          hv.add(fieldsSignature(k));
+                          let y = k;
+                          if (nk.has(nameKey(k))) {
+                            y = {
+                              ...k,
+                              name: numberedName(k.name, k.folder, x => nk.has(x)),
+                              up: Date.now(),
+                            };
+                            rn++;
+                          }
+                          nk.add(nameKey(y));
+                          m.set(y.id, y);
+                        } else if (m.get(k.id).up < k.up) m.set(k.id, k);
+                      }
+                      const nf = new Map(folderMap);
+                      for (const [p, v] of z.F) if (!nf.has(p) || nf.get(p).up < v.up) nf.set(p, v);
+                      await commit([...m.values()], { label: 'バックアップの読み込み', folders: nf });
+                      writeStore('-ch', Date.now());
+                      view.old = true;
+                      returnToList();
+                      toast(
+                        '読み込みました' +
+                          (sk ? '。同じもの' + sk + '件は省きました' : '') +
+                          (rn ? '。名前が重なる' + rn + '件に番号を付けました' : ''),
+                      );
+                    }),
+                  },
+                  l,
+                  el('button', { id: 'impgo', class: 'main' }, '今の中身に追加する'),
+                ),
+              );
+            }),
+        },
+        'バックアップを読み込む',
+      ),
+      slot,
+    ),
+    el(
+      'section',
+      { class: 's' },
+      el('h2', {}, 'ロックとオフライン'),
+      el('label', {}, '操作しないとき自動でロックするまで', sel),
+      off,
+    ),
+    el(
+      'section',
+      { class: 's' },
+      el('h2', {}, '操作を元に戻す'),
+      el(
+        'p',
+        { class: 'mut' },
+        undoStack.length
+          ? '直前の操作: ' + undoStack[undoStack.length - 1].label
+          : '戻せる操作はありません。ロックすると、それまでの操作は戻せなくなります。',
+      ),
+      ...(undoStack.length ? [el('button', { id: 'uv2', onclick: guard(undoVault) }, '元に戻す')] : []),
+    ),
+    el(
+      'section',
+      { class: 's' },
+      el('h2', {}, 'アプリの更新'),
+      el(
+        'p',
+        { class: 'mut' },
+        '新しい版があれば、途中の版を飛ばして最新版に切り替えます。切り替わると、マスターパスワードの入力画面に戻ります。中身はそのままです。',
+      ),
+      el('button', { id: 'upd', onclick: guard(e => updateApp(e.currentTarget)) }, '更新を確認する'),
+    ),
+    el(
+      'section',
+      { class: 's' },
+      el('h2', {}, 'マスターパスワードの変更'),
+      el(
+        'form',
+        {
+          onsubmit: guard(async () => {
+            const w = weakPasswordReason(n.value) || (n.value != r.value && '2つの入力が一致していません。');
+            if (w) throw Error(w);
+            await decryptVault(readStore(''), o.value);
+            const salt = toBase64(randomBytes(16));
+            await commit(items, {
+              newSession: {
+                key: await deriveKey(n.value, fromBase64(salt), KDF_ITERATIONS),
+                salt,
+                iter: KDF_ITERATIONS,
+              },
+            });
+            saveImportDraft();
+            if (bulkDraft?.dirty) saveBulkDraft();
+            else bulkDraft = null;
+            writeStore('-ch', Date.now());
+            view.old = true;
+            returnToList();
+            toast('変更しました。バックアップも取り直してください。');
+          }),
+        },
+        a,
+        b,
+        c,
+        el('button', { id: 'chg' }, '変更する'),
+      ),
+    ),
+  );
+  view = { kind: 'set', re: showSettings };
+}
+$('tabs').onclick = e => {
+  const t = e.target.closest('button')?.dataset.t;
+  if (!t) return;
+  if (t != currentTab) return switchTab(t);
+  if (t != 'list') {
+    scroller.scrollTop = 0;
+    return;
+  }
+  if (dirty)
+    return confirmYes('保存せずに一覧へ戻りますか？', '入力した内容は消えます。').then(ok => {
+      if (ok && session) {
+        query = '';
+        showList(null);
+      }
+    });
+  query = '';
+  showList(null);
+};
+$('lock').onclick = () => lockVault();

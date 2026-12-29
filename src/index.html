@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__HASH__'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<title>てもと金庫</title>
+<style>
+/*STYLE*/
+</style></head><body>
+<div id="gate" hidden><div class="pad">
+<svg viewBox="0 0 200 172" aria-hidden="true"><path d="M26 160h26v12H26zM148 160h26v12h-26z" fill="#1d1a12"/><rect x="10" y="4" width="180" height="158" rx="14" fill="#1d1a12"/><rect x="22" y="16" width="156" height="134" rx="7" fill="#fff7e0"/><path d="M178 16v134H29L178 16z" fill="#ead9a4"/><path d="M16 38h9v26h-9zM16 102h9v26h-9z" fill="#b07f00"/><circle cx="104" cy="86" r="46" fill="#b58a14"/><circle cx="100" cy="82" r="46" fill="#1d1a12"/><circle cx="100" cy="82" r="38" fill="none" stroke="#f4bd1a" stroke-width="7" stroke-dasharray="2 9.94"/><circle cx="100" cy="82" r="23" fill="#f4bd1a"/><path d="M97 44h6v34h-6z" fill="#fff7e0"/><circle cx="100" cy="82" r="8" fill="#1d1a12"/></svg>
+<h1>てもと金庫</h1><p id="gmsg"></p><p id="hint" hidden><b>先にホーム画面へ追加してください。</b>Safariの共有ボタンから「ホーム画面に追加」を選び、そのアイコンから開いて登録します。Safari側とは保存場所が別です。</p>
+<form id="gform"><label>マスターパスワード<input id="mp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label id="l2">もう一度入力<input id="mp2" type="password" autocomplete="off" autocapitalize="off"></label><p id="gerr" class="err" role="alert" hidden></p><button id="gbtn" class="main"></button></form>
+<button id="restore">バックアップから復元</button><button id="forgot">マスターパスワードを忘れた</button><div id="wipe" class="stack" hidden><p><b>この端末の金庫を消して、最初からやり直します。</b>中身は戻せません。バックアップがあれば、消したあとに復元できます。</p><label>「消去」と入力<input id="wt" autocomplete="off"></label><button id="wgo" class="main">金庫を消す</button></div><p id="gnote" class="mut">忘れると誰にも復元できません。紙に書いて、安全な場所に保管してください。</p>
+</div></div>
+<div id="app" hidden><header><div class="pad"><button id="back" hidden>戻る</button><h2 id="ttl"></h2><button id="lock">ロック</button></div></header><div id="scr"><main class="pad" id="view"></main></div><div id="sheet" hidden></div><div id="snack" role="status" hidden></div><nav id="tabs"><button data-t="list">一覧</button><button data-t="imp">取り込み</button><button data-t="help">使い方</button><button data-t="set">設定</button></nav></div>
+<input id="file" type="file" hidden><div id="dlg" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="dmsg"></div></div><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
+<script>/*SCRIPT*/</script></body></html>

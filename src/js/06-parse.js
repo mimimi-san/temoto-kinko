@@ -1,0 +1,219 @@
+/* 取り込み: 文章を1件ずつに分ける */
+/*PARSE*/
+const PATH_SEPARATOR = ' › ',
+  normalizePath = s =>
+    s
+      .split(/\s*[›>＞]\s*/)
+      .map(x => x.trim())
+      .filter(Boolean)
+      .join(PATH_SEPARATOR);
+const LABEL_PATTERNS = {
+  yomi: 'よみがな|よみ|読み仮名|読みがな|読み方|読み|ふりがな|フリガナ|振り仮名|yomi',
+  name: '名前|名称|タイトル|サービス名|サービス|name|title',
+  uname: 'ユーザー名|ユーザーネーム|アカウント名|ニックネーム|表示名|user ?name',
+  lid: 'ログインID|サインインID|login ?id|sign-?in ?id',
+  user: 'ユーザーID|ユーザー|アカウントID|アカウント|user ?id|user|id',
+  mail: 'メールアドレス|メアド|メール|e-?mail|mail',
+  tel: '電話番号|電話|携帯電話番号|携帯電話|携帯番号|携帯|tel|phone ?number|phone',
+  pw: 'ログインパスワード|パスワード|パスコード|暗証番号|パス|password|pass|pwd|pw',
+  url: 'サイト|url|リンク',
+  memo: 'メモ|備考|memo|note',
+  folder: 'フォルダー|フォルダ|folder',
+};
+function parseLabel(l, first) {
+  for (const k in LABEL_PATTERNS) {
+    let m = l.match(new RegExp(`^(${LABEL_PATTERNS[k]})\\s*[:：=＝]\\s*(.*)$`, 'i'));
+    if (m) return [k, m[2].trim(), m[1]];
+    if (!first) {
+      m = l.match(new RegExp(`^(${LABEL_PATTERNS[k]})$`, 'i'));
+      if (m) return [k, '', m[1]];
+      if (k == 'user' || k == 'pw' || k == 'mail') {
+        m = l.match(new RegExp(`^(${LABEL_PATTERNS[k]})\\s+(\\S+)$`, 'i'));
+        if (m) return [k, m[2], m[1]];
+      }
+    }
+  }
+  return null;
+}
+const KIND_NAMES = {
+  name: '名前',
+  yomi: 'よみがな',
+  uname: 'ユーザー名',
+  user: 'ユーザーID',
+  lid: 'ログインID',
+  mail: 'メール',
+  tel: '電話番号',
+  pw: 'パスワード',
+  url: 'サイト',
+  memo: 'メモ',
+  folder: 'フォルダ',
+  skip: '使わない',
+};
+const isMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s),
+  isUrl = s => /^https?:\/\/\S+$/i.test(s);
+/* 見出しのない行の種類を、並びから推測する */
+function guessKinds(v) {
+  const k = v.map((s, i) => (isUrl(s) ? 'url' : i && /^0\d{1,4}-\d{1,4}-\d{3,4}$/.test(s) ? 'tel' : '')),
+    f = k.flatMap((x, i) => (x ? [] : [i])),
+    set = x => {
+      k[f.shift()] = x;
+    };
+  if (f.length) set('name');
+  if (f.length == 1) set('pw');
+  else if (f.length > 1) {
+    if (isMail(v[f[0]])) set('mail');
+    else {
+      set('user');
+      if (f.length > 1 && isMail(v[f[0]])) set('mail');
+    }
+    set('pw');
+  }
+  while (f.length) set('memo');
+  return k;
+}
+const createCard = folder => ({ folder, lines: [], note: [], on: null });
+/* 文章 → カード(1件)の並び。各行は {k:種類, v:値, raw:元の行, lab:見出し} */
+function parseCards(text) {
+  const out = [];
+  let folder = '',
+    blk = [];
+  const flush = () => {
+    let b = blk;
+    blk = [];
+    const h = b[0]?.match(/^[#＃](?:\s+(.*))?$/);
+    if (h) {
+      folder = normalizePath(h[1] || '');
+      b = b.slice(1);
+    }
+    if (!b.length) return;
+    let c = createCard(folder),
+      any = false,
+      run = null;
+    if (!b.some((l, i) => parseLabel(l, !i))) {
+      const k = guessKinds(b);
+      c.lines = b.map((s, i) => ({ k: k[i], v: s, raw: s }));
+      if (!k.includes('user') && !k.includes('mail') && k.includes('pw'))
+        c.note.push('IDが見当たらないので、2つ目をパスワードにしました');
+      out.push(c);
+      return;
+    }
+    const has = (...k) => c.lines.some(l => k.includes(l.k)),
+      push = (k, v, raw, lab) => c.lines.push({ k, v, raw, lab });
+    const next = same => {
+      const n = c.lines.find(l => l.k == 'name')?.v;
+      out.push(c);
+      c = createCard(folder);
+      any = false;
+      if (same && n) {
+        if (run?.v != n) run = { b: n, i: 1 };
+        run.v = run.b + ' ' + ++run.i;
+        c.lines.push({ k: 'name', v: run.v, raw: run.v, auto: 1 });
+        c.note.push('名前がないので、1つ上の名前に番号を付けました');
+      }
+    };
+    for (let i = 0; i < b.length; i++) {
+      const s = b[i],
+        r = parseLabel(s, !i);
+      if (!r) {
+        push(isUrl(s) && !has('url') ? 'url' : !has('name') && !any ? 'name' : 'memo', s, s);
+        any = true;
+        continue;
+      }
+      let [k, v, l] = r,
+        raw = s;
+      if (!v && i + 1 < b.length && !parseLabel(b[i + 1])) {
+        v = b[++i];
+        raw = l + ': ' + v;
+      }
+      if (k == 'folder') {
+        v = normalizePath(v);
+        if (has('user', 'lid', 'uname', 'mail', 'tel', 'pw') && v != folder) next();
+      } else if (k == 'name') {
+        if (has('name', 'user', 'lid', 'uname', 'mail', 'tel', 'pw')) next();
+      } else if (k == 'user') {
+        if (has('user', 'pw') && has('pw') && c.lines.some(x => x.k == 'user' && x.lab == l)) next(1);
+      } else if (k == 'mail' || k == 'uname' || k == 'lid') {
+        if (has(k) && has('pw')) next(1);
+      } else if (k == 'tel') {
+        if (has('tel') && has('pw') && !has('user', 'lid', 'uname', 'mail')) next(1);
+      } else if (k == 'pw' && has('pw')) next(1);
+      if (v) push(k, v, raw, l);
+      any = true;
+    }
+    out.push(c);
+  };
+  for (const x of text
+    .replace(/^\ufeff/, '')
+    .replace(/[\u200b\u200e\u200f\u2060\ufffc]/g, '')
+    .replace(/\u00a0/g, ' ')
+    .split(/\r\n|[\n\r\u2028\u2029]/)) {
+    let l = x.trim().replace(/^[・•◦‣▪●○☐☑✓]\s*/, '');
+    const m = l.match(/^[-*]\s+(.*)$/);
+    if (m && parseLabel(m[1])) l = m[1];
+    if (!l || /^[-=ー―─━_＿*＊]{3,}$/.test(l)) flush();
+    else {
+      if (/^[#＃](\s|$)/.test(l)) flush();
+      blk.push(l);
+    }
+  }
+  flush();
+  return out.filter(c => c.lines.length);
+}
+/* カード → 登録する1件。同じ種類が2つあれば、あとのものはメモへ */
+function cardToEntry(c) {
+  const e = {
+      name: '',
+      yomi: '',
+      uname: '',
+      user: '',
+      lid: '',
+      mail: '',
+      tel: '',
+      pw: '',
+      url: '',
+      folder: c.folder,
+    },
+    memo = [],
+    warn = [...c.note];
+  const id = c.lines.find(l => l.k == 'user' && /id$/i.test(l.lab || ''));
+  for (const l of c.lines) {
+    if (l.k == 'skip' || !l.v) continue;
+    if (l.k == 'memo') {
+      memo.push(l.v);
+      continue;
+    }
+    if (l.k == 'folder') {
+      e.folder = normalizePath(l.v);
+      continue;
+    }
+    if ((l.k == 'user' && id && l != id) || (l.k != 'user' && e[l.k]) || (l.k == 'user' && e.user)) {
+      memo.push((l.lab || KIND_NAMES[l.k]) + ': ' + l.v);
+      warn.push('「' + KIND_NAMES[l.k] + '」が2つあるので、2つ目はメモに入ります');
+      continue;
+    }
+    e[l.k] = l.v;
+  }
+  e.memo = memo.join('\n');
+  const who = e.user || e.lid || e.uname || e.mail || e.tel;
+  if (!e.name) {
+    e.name = e.url ? e.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : e.uname || who || '名前なし';
+    warn.push('名前がないので、仮の名前を付けます');
+  }
+  if (!e.pw) warn.push('パスワードがありません');
+  else if (/[^\x21-\x7e]/.test(e.pw)) warn.push('パスワードに全角文字か空白が入っています');
+  if (!who) warn.push('ID・ユーザー名・メール・電話番号がありません');
+  return { ...e, warn, ok: !!(e.pw || who) };
+}
+const LABEL_HELP = [
+  ['名前', '名前、名称、タイトル、サービス名、サービス、name、title'],
+  ['よみがな', 'よみがな、よみ、読み仮名、読み方、ふりがな、フリガナ、yomi'],
+  ['ユーザー名', 'ユーザー名、ユーザーネーム、アカウント名、ニックネーム、表示名、username'],
+  ['ユーザーID', 'ユーザーID、ID、アカウントID、アカウント、ユーザー、user、user id'],
+  ['ログインID', 'ログインID、サインインID、login id、signin id、sign-in id'],
+  ['メールアドレス', 'メールアドレス、メアド、メール、mail、email、e-mail'],
+  ['電話番号', '電話番号、電話、携帯電話番号、携帯電話、携帯番号、携帯、TEL、phone、phone number'],
+  ['パスワード', 'パスワード、ログインパスワード、パスコード、暗証番号、パス、PW、password、pass、pwd'],
+  ['サイト', 'サイト、URL、リンク'],
+  ['メモ', 'メモ、備考、memo、note'],
+  ['フォルダ', 'フォルダ、フォルダー、folder'],
+];

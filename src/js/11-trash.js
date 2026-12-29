@@ -1,0 +1,170 @@
+const daysLeft = d => Math.max(1, Math.ceil(TRASH_DAYS - (Date.now() - d.at) / DAY_MS));
+async function restoreOne(d) {
+  let x = { ...d.x };
+  if (x.folder && !folderMap.has(x.folder)) {
+    const sel = el(
+        'select',
+        { id: 'rsel', 'aria-label': '戻す場所' },
+        el('option', { value: '' }, 'フォルダなし'),
+        ...folderOptions(''),
+      ),
+      v = await showDialog(
+        '元のフォルダがありません',
+        '「' +
+          x.name +
+          '」は「' +
+          x.folder +
+          '」に入っていましたが、今はそのフォルダがありません。どこに戻しますか？',
+        [
+          ['選んだ場所に戻す', () => ({ to: sel.value }), 'main'],
+          ['元のフォルダを作り直して戻す', { to: x.folder }],
+          ['やめる', null],
+        ],
+        [el('label', {}, '戻す場所', sel)],
+      );
+    if (!v || !session) return;
+    x.folder = v.to;
+  }
+  const res = await restoreEntries([[d, x]], { skip: 'やめる' });
+  if (!res) return;
+  showTrash();
+  toast((x.folder ? '「' + x.folder + '」' : '一覧') + 'に復元しました');
+}
+/* entries は [控え, 戻す内容] の並び。戻した件数を返す */
+async function restoreEntries(entries, clashState) {
+  const up = Date.now(),
+    planned = entries.map(([, x]) => ({ ...x, up })),
+    target = { items: [...items], overwritten: [], reserved: planned },
+    restored = new Set();
+  for (let i = 0; i < planned.length; i++) {
+    const [record] = entries[i],
+      remaining = countClashes(planned.slice(i + 1), target.items);
+    if (record.site && !siteOfFolder(planned[i].folder)) planned[i].url ||= record.site;
+    const result = await placeItem(target, planned[i], clashState, remaining);
+    if (!result) return 0;
+    if (result == 'placed') restored.add(record);
+  }
+  if (!restored.size) return 0;
+  await commit(target.items, {
+    label: restored.size == 1 ? '「' + entries[0][1].name + '」の復元' : restored.size + '件の復元',
+    trash: [...target.overwritten, ...trashItems.filter(d => !restored.has(d))],
+  });
+  markChanged();
+  return restored.size;
+}
+/* 完全に消すときは、元に戻す用の控えからも消す */
+async function purgeTrash(ds) {
+  await commit(items, { trash: trashItems.filter(t => !ds.includes(t)) });
+  undoStack = [];
+  markChanged();
+  trashItems.length ? showTrash() : showList(null);
+  toast(ds.length + '件を完全に削除しました');
+}
+function showTrash() {
+  const a = [...trashItems].sort((x, y) => y.at - x.at);
+  renderPage(
+    '最近削除した項目',
+    () => showList(null),
+    'list',
+    el('p', { class: 'mut' }, '削除してから' + TRASH_DAYS + '日たつと、自動で完全に消えます。'),
+    el(
+      'ul',
+      {},
+      ...a.map(d =>
+        el(
+          'li',
+          { class: 'tr' },
+          el(
+            'div',
+            { class: 'row' },
+            el('i', { 'aria-hidden': 'true' }, [...d.x.name][0] || '?'),
+            el('b', {}, d.x.name),
+            el(
+              'span',
+              {},
+              [d.x.folder || 'フォルダなし', d.x.user || d.x.lid || d.x.uname || d.x.mail || d.x.tel]
+                .filter(Boolean)
+                .join(' / '),
+            ),
+            el('span', {}, 'あと' + daysLeft(d) + '日で消えます'),
+          ),
+          el(
+            'div',
+            { class: 'two' },
+            el('button', { class: 'main rs', onclick: guard(() => restoreOne(d)) }, '復元'),
+            el(
+              'button',
+              {
+                class: 'del wp',
+                onclick: guard(async () => {
+                  if (
+                    (await confirmYes(
+                      '「' + d.x.name + '」を完全に削除しますか？',
+                      '元に戻せなくなります。書き出したバックアップの中のものは残ります。',
+                    )) &&
+                    session
+                  )
+                    await purgeTrash([d]);
+                }),
+              },
+              '完全に削除',
+            ),
+          ),
+        ),
+      ),
+    ),
+    ...(a.length > 1
+      ? [
+          el(
+            'button',
+            {
+              id: 'rall',
+              class: 'main',
+              style: 'width:100%;margin-bottom:10px',
+              onclick: guard(async () => {
+                const nof = new Set(a.map(d => d.x.folder).filter(p => p && !folderMap.has(p))).size;
+                if (
+                  !(await confirmYes(
+                    a.length + '件すべてを復元しますか？',
+                    nof ? 'なくなったフォルダは作り直して、元の場所に戻します。' : '元の場所に戻します。',
+                    false,
+                  )) ||
+                  !session
+                )
+                  return;
+                const n = await restoreEntries(
+                  a.map(d => [d, d.x]),
+                  { skip: 'これは復元しない' },
+                );
+                if (!n) return;
+                trashItems.length ? showTrash() : showList(null);
+                toast(n + '件を復元しました');
+              }),
+            },
+            'すべて復元',
+          ),
+          el(
+            'button',
+            {
+              id: 'wall',
+              class: 'del',
+              style: 'width:100%',
+              onclick: guard(async () => {
+                if (
+                  (await confirmYes(
+                    a.length + '件すべてを完全に削除しますか？',
+                    '元に戻せなくなります。書き出したバックアップの中のものは残ります。',
+                  )) &&
+                  session
+                )
+                  await purgeTrash(a);
+              }),
+            },
+            'すべて完全に削除',
+          ),
+        ]
+      : []),
+    ...(a.length ? [] : [el('p', {}, '最近削除した項目はありません。')]),
+  );
+  view = { kind: 'trash', re: showTrash };
+}

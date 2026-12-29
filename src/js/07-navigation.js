@@ -1,0 +1,100 @@
+/*END*/
+const SAMPLE_TEXT =
+  '# Twitter\n名前: 本アカ\nユーザー名: さんぷる\nユーザーID: sample_main\nパスワード: Abcd-1234\n\n名前: 趣味アカ\nID: sample_sub\nパスワード: Efgh-5678\n電話番号: 090-0000-0000\nメモ: 予備のアカウント\n\n#\n名前: 通販サイト\nメール: sample@example.com\nパスワード: Ijkl-9012\nサイト: https://example.com';
+
+/* 画面 */
+/* 別のタブへ移るとき、今の画面を入力の途中のまま取っておく。ロックすると消える */
+const isTextField = e => !!e && /^(INPUT|TEXTAREA)$/.test(e.tagName) && !/checkbox|range|file/.test(e.type);
+function stashPage() {
+  if (!currentTab || currentTab == 'help') return;
+  const v = $('view'),
+    h = $('sheet');
+  tabPages[currentTab] = {
+    y: scroller.scrollTop,
+    ta: [...v.querySelectorAll('textarea')].map(x => [x, x.scrollTop]),
+    t: $('ttl').textContent,
+    b: $('back').onclick,
+    bh: $('back').hidden,
+    d: dirty || [...v.querySelectorAll('input[type=password]')].some(x => x.value),
+    raw: dirty,
+    sh: h.hidden,
+    V: view,
+    rev: revision,
+  };
+  removeBottomPad();
+  tabPages[currentTab].n = [...v.childNodes];
+  tabPages[currentTab].sn = [...h.childNodes];
+  v.replaceChildren();
+  h.replaceChildren();
+}
+const markCurrentTab = () => {
+  for (const b of $('tabs').children)
+    b.dataset.t == currentTab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+};
+function switchTab(tab) {
+  if (tab == currentTab) return;
+  const p = tabPages[tab];
+  if (tab == 'help') return showHelp();
+  if (!p) return { list: () => showList(null), imp: showImport, set: showSettings }[tab]();
+  if (p.V.re && (p.V.old || (p.rev != revision && !p.d))) {
+    p.V.re();
+    scroller.scrollTop = p.y;
+    return;
+  }
+  saveHelpState();
+  inHelp = false;
+  $('snack').hidden = true;
+  stashPage();
+  delete tabPages[tab];
+  currentTab = tab;
+  view = p.V;
+  dirty = p.raw;
+  $('ttl').textContent = p.t;
+  $('back').onclick = p.b;
+  $('back').hidden = p.bh;
+  $('view').replaceChildren(...p.n);
+  $('sheet').replaceChildren(...p.sn);
+  $('sheet').hidden = p.sh;
+  document.body.classList.toggle('sh', !p.sh);
+  markCurrentTab();
+  scroller.scrollTop = p.y;
+  for (const [x, y] of p.ta) x.scrollTop = y;
+}
+/* 使い方のボタンや取り込みの後など、ほかのタブから開くとき。入力の途中の画面は壊さない */
+function openInTab(tab, kind, f) {
+  const p = currentTab != tab && tabPages[tab];
+  if (p && (p.d || (kind && p.V.kind == kind))) {
+    switchTab(tab);
+    if (kind && view.kind != kind)
+      toast('入力の途中の画面があります。保存か破棄をしてから、もう一度選んでください。');
+    return;
+  }
+  f();
+}
+const returnToList = f => openInTab('list', '', () => showList(f));
+function renderPage(t, back, tab, ...c) {
+  stopGlide();
+  saveHelpState();
+  inHelp = false;
+  removeBottomPad();
+  if (currentTab != tab) stashPage();
+  delete tabPages[tab];
+  currentTab = tab;
+  view = {};
+  dirty = false;
+  $('snack').hidden = true;
+  $('sheet').hidden = true;
+  $('sheet').replaceChildren();
+  document.body.classList.remove('sh');
+  $('ttl').textContent = t;
+  $('back').hidden = !back;
+  $('back').onclick = () => {
+    if (!dirty) return back();
+    confirmYes('保存せずに戻りますか？', '入力した内容は消えます。').then(ok => {
+      if (ok && session) back();
+    });
+  };
+  markCurrentTab();
+  $('view').replaceChildren(...c);
+  scroller.scrollTop = 0;
+}
