@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B3kIn7Fqk4SWmNAQHtssR4FOAkCZ8jFgCIMLCgGGOBA='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3hOVJUCiIEghNgm1S03w7LhrtJdZ97SoVp4I+ng1UBw='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -37,6 +37,7 @@ ul{list-style:none;margin:12px 0;padding:0}li+li{border-top:1px solid var(--line
 .fo i{background:var(--y)!important;color:var(--k)!important}
 .warn{display:flex;align-items:center;gap:10px;background:var(--field);border-radius:10px;padding:8px 8px 8px 14px;margin-top:12px;font-size:15px}.warn span{flex:1}.warn button{background:var(--k);color:#fff7e0;flex:none}
 .bar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 61px);background:var(--bg);padding-block:10px;border-top:1px solid var(--line);z-index:1}
+dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:0}
 .empty{display:grid;gap:12px;padding-block:20px}
 .pick{display:flex;align-items:flex-start;gap:12px;padding-block:12px;border-top:1px solid var(--line)}.pick input{flex:none;margin:0}.pick span{color:inherit;font-size:16px;flex:1}.pick small{display:block;font-size:14px;font-weight:400;white-space:pre-wrap}.pick .mono{font-size:16px}
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:'';width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:rotate(-45deg);flex:none}[open]>summary::before{transform:rotate(45deg)}
@@ -62,7 +63,7 @@ section.s{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--li
 <input id="file" type="file" hidden><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';{
-const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=6,SK='temoto-kinko';
+const $=i=>document.getElementById(i),te=new TextEncoder(),td=new TextDecoder(),ITER=600000,VER=7,SK='temoto-kinko';
 let mem={},volatile=false;
 try{localStorage.setItem(SK+'-t','1');localStorage.removeItem(SK+'-t')}catch{volatile=true}
 const get=k=>volatile?mem[k]??null:localStorage.getItem(SK+k),put=(k,v)=>{if(volatile)mem[k]=v;else localStorage.setItem(SK+k,v)};
@@ -157,6 +158,7 @@ function parse(text){
  for(const x of text.replace(/^\ufeff/,'').replace(/[\u200b\u200e\u200f\u2060]/g,'').replace(/\u00a0/g,' ').split(/\r\n|[\n\r\u2028\u2029]/)){
   const l=x.trim();if(!l||/^[-=ー―─━_＿*＊]{3,}$/.test(l))flush();else{if(/^[#＃](\s|$)/.test(l))flush();blk.push(l)}}
  flush();return out}
+const LV=[['名前','名前、名称、タイトル、サービス名、サービス、name、title'],['ユーザー名','ユーザー名、ユーザーネーム、アカウント名、ニックネーム、表示名、username'],['ユーザーID','ユーザーID、ID、ログインID、アカウントID、アカウント、ユーザー、user、user id、login id'],['メールアドレス','メールアドレス、メアド、メール、mail、email、e-mail'],['電話番号','電話番号、電話、携帯電話番号、携帯電話、携帯番号、携帯、TEL、phone、phone number'],['パスワード','パスワード、ログインパスワード、パスコード、暗証番号、パス、PW、password、pass、pwd'],['サイト','サイト、URL、リンク'],['メモ','メモ、備考、memo、note'],['フォルダ','フォルダ、フォルダー、folder']];
 /*END*/
 const SAMPLE='# Twitter\n名前: 本アカ\nユーザー名: さんぷる\nユーザーID: sample_main\nパスワード: Abcd-1234\n\n名前: 趣味アカ\nID: sample_sub\nパスワード: Efgh-5678\n電話番号: 090-0000-0000\nメモ: 予備のアカウント\n\n#\n名前: 通販サイト\nメール: sample@example.com\nパスワード: Ijkl-9012\nサイト: https://example.com';
 
@@ -222,6 +224,7 @@ function imp(){
   dirty=true;res.scrollIntoView()};
  page('取り込み',null,'imp',el('div',{class:'stack'},el('p',{},'メモの文章を貼り付けると、まとめて追加できます。追加の前に内容を確認できます。'),
   el('details',{class:'gen',open:!items.length},el('summary',{},'文章の書き方'),el('pre',{},SAMPLE),el('p',{},'1件ごとに空の行を1つ入れます。「# 名前」と書くと、そこから下がそのフォルダに入り、「#」だけの行でフォルダなしに戻ります。'),el('p',{},'「名前:」などを省いて、名前・ID・パスワードの順に3行で書いても読み取れます。IDとパスワードの間にメールアドレスの行を入れても大丈夫です。')),
+  el('details',{class:'gen',id:'lbl'},el('summary',{},'使える見出しの一覧'),el('dl',{},...LV.flatMap(([a,b])=>[el('dt',{},a+'の欄に入る'),el('dd',{},b)])),el('p',{},'見出しのあとに「：」を付けます。全角と半角、英字の大文字と小文字は、どれでも読み取れます。'),el('p',{},'ここにない見出しは、その行ごとメモの欄に入ります。')),
   ta,el('div',{class:'two'},el('button',{id:'chk',class:'main',onclick:check},'内容を確認する'),el('button',{id:'txt',onclick:()=>pick(t=>{ta.value=t;check()})},'ファイルを選ぶ')),res))}
 
 /* 使い方 */
@@ -229,7 +232,7 @@ function help(){
  const h=(t,d,b,f)=>el('details',{class:'h'},el('summary',{},t),el('p',{},d),...(b?[el('button',{onclick:f},b)]:[]));
  page('使い方',null,'help',el('p',{class:'mut'},'できることの一覧です。押すと説明が開きます。'),el('div',{},
  h('パスワードを追加する','一覧の「追加」から登録します。「パスワードを自動で作る」で、推測されにくいものも作れます。','追加を開く',()=>edit()),
- h('メモからまとめて取り込む','文章を貼り付けるか、テキストファイルを選びます。書き方の見本は取り込み画面にあります。','取り込みを開く',imp),
+ h('メモからまとめて取り込む','文章を貼り付けるか、テキストファイルを選びます。書き方の見本と、使える見出しの一覧は、取り込み画面にあります。','取り込みを開く',imp),
  h('コピーして使う','一覧の「コピー」でパスワードをコピーします。名前を押すと、ユーザー名・ID・メールアドレス・電話番号・メモも見られます。30秒後にコピーを消そうとしますが、端末によっては残ります。','一覧を開く',()=>list(null)),
  h('フォルダに分ける','「フォルダを作る」で名前を決め、入れるものを選びます。フォルダを開いて「フォルダを編集」を押すと、名前や中身を変えられます。解除しても中身は消えません。','フォルダを作る',()=>folder(null)),
  h('探す','一覧の検索欄に、名前・ユーザー名・ID・メールアドレス・電話番号・サイト・フォルダの一部を入れます。'),
@@ -239,7 +242,22 @@ function help(){
  h('ロックする','右上の「ロック」で閉じます。操作しないと自動でも閉じます。時間は設定で変えられます。','設定を開く',settings),
  h('マスターパスワードを変える','設定から変えられます。前に書き出したバックアップは、前のマスターパスワードで開きます。','設定を開く',settings),
  h('マスターパスワードを忘れたとき','中身は取り出せません。最初の画面の「マスターパスワードを忘れた」で金庫を消し、覚えているマスターパスワードのバックアップがあれば復元できます。'),
- h('アプリを新しくする','通信できるときに開くと、新しい版を自動で用意します。アプリを終了して開き直すと切り替わります。中身はそのままです。')),el('p',{class:'mut',style:'margin-top:16px'},'てもと金庫 第'+VER+'版'))}
+ h('アプリを新しくする','設定の「更新を確認する」を押すと、新しい版があればその場で切り替わります。先にバックアップを取っておくと安心です。中身はそのままです。','設定を開く',settings)),el('p',{class:'mut',style:'margin-top:16px'},'てもと金庫 第'+VER+'版'))}
+
+/* 更新: 新しい版を確かめ、準備ができたら読み込み直す */
+const newer=async()=>(await caches.keys()).some(k=>+(k.match(/^temoto-kinko-v(\d+)$/)?.[1])>VER);
+async function update(btn){
+ const g=await navigator.serviceWorker?.getRegistration?.();if(!g)throw Error('この開き方では更新できません。公開したアドレスから開いてください。');
+ btn.disabled=true;btn.textContent='確認しています…';
+ try{
+  if(!await newer()){
+   try{await g.update()}catch{throw Error('確認できませんでした。通信できる状態で、もう一度押してください。')}
+   const n=g.installing||g.waiting;
+   if(n){btn.textContent='準備しています…';await new Promise((ok,ng)=>{const e=()=>Error('更新を準備できませんでした。今の版はそのまま使えます。少し時間をおいて、もう一度押してください。'),c=()=>n.state=='activated'?ok():n.state=='redundant'&&ng(e());n.addEventListener('statechange',c);c();setTimeout(()=>ng(e()),60000)})}}
+  if(!await newer())return toast('最新の版です（第'+VER+'版）');
+  try{sessionStorage.setItem(SK+'-up','1')}catch{}
+  gate();location.reload()
+ }finally{btn.disabled=false;btn.textContent='更新を確認する'}}
 
 /* 設定 */
 const exp=guard(async()=>{
@@ -256,6 +274,7 @@ function settings(){
  page('設定',null,'set',
  el('section',{class:'s'},el('h2',{},'バックアップ'),el('p',{class:'mut'},(+get('-bk')?'前回の書き出し: '+new Date(+get('-bk')).toLocaleDateString('ja-JP')+'。':'まだ書き出していません。')+'暗号化されたまま書き出します。開くにはその時点のマスターパスワードが必要です。'),el('button',{id:'exp',class:'main',onclick:exp},'書き出す'),el('button',{id:'imp',onclick:()=>pick(t=>{const[l,i]=pwf('bp','バックアップのマスターパスワード');slot.replaceChildren(el('form',{onsubmit:guard(async()=>{const z=await open(t,i.value),m=new Map(items.map(k=>[k.id,k]));for(const k of z.items)if(!m.has(k.id)||m.get(k.id).up<k.up)m.set(k.id,k);await commit([...m.values()]);put('-ch',Date.now());list();toast('読み込みました')})},l,el('button',{id:'impgo',class:'main'},'今の中身に追加する')))})},'バックアップを読み込む'),slot),
  el('section',{class:'s'},el('h2',{},'ロックとオフライン'),el('label',{},'操作しないとき自動でロックするまで',sel),off),
+ el('section',{class:'s'},el('h2',{},'アプリの更新'),el('p',{class:'mut'},'今は第'+VER+'版です。新しい版があれば、その場で切り替えます。切り替わると、マスターパスワードの入力画面に戻ります。中身はそのままです。'),el('button',{id:'upd',onclick:guard(e=>update(e.currentTarget))},'更新を確認する')),
  el('section',{class:'s'},el('h2',{},'マスターパスワードの変更'),el('form',{onsubmit:guard(async()=>{const w=weak(n.value)||(n.value!=r.value&&'2つの入力が一致していません。');if(w)throw Error(w);await open(get(''),o.value);const salt=b64(rnd(16));await commit(items,{key:await derive(n.value,un(salt),ITER),salt,iter:ITER});put('-ch',Date.now());list();toast('変更しました。バックアップも取り直してください。')})},a,b,c,el('button',{id:'chg'},'変更する'))))}
 $('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;if(dirty){dirty=false;return toast('保存していません。もう一度押すと、保存せずに移動します。')}t=='list'?(q='',list(null)):({imp,help,set:settings})[t]()};$('lock').onclick=()=>gate();
 
@@ -266,6 +285,7 @@ setInterval(()=>stale()&&gate('自動でロックしました。'),5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stale())gate('自動でロックしました。');$('cover').hidden=!(document.hidden&&S)});
 addEventListener('storage',e=>{if(e.key==SK&&S)gate('別の画面で変更されたため、ロックしました。')});
 if(!globalThis.crypto?.subtle||!crypto.randomUUID){$('gate').hidden=false;$('gform').hidden=$('restore').hidden=true;$('gmsg').textContent='この開き方では暗号化が使えません。https のアドレスから開いてください。'}else gate();
-try{if(location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').then(g=>g.addEventListener('updatefound',()=>{const n=g.installing,had=!!navigator.serviceWorker.controller;n?.addEventListener('statechange',()=>{if(n.state=='installed'&&had)toast('新しい版を用意しました。アプリを終了して開き直すと切り替わります。')})})).catch(()=>{})}catch{}
+try{if(sessionStorage.getItem(SK+'-up')){sessionStorage.removeItem(SK+'-up');toast('第'+VER+'版に更新しました')}}catch{}
+try{if(location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').then(g=>g.addEventListener('updatefound',()=>{const n=g.installing,had=!!navigator.serviceWorker.controller;n?.addEventListener('statechange',()=>{if(n.state=='activated'&&had&&!busy)toast('新しい版があります。設定の「更新を確認する」で切り替わります。')})})).catch(()=>{})}catch{}
 }
 </script></body></html>
