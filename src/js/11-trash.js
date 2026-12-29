@@ -209,7 +209,10 @@ function showTrash(tab = view.tab || 'list') {
     el(
       'p',
       { class: 'mut' },
-      '削除してから' + TRASH_DAYS + '日たつと、自動で完全に消えます。' + (many ? '名前を押すと選べます。' : ''),
+      '削除してから' +
+        TRASH_DAYS +
+        '日たつと、自動で完全に消えます。' +
+        (many ? '名前を押すと選べます。' : ''),
     ),
     listEl,
     ...(many ? [el('div', { class: 'two bar' }, restoreButton, purgeButton)] : []),

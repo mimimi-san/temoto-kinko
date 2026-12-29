@@ -1,6 +1,6 @@
 // 初回に全ファイルを端末へ保存し、以後は保存済みのものだけを返す（通信しない）
 // 保存前に index.html の版を確かめ、古いものが混ざったら更新を取りやめる
-const VERSION = 32,
+const VERSION = 33,
   PREFIX = 'temoto-kinko-',
   CACHE = PREFIX + 'v' + VERSION,
   FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];

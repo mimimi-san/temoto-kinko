@@ -694,7 +694,6 @@ main > .bar {
   display: grid;
   gap: 10px;
   pointer-events: none;
-  zoom: 0.86;
   background: var(--bg);
 }
 .pic button,
@@ -714,39 +713,8 @@ main > .bar {
   border: 0;
   padding: 0;
 }
-.pic .warn .mk {
-  flex: none;
-}
 .pic .err {
   margin: 0;
-}
-.mk {
-  display: block;
-  border-radius: 12px;
-  box-shadow:
-    0 0 0 3px var(--bg),
-    0 0 0 6px #d3321f;
-}
-.mt {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 700;
-}
-.mt span {
-  padding: 10px 0;
-  white-space: nowrap;
-}
-.mt .mk {
-  padding: 0;
-}
-.mt .cur {
-  display: block;
-  background: var(--y);
-  color: var(--k);
-  border-radius: 10px;
 }
 .mg {
   background: var(--y);
@@ -768,9 +736,6 @@ main > .bar {
   background: none;
   text-decoration: underline;
 }
-.mg .mk {
-  box-shadow: 0 0 0 3px #d3321f;
-}
 .mh {
   display: flex;
   justify-content: space-between;
@@ -780,21 +745,6 @@ main > .bar {
   padding: 12px 14px;
   border-radius: 10px;
   font-weight: 700;
-}
-.mh .mk {
-  padding: 4px 10px;
-  box-shadow: 0 0 0 3px #d3321f;
-}
-.sxm {
-  position: absolute;
-  right: 10px;
-  top: 9px;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  line-height: 1;
 }
 .hl {
   background: var(--field);
@@ -1409,34 +1359,6 @@ main > .stack .f,
 .mf[open] {
   display: grid;
 }
-.pp {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: center;
-  gap: 4px;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--mut);
-}
-.pp .mk {
-  border-radius: 14px;
-}
-.pp .mk span {
-  display: block;
-  border-radius: 14px;
-  background: var(--k);
-  color: var(--y);
-  font-size: 24px;
-  line-height: 44px;
-}
-.mt {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  font-size: 12px;
-}
-.pic .it .mk {
-  flex: none;
-}
 main:has(> .bar) {
   padding-bottom: 0;
 }
@@ -1542,4 +1464,149 @@ body:has(#gate:not([hidden])) {
   background: color-mix(in srgb, var(--y) 18%, var(--bg));
   box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--y) 18%, var(--bg));
   clip-path: inset(0 -100vmax);
+}
+/* 使い方の図。本物と同じ大きさで、画面の幅いっぱいに出す */
+.step > .pic {
+  grid-column: 1/-1;
+}
+.h .step > p {
+  margin: 0;
+  align-self: center;
+}
+.step {
+  margin-top: 20px;
+}
+.pic {
+  gap: 14px;
+  padding: 14px;
+}
+/* 押すところの赤枠。隣にかからないよう、すぐ外側に細く引く */
+.pic .mk {
+  outline: 3px solid #d3321f;
+  outline-offset: 2px;
+}
+.pic .it.mk,
+.pic .mi.mk {
+  border-radius: 10px;
+  outline-offset: -1px;
+}
+.pic .mk:is(label, .sr) {
+  outline: 0;
+}
+.pic .mk:is(label, .sr) input {
+  outline: 3px solid #d3321f;
+  outline-offset: 2px;
+}
+.pic .it {
+  border: 0;
+  margin: 0;
+}
+.pic .ln {
+  border: 0;
+  background: none;
+}
+.pic pre {
+  background: var(--field);
+}
+.psheet {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 6px;
+}
+.psheet .mi {
+  border: 0;
+  margin: 0;
+}
+.psheet .mi + .mi {
+  border-top: 1px solid var(--line);
+}
+.psheet .mi.mk,
+.psheet .mi.mk + .mi {
+  border-color: transparent;
+}
+.ptabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 60px repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  color: var(--mut);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.ptabs > span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.ptabs > .pplus {
+  background: var(--k);
+  color: var(--y);
+  border-radius: 16px;
+  padding: 10px 0;
+  margin-inline: 4px;
+}
+.mh b {
+  flex: 1;
+}
+.mh > span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  border-radius: 10px;
+}
+.pic .mh .mk {
+  outline-offset: -2px;
+}
+.hg {
+  margin: 28px 0 6px;
+  font-size: 15px;
+  color: var(--mut);
+}
+.tips {
+  margin-top: 20px;
+  padding: 12px 14px;
+}
+.tips ul {
+  list-style: disc;
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
+.tips li {
+  border: 0;
+  padding: 0;
+}
+.tips li + li {
+  margin-top: 6px;
+}
+.pic p,
+.pic h3 {
+  margin: 0 !important;
+}
+.pic .warn button {
+  width: auto;
+}
+.pic .two button {
+  padding-inline: 4px;
+  font-size: 14.5px;
+}
+.pic .mo {
+  border-radius: 12px;
+}
+.pic .mo.mk {
+  min-height: 44px;
+  outline-offset: -1px;
+}
+.pic .it.mk {
+  padding-inline: 8px;
+}
+.pic .it .row {
+  padding-block: 6px;
+}
+.pic:has(> .psheet) {
+  border: 0;
+  padding: 0;
 }

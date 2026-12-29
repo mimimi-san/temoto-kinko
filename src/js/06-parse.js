@@ -51,24 +51,29 @@ const KIND_NAMES = {
 };
 const isMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s),
   isUrl = s => /^https?:\/\/\S+$/i.test(s);
+/* よくある形のメールアドレス。「@」の入ったパスワードと迷うところでは、こちらで見分ける */
+const isPlainMail = s => /^[\w.+-]+@([a-z0-9-]{2,}\.)+[a-z]{2,}$/i.test(s);
 /* 見出しのない行の種類を、並びから推測する */
 function guessKinds(v) {
-  const k = v.map((s, i) => (isUrl(s) ? 'url' : i && /^0\d{1,4}-\d{1,4}-\d{3,4}$/.test(s) ? 'tel' : '')),
+  const k = v.map((s, i) =>
+      isUrl(s) ? 'url' : i && /^0(\d{1,4}-\d{1,4}-\d{3,4}|[789]0\d{8})$/.test(s) ? 'tel' : '',
+    ),
     f = k.flatMap((x, i) => (x ? [] : [i])),
     set = x => {
       k[f.shift()] = x;
     };
   if (f.length) set('name');
-  if (f.length == 1) set('pw');
+  if (f.length == 1) set(isMail(v[f[0]]) ? 'mail' : 'pw');
   else if (f.length > 1) {
     if (isMail(v[f[0]])) set('mail');
     else {
       set('user');
-      if (f.length > 1 && isMail(v[f[0]])) set('mail');
+      if (f.length > 1 ? isMail(v[f[0]]) : f.length && isPlainMail(v[f[0]])) set('mail');
     }
-    set('pw');
+    if (f.length) set('pw');
   }
-  while (f.length) set('memo');
+  /* パスワードより後ろに書いたメールアドレスも、メモにせず読み取る */
+  while (f.length) set(!k.includes('mail') && isMail(v[f[0]]) ? 'mail' : 'memo');
   return k;
 }
 const createCard = folder => ({ folder, lines: [], note: [], on: null });
@@ -204,6 +209,12 @@ function cardToEntry(c) {
   if (!who) warn.push('ID・ユーザー名・メール・電話番号がありません');
   return { ...e, warn, ok: !!(e.pw || who) };
 }
+/* 読み取れる書き方の例。使い方と取り込みの両方で見せる */
+const FORMAT_EXAMPLES = [
+  ['何も付けずに並べたもの', 'Twitter\nsample@example.com\nAbcd-1234'],
+  ['項目の名前と中身を、1行ずつ書いたもの', 'Twitter\nメアド\nsample@example.com\n電話番号\n090-0000-0000'],
+  ['「：」で区切ったもの', 'Twitter\nID：sample_id\nPW：Abcd-1234'],
+];
 const LABEL_HELP = [
   ['名前', '名前、名称、タイトル、サービス名、サービス、name、title'],
   ['よみがな', 'よみがな、よみ、読み仮名、読み方、ふりがな、フリガナ、yomi'],
