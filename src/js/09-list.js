@@ -83,11 +83,13 @@ function showList(f = currentFolder) {
         ),
       );
     else if (f && !ks.length && !its.length)
-      ul.append(el('p', { class: 'mut' }, 'このフォルダは空です。下の＋で追加できます。'));
+      ul.append(el('p', { class: 'mut' }, 'このフォルダは空です。右下の＋で追加できます。'));
   };
   inp.oninput = () => {
     query = inp.value;
     draw();
+    /* 一覧の途中で検索したときも、結果は一番上から見せる */
+    if (findBar.stuck) scroller.scrollTop = 0;
   };
   draw();
   const need = (items.length || folderMap.size) && (+readStore('-ch') || 0) > (+readStore('-bk') || 0),
@@ -148,7 +150,7 @@ function showList(f = currentFolder) {
     f ? () => goUp(parentPath(f)) : null,
     'list',
     ...(f && parentPath(f) ? [breadcrumb(f, goUp)] : []),
-    withClearButton(inp, { focus: false, cls: 'cx sx', what: '検索の文字' }),
+    el('div', { class: 'find' }, withClearButton(inp, { focus: false, cls: 'cx sx', what: '検索の文字' })),
     ...(site
       ? [
           el(
@@ -167,6 +169,81 @@ function showList(f = currentFolder) {
   hold?.();
   enableLift(ul, f || '', k => [k]);
 }
+/**
+ * 検索欄の出し入れ。下へ送ると一覧と一緒に流れて隠れ、上へ戻すと途中でも上の端に出る。
+ * ふだんは普通に流しておき、上へ戻したときだけ上の端に留める。画面を動かす計算をしないので、スクロールは重くならない
+ */
+const findBar = { bar: null, stuck: false, y: 0, height: 0, moved: 0, home: 0, animation: null };
+function releaseFindBar() {
+  const b = findBar;
+  b.animation?.cancel();
+  b.animation = null;
+  b.bar?.classList.remove('stick');
+  b.stuck = b.leaving = false;
+}
+function moveFindBar(show) {
+  const b = findBar,
+    bar = b.bar;
+  if (show) {
+    if (!b.stuck) {
+      b.home = bar.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      bar.classList.add('stick');
+    }
+    b.animation?.cancel();
+    b.stuck = true;
+    b.leaving = false;
+    b.animation = canAnimate()
+      ? bar.animate([{ transform: 'translateY(-100%)' }, { transform: 'none' }], {
+          duration: 220,
+          easing: SLIDE_EASE,
+        })
+      : null;
+    return;
+  }
+  if (!canAnimate()) return releaseFindBar();
+  b.leaving = true;
+  b.animation?.cancel();
+  const a = (b.animation = bar.animate(
+    { transform: 'translateY(-100%)' },
+    { duration: 200, easing: SOFT_EASE, fill: 'forwards' },
+  ));
+  a.finished.then(
+    () => b.animation == a && releaseFindBar(),
+    () => {},
+  );
+}
+scroller.addEventListener(
+  'scroll',
+  () => {
+    const b = findBar,
+      bar = $('view').querySelector(':scope > .find'),
+      /* 端で引っぱって戻る動きを、上へ戻したと思わないようにする */
+      y = Math.max(0, Math.min(scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight)),
+      by = y - b.y,
+      /* 案内が消えるなどで一覧の長さが変わり、位置がずれただけのとき */
+      resized = scroller.scrollHeight != b.height;
+    b.y = y;
+    b.height = scroller.scrollHeight;
+    if (bar != b.bar) {
+      releaseFindBar();
+      b.bar = bar;
+      b.moved = 0;
+      return;
+    }
+    if (!bar) return;
+    /* 本来の場所まで戻ったら、留めるのをやめる。見た目は変わらない */
+    if (b.stuck && y <= b.home) return releaseFindBar();
+    /* 運んでいる間と、指で送ったのではないときは何もしない */
+    if (dragSelect.active || resized || Math.abs(by) > 400) return void (b.moved = 0);
+    b.moved = Math.sign(by) == Math.sign(b.moved) ? b.moved + by : by;
+    if (b.moved < -14 && (!b.stuck || b.leaving)) {
+      const r = bar.getBoundingClientRect();
+      if (b.stuck || r.top < scroller.getBoundingClientRect().top) moveFindBar(true);
+    } else if (b.moved > 14 && b.stuck && !b.leaving && !bar.contains(document.activeElement))
+      moveFindBar(false);
+  },
+  { passive: true },
+);
 const breadcrumb = (f, go) => {
   const t = [];
   for (let p = f; p; p = parentPath(p)) t.unshift(p);

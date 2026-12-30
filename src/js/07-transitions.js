@@ -285,7 +285,7 @@ function watchPresses() {
     /* タブの印が動いている間は、別のタブだけ押せる */
     (tabMove && !tabMove.switched && !e.target.closest?.('#tabs [data-t]')) ||
     /* 一番上へ動いている途中に触れたら、止めるだけにする */
-    (gliding?.toTop && !e.target.closest?.('#tabs'));
+    (gliding?.toTop && !e.target.closest?.('#tabs, #plus'));
   addEventListener(
     'pointerdown',
     e => {
@@ -345,15 +345,16 @@ function makeSwitch() {
   return sw;
 }
 function setUpHaptics() {
-  for (const b of $('tabs').querySelectorAll('button')) {
+  for (const b of [...$('tabs').querySelectorAll('button'), $('plus')]) {
     b.querySelector('.tick')?.remove();
     if (!isIOS || !hapticsEnabled) continue;
     b.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, makeSwitch()));
   }
 }
-$('tabs').addEventListener('click', e => {
-  if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button:not([aria-current])'))
-    try {
-      navigator.vibrate?.(8);
-    } catch {}
-});
+for (const n of ['tabs', 'plus'])
+  $(n).addEventListener('click', e => {
+    if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button:not([aria-current])'))
+      try {
+        navigator.vibrate?.(8);
+      } catch {}
+  });

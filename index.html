@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xZQ0oQUG9Z7vC/ZFC12z+C66zgsFFimpBDvhozbrQH0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zzetofOw/HFcsLwB9ajbSdjcJsvGtsj6tAi390WU44I='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1195,30 +1195,55 @@ header button {
 #app:has(.solo) .solo {
   padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
 }
-#tabs {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 72px repeat(2, minmax(0, 1fr));
-}
-#tabs #plus {
-  align-self: center;
-  justify-self: center;
-  width: 56px;
-  height: 48px;
+/* 右下に浮かせる＋。一覧(検索欄のある画面)だけに出す */
+#plus {
+  position: absolute;
+  z-index: 3;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 78px);
+  width: 58px;
+  height: 58px;
   min-height: 0;
   padding: 0;
-  border-radius: 16px;
+  border-radius: 50%;
+  display: none;
   place-items: center;
-  align-content: center;
-  background: var(--k);
-  color: var(--y);
+  background: var(--y);
+  color: var(--k);
+  box-shadow: 0 3px 12px #0005;
 }
-#tabs #plus .li {
-  width: 28px;
-  height: 28px;
-  padding: 0;
+body:not(.kb) #app:has(#search) #plus {
+  display: grid;
 }
-#tabs #plus {
-  background: var(--tile);
-  color: var(--tile-ink);
+/* 「元に戻す」の案内が出ている間は、その上へよける */
+.sn #plus {
+  bottom: calc(env(safe-area-inset-bottom) + 154px);
+}
+/* 最後の行の「…」が、＋に隠れないようにする */
+main:has(#search) {
+  padding-bottom: 92px;
+}
+.sn main:has(#search) {
+  padding-bottom: 168px;
+}
+.lifting #plus {
+  visibility: hidden;
+}
+.an #plus {
+  animation: plusin 0.2s ease-out;
+  transition:
+    bottom 0.25s cubic-bezier(0.36, 0.66, 0.04, 1),
+    transform 0.25s cubic-bezier(0.36, 0.66, 0.04, 1);
+}
+.an #plus:active {
+  opacity: 1;
+  transform: scale(0.92);
+}
+@keyframes plusin {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
 }
 #snack,
 :is(#dlg, .dg).menu > div {
@@ -1283,7 +1308,26 @@ header button {
   text-underline-offset: 3px;
 }
 #view:has(#search) {
-  padding-top: 12px;
+  padding-top: 4px;
+}
+/* 検索欄の帯。画面の横いっぱいに敷いて、留めている間は後ろの一覧を隠す */
+.find {
+  --l: max(18px, env(safe-area-inset-left));
+  --r: max(18px, env(safe-area-inset-right));
+  position: relative;
+  z-index: 2;
+  margin-inline: calc(-1 * var(--l)) calc(-1 * var(--r));
+  padding: 8px var(--r) 8px var(--l);
+  background: var(--bg);
+}
+.find.stick {
+  position: sticky;
+  top: 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: -1px;
+}
+.lifting .find.stick {
+  position: relative;
 }
 #search,
 #bq {
@@ -1550,7 +1594,7 @@ body:has(#gate:not([hidden])) {
 }
 .ptabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 60px repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
   gap: 4px;
   color: var(--mut);
@@ -1565,12 +1609,16 @@ body:has(#gate:not([hidden])) {
   border-radius: 12px;
   white-space: nowrap;
 }
-.ptabs > .pplus {
-  background: var(--tile);
-  color: var(--tile-ink);
-  border-radius: 16px;
-  padding: 10px 0;
-  margin-inline: 4px;
+.mplus {
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 8px 8px auto;
+  border-radius: 50%;
+  background: var(--y);
+  color: var(--k);
 }
 .mh b {
   flex: 1;
@@ -1671,7 +1719,7 @@ html.tap :is(header, #tabs) {
 .mv #scr {
   background: var(--bg);
 }
-.mv :is(header, #sheet, #snack, #tabs) {
+.mv :is(header, #sheet, #snack, #tabs, #plus) {
   z-index: 3;
 }
 .mvf #scr,
@@ -1912,7 +1960,7 @@ textarea.one {
 <form id="gform"><label>マスターパスワード<input id="mp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label id="l2">もう一度入力<input id="mp2" type="password" autocomplete="off" autocapitalize="off"></label><p id="gerr" class="err" role="alert" hidden></p><button id="gbtn" class="main"></button></form>
 <button id="restore">バックアップから復元</button><button id="forgot">マスターパスワードを忘れた</button><div id="wipe" class="stack" hidden><p><b>この端末の金庫を消して、最初からやり直します。</b>中身は戻せません。バックアップがあれば、消したあとに復元できます。</p><label>「消去」と入力<input id="wt" autocomplete="off"></label><button id="wgo" class="main">金庫を消す</button></div><p id="gnote" class="mut">忘れると誰にも復元できません。紙に書いて、安全な場所に保管してください。</p>
 </div></div>
-<div id="app" hidden><header><div class="pad"><button id="back" aria-label="戻る" hidden><svg class="li" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="ttl"></h2><button id="lock" aria-label="ロック"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5.500 11h13v9.500h-13zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/></svg></button><span id="hd"></span></div></header><div id="scr"><main class="pad" id="view"></main></div><div id="sheet" hidden></div><div id="snack" role="status" hidden></div><nav id="tabs"><button data-t="list"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>一覧</button><button data-t="imp"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v10M8 10.500l4 4 4-4M4.500 19.500h15"/></svg></span>取り込み</button><button id="plus" aria-label="追加"><svg class="li" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-t="help"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 9.500a3 3 0 1 1 4 2.800c-.700.300-1 .800-1 1.700M12 17.500v.100M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/></svg></span>使い方</button><button data-t="set"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg></span>設定</button></nav></div>
+<div id="app" hidden><header><div class="pad"><button id="back" aria-label="戻る" hidden><svg class="li" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="ttl"></h2><button id="lock" aria-label="ロック"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5.500 11h13v9.500h-13zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/></svg></button><span id="hd"></span></div></header><div id="scr"><main class="pad" id="view"></main></div><div id="sheet" hidden></div><div id="snack" role="status" hidden></div><nav id="tabs"><button data-t="list"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>一覧</button><button data-t="imp"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v10M8 10.500l4 4 4-4M4.500 19.500h15"/></svg></span>取り込み</button><button data-t="help"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 9.500a3 3 0 1 1 4 2.800c-.700.300-1 .800-1 1.700M12 17.500v.100M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/></svg></span>使い方</button><button data-t="set"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg></span>設定</button></nav><button id="plus" aria-label="追加"><svg class="li" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <input id="file" type="file" hidden><div id="dlg" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="dmsg"></div></div><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';
@@ -1923,7 +1971,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 47,
+  APP_VERSION = 48,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -3877,7 +3925,7 @@ function watchPresses() {
     /* タブの印が動いている間は、別のタブだけ押せる */
     (tabMove && !tabMove.switched && !e.target.closest?.('#tabs [data-t]')) ||
     /* 一番上へ動いている途中に触れたら、止めるだけにする */
-    (gliding?.toTop && !e.target.closest?.('#tabs'));
+    (gliding?.toTop && !e.target.closest?.('#tabs, #plus'));
   addEventListener(
     'pointerdown',
     e => {
@@ -3937,18 +3985,19 @@ function makeSwitch() {
   return sw;
 }
 function setUpHaptics() {
-  for (const b of $('tabs').querySelectorAll('button')) {
+  for (const b of [...$('tabs').querySelectorAll('button'), $('plus')]) {
     b.querySelector('.tick')?.remove();
     if (!isIOS || !hapticsEnabled) continue;
     b.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, makeSwitch()));
   }
 }
-$('tabs').addEventListener('click', e => {
-  if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button:not([aria-current])'))
-    try {
-      navigator.vibrate?.(8);
-    } catch {}
-});
+for (const n of ['tabs', 'plus'])
+  $(n).addEventListener('click', e => {
+    if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button:not([aria-current])'))
+      try {
+        navigator.vibrate?.(8);
+      } catch {}
+  });
 
 /* ===== 08-common.js ===== */
 const normalizeText = s => s.normalize('NFKC').toLowerCase(),
@@ -5041,7 +5090,7 @@ function showMenu(title, sub, actions) {
 const headerButton = (id, label, icon, go) =>
   el('button', { type: 'button', id, 'aria-label': label, onclick: go }, icon ? lineIcon(icon, 26) : label);
 
-/* 下の真ん中の＋。どの画面からでも、今いる場所に加えられる。入力の途中のものは壊さない */
+/* 一覧の右下の＋。今いる場所に加えられる。入力の途中のものは壊さない */
 $('plus').onclick = () => {
   if (currentTab == 'list' && (dirty || view.kind == 'bulk'))
     return toast('先に、今の入力を保存するか破棄してください。');
@@ -5276,11 +5325,13 @@ function showList(f = currentFolder) {
         ),
       );
     else if (f && !ks.length && !its.length)
-      ul.append(el('p', { class: 'mut' }, 'このフォルダは空です。下の＋で追加できます。'));
+      ul.append(el('p', { class: 'mut' }, 'このフォルダは空です。右下の＋で追加できます。'));
   };
   inp.oninput = () => {
     query = inp.value;
     draw();
+    /* 一覧の途中で検索したときも、結果は一番上から見せる */
+    if (findBar.stuck) scroller.scrollTop = 0;
   };
   draw();
   const need = (items.length || folderMap.size) && (+readStore('-ch') || 0) > (+readStore('-bk') || 0),
@@ -5341,7 +5392,7 @@ function showList(f = currentFolder) {
     f ? () => goUp(parentPath(f)) : null,
     'list',
     ...(f && parentPath(f) ? [breadcrumb(f, goUp)] : []),
-    withClearButton(inp, { focus: false, cls: 'cx sx', what: '検索の文字' }),
+    el('div', { class: 'find' }, withClearButton(inp, { focus: false, cls: 'cx sx', what: '検索の文字' })),
     ...(site
       ? [
           el(
@@ -5360,6 +5411,81 @@ function showList(f = currentFolder) {
   hold?.();
   enableLift(ul, f || '', k => [k]);
 }
+/**
+ * 検索欄の出し入れ。下へ送ると一覧と一緒に流れて隠れ、上へ戻すと途中でも上の端に出る。
+ * ふだんは普通に流しておき、上へ戻したときだけ上の端に留める。画面を動かす計算をしないので、スクロールは重くならない
+ */
+const findBar = { bar: null, stuck: false, y: 0, height: 0, moved: 0, home: 0, animation: null };
+function releaseFindBar() {
+  const b = findBar;
+  b.animation?.cancel();
+  b.animation = null;
+  b.bar?.classList.remove('stick');
+  b.stuck = b.leaving = false;
+}
+function moveFindBar(show) {
+  const b = findBar,
+    bar = b.bar;
+  if (show) {
+    if (!b.stuck) {
+      b.home = bar.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      bar.classList.add('stick');
+    }
+    b.animation?.cancel();
+    b.stuck = true;
+    b.leaving = false;
+    b.animation = canAnimate()
+      ? bar.animate([{ transform: 'translateY(-100%)' }, { transform: 'none' }], {
+          duration: 220,
+          easing: SLIDE_EASE,
+        })
+      : null;
+    return;
+  }
+  if (!canAnimate()) return releaseFindBar();
+  b.leaving = true;
+  b.animation?.cancel();
+  const a = (b.animation = bar.animate(
+    { transform: 'translateY(-100%)' },
+    { duration: 200, easing: SOFT_EASE, fill: 'forwards' },
+  ));
+  a.finished.then(
+    () => b.animation == a && releaseFindBar(),
+    () => {},
+  );
+}
+scroller.addEventListener(
+  'scroll',
+  () => {
+    const b = findBar,
+      bar = $('view').querySelector(':scope > .find'),
+      /* 端で引っぱって戻る動きを、上へ戻したと思わないようにする */
+      y = Math.max(0, Math.min(scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight)),
+      by = y - b.y,
+      /* 案内が消えるなどで一覧の長さが変わり、位置がずれただけのとき */
+      resized = scroller.scrollHeight != b.height;
+    b.y = y;
+    b.height = scroller.scrollHeight;
+    if (bar != b.bar) {
+      releaseFindBar();
+      b.bar = bar;
+      b.moved = 0;
+      return;
+    }
+    if (!bar) return;
+    /* 本来の場所まで戻ったら、留めるのをやめる。見た目は変わらない */
+    if (b.stuck && y <= b.home) return releaseFindBar();
+    /* 運んでいる間と、指で送ったのではないときは何もしない */
+    if (dragSelect.active || resized || Math.abs(by) > 400) return void (b.moved = 0);
+    b.moved = Math.sign(by) == Math.sign(b.moved) ? b.moved + by : by;
+    if (b.moved < -14 && (!b.stuck || b.leaving)) {
+      const r = bar.getBoundingClientRect();
+      if (b.stuck || r.top < scroller.getBoundingClientRect().top) moveFindBar(true);
+    } else if (b.moved > 14 && b.stuck && !b.leaving && !bar.contains(document.activeElement))
+      moveFindBar(false);
+  },
+  { passive: true },
+);
 const breadcrumb = (f, go) => {
   const t = [];
   for (let p = f; p; p = parentPath(p)) t.unshift(p);
@@ -8492,7 +8618,7 @@ function showHelp() {
         'div',
         { class: 'ptabs' },
         ...[...$('tabs').querySelectorAll('button')].map((b, k) => {
-          const c = el('span', { class: b.id == 'plus' ? 'pplus' : '' });
+          const c = el('span', {});
           c.append(...[...b.childNodes].filter(n => n.tagName != 'LABEL').map(n => n.cloneNode(true)));
           return k == hit ? mk(c) : c;
         }),
@@ -8515,9 +8641,12 @@ function showHelp() {
       ['選んで移動・連携・削除', 'check'],
       ['まとめて編集', 'multi'],
     ],
-    pressPlus = () => ['下の真ん中の「＋」を押します。', tabs(2)],
+    pressPlus = () => {
+      const plus = el('span', { class: 'mplus' }, $('plus').firstElementChild.cloneNode(true));
+      return ['「一覧」を開いて、右下の「＋」を押します。', el('div', {}, mk(plus), tabs())];
+    },
     pressMore = () => ['一覧の右上の「…」を押します。', head('てもと金庫', 'more')],
-    openSettings = () => ['下の「設定」を押します。', tabs(4)];
+    openSettings = () => ['下の「設定」を押します。', tabs(3)];
   /**
    * 説明1つ。steps は [文, ...図] の並び、notes は手順のあとに添える補足
    */
@@ -8686,7 +8815,7 @@ function showHelp() {
         '名前の一部を入れるだけで見つかります。',
         [
           [
-            '一覧の上の欄に、文字を入れます。',
+            '一覧の上の欄に、文字を入れます。隠れているときは、一覧を少し下へ引くと出てきます。',
             mk(el('div', { class: 'sr' }, el('input', { value: 'ついったー', readOnly: true }))),
             it('Twitter', 'sample_id'),
           ],

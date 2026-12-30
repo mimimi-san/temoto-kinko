@@ -64,7 +64,7 @@ function showHelp() {
         'div',
         { class: 'ptabs' },
         ...[...$('tabs').querySelectorAll('button')].map((b, k) => {
-          const c = el('span', { class: b.id == 'plus' ? 'pplus' : '' });
+          const c = el('span', {});
           c.append(...[...b.childNodes].filter(n => n.tagName != 'LABEL').map(n => n.cloneNode(true)));
           return k == hit ? mk(c) : c;
         }),
@@ -87,9 +87,12 @@ function showHelp() {
       ['選んで移動・連携・削除', 'check'],
       ['まとめて編集', 'multi'],
     ],
-    pressPlus = () => ['下の真ん中の「＋」を押します。', tabs(2)],
+    pressPlus = () => {
+      const plus = el('span', { class: 'mplus' }, $('plus').firstElementChild.cloneNode(true));
+      return ['「一覧」を開いて、右下の「＋」を押します。', el('div', {}, mk(plus), tabs())];
+    },
     pressMore = () => ['一覧の右上の「…」を押します。', head('てもと金庫', 'more')],
-    openSettings = () => ['下の「設定」を押します。', tabs(4)];
+    openSettings = () => ['下の「設定」を押します。', tabs(3)];
   /**
    * 説明1つ。steps は [文, ...図] の並び、notes は手順のあとに添える補足
    */
@@ -258,7 +261,7 @@ function showHelp() {
         '名前の一部を入れるだけで見つかります。',
         [
           [
-            '一覧の上の欄に、文字を入れます。',
+            '一覧の上の欄に、文字を入れます。隠れているときは、一覧を少し下へ引くと出てきます。',
             mk(el('div', { class: 'sr' }, el('input', { value: 'ついったー', readOnly: true }))),
             it('Twitter', 'sample_id'),
           ],

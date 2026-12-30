@@ -87,7 +87,7 @@ function showMenu(title, sub, actions) {
 const headerButton = (id, label, icon, go) =>
   el('button', { type: 'button', id, 'aria-label': label, onclick: go }, icon ? lineIcon(icon, 26) : label);
 
-/* 下の真ん中の＋。どの画面からでも、今いる場所に加えられる。入力の途中のものは壊さない */
+/* 一覧の右下の＋。今いる場所に加えられる。入力の途中のものは壊さない */
 $('plus').onclick = () => {
   if (currentTab == 'list' && (dirty || view.kind == 'bulk'))
     return toast('先に、今の入力を保存するか破棄してください。');

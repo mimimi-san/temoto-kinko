@@ -1186,30 +1186,55 @@ header button {
 #app:has(.solo) .solo {
   padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
 }
-#tabs {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 72px repeat(2, minmax(0, 1fr));
-}
-#tabs #plus {
-  align-self: center;
-  justify-self: center;
-  width: 56px;
-  height: 48px;
+/* 右下に浮かせる＋。一覧(検索欄のある画面)だけに出す */
+#plus {
+  position: absolute;
+  z-index: 3;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 78px);
+  width: 58px;
+  height: 58px;
   min-height: 0;
   padding: 0;
-  border-radius: 16px;
+  border-radius: 50%;
+  display: none;
   place-items: center;
-  align-content: center;
-  background: var(--k);
-  color: var(--y);
+  background: var(--y);
+  color: var(--k);
+  box-shadow: 0 3px 12px #0005;
 }
-#tabs #plus .li {
-  width: 28px;
-  height: 28px;
-  padding: 0;
+body:not(.kb) #app:has(#search) #plus {
+  display: grid;
 }
-#tabs #plus {
-  background: var(--tile);
-  color: var(--tile-ink);
+/* 「元に戻す」の案内が出ている間は、その上へよける */
+.sn #plus {
+  bottom: calc(env(safe-area-inset-bottom) + 154px);
+}
+/* 最後の行の「…」が、＋に隠れないようにする */
+main:has(#search) {
+  padding-bottom: 92px;
+}
+.sn main:has(#search) {
+  padding-bottom: 168px;
+}
+.lifting #plus {
+  visibility: hidden;
+}
+.an #plus {
+  animation: plusin 0.2s ease-out;
+  transition:
+    bottom 0.25s cubic-bezier(0.36, 0.66, 0.04, 1),
+    transform 0.25s cubic-bezier(0.36, 0.66, 0.04, 1);
+}
+.an #plus:active {
+  opacity: 1;
+  transform: scale(0.92);
+}
+@keyframes plusin {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
 }
 #snack,
 :is(#dlg, .dg).menu > div {
@@ -1274,7 +1299,26 @@ header button {
   text-underline-offset: 3px;
 }
 #view:has(#search) {
-  padding-top: 12px;
+  padding-top: 4px;
+}
+/* 検索欄の帯。画面の横いっぱいに敷いて、留めている間は後ろの一覧を隠す */
+.find {
+  --l: max(18px, env(safe-area-inset-left));
+  --r: max(18px, env(safe-area-inset-right));
+  position: relative;
+  z-index: 2;
+  margin-inline: calc(-1 * var(--l)) calc(-1 * var(--r));
+  padding: 8px var(--r) 8px var(--l);
+  background: var(--bg);
+}
+.find.stick {
+  position: sticky;
+  top: 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: -1px;
+}
+.lifting .find.stick {
+  position: relative;
 }
 #search,
 #bq {
@@ -1541,7 +1585,7 @@ body:has(#gate:not([hidden])) {
 }
 .ptabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 60px repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
   gap: 4px;
   color: var(--mut);
@@ -1556,12 +1600,16 @@ body:has(#gate:not([hidden])) {
   border-radius: 12px;
   white-space: nowrap;
 }
-.ptabs > .pplus {
-  background: var(--tile);
-  color: var(--tile-ink);
-  border-radius: 16px;
-  padding: 10px 0;
-  margin-inline: 4px;
+.mplus {
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 8px 8px auto;
+  border-radius: 50%;
+  background: var(--y);
+  color: var(--k);
 }
 .mh b {
   flex: 1;
@@ -1662,7 +1710,7 @@ html.tap :is(header, #tabs) {
 .mv #scr {
   background: var(--bg);
 }
-.mv :is(header, #sheet, #snack, #tabs) {
+.mv :is(header, #sheet, #snack, #tabs, #plus) {
   z-index: 3;
 }
 .mvf #scr,
