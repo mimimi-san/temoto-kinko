@@ -159,6 +159,48 @@ function showSettings() {
       ),
     );
   markTheme();
+  const markMotion = () => {
+      for (const b of motionButtons) {
+        const on = (b.dataset.v == 'on') == motionEnabled;
+        b.className = on ? 'main' : '';
+        b.setAttribute('aria-pressed', String(on));
+      }
+    },
+    motionButtons = [
+      ['on', 'つける'],
+      ['off', 'つけない'],
+    ].map(([v, label]) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          id: 'mo-' + v,
+          'data-v': v,
+          onclick: () => {
+            motionEnabled = v == 'on';
+            applyMotion();
+            markMotion();
+            tryStore('-motion', v);
+          },
+        },
+        label,
+      ),
+    );
+  markMotion();
+  /* 時計を押す機能は手元のiPhoneでしか確かめられないので、何が起きたかを見られるようにする */
+  const tapLog = el('pre', { id: 'taplog' }),
+    drawTapLog = () => {
+      tapLog.textContent = [
+        statusTap.on ? '待機中' : statusTap.allowed ? '休み中' : '使えません',
+        '位置 ' + Math.round(scrollY) + ' / 余り ' + (document.documentElement.scrollHeight - innerHeight),
+        'ホーム画面から: ' +
+          (isStandalone() ? 'はい' : 'いいえ') +
+          ' / iPhone: ' +
+          (isIOS ? 'はい' : 'いいえ'),
+        ...(statusTap.log.length ? statusTap.log : ['まだ何も起きていません']),
+      ].join('\n');
+    };
+  statusTap.onlog = drawTapLog;
   const pwf = (id, l) => {
     const i = el('input', { id, type: 'password', autocomplete: 'off', required: true, 'aria-label': l });
     return [el('label', {}, l, withClearButton(i, { what: l })), i];
@@ -277,6 +319,19 @@ function showSettings() {
     el(
       'section',
       { class: 's' },
+      el('h2', {}, '画面の動き'),
+      el('div', { class: 'two', role: 'group', 'aria-label': '画面の動き' }, ...motionButtons),
+      el(
+        'p',
+        { class: 'mut' },
+        reducedMotion.matches
+          ? 'スマホの「視差効果を減らす」がオンなので、今は動きません。'
+          : '画面が横に動くのが気になるときは「つけない」にしてください。',
+      ),
+    ),
+    el(
+      'section',
+      { class: 's' },
       el('h2', {}, 'ロックとオフライン'),
       el('label', {}, '操作しないとき自動でロックするまで', sel),
       off,
@@ -304,6 +359,17 @@ function showSettings() {
         '新しい版があれば、途中の版を飛ばして最新版に切り替えます。切り替わると、マスターパスワードの入力画面に戻ります。中身はそのままです。',
       ),
       el('button', { id: 'upd', onclick: guard(e => updateApp(e.currentTarget)) }, '更新を確認する'),
+    ),
+    el(
+      'details',
+      { class: 'gen', id: 'tapd', ontoggle: drawTapLog },
+      el('summary', {}, '時計を押して上に戻る機能の確認'),
+      el(
+        'p',
+        {},
+        'ここを開いたまま、時計のあたりを押してください。うまくいけば、下に「上へ動いた」と出て、画面が一番上に戻ります。出ないときは、この画面の写真を送ってください。',
+      ),
+      tapLog,
     ),
     el(
       'section',

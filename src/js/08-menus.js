@@ -32,6 +32,7 @@ const lineIcon = (name, size = 24) => {
  */
 function showMenu(title, sub, actions) {
   closeDialog();
+  dropDialogGhost();
   document.activeElement?.blur?.();
   const openedAt = Date.now(),
     ready = () => Date.now() - openedAt > 250,

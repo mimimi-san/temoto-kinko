@@ -150,7 +150,7 @@ function showDetail(id, ret = backToList) {
       ]),
     ),
   );
-  view = { kind: 'detail', re: () => showDetail(id, ret) };
+  view = { kind: 'detail', id, re: () => showDetail(id, ret) };
   showUndoSnack();
 }
 function generatePassword(n, sym) {

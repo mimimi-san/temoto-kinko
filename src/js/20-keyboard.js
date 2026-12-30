@@ -170,8 +170,7 @@ function fitToKeyboard() {
     fitToKeyboard.on = false;
     R.removeProperty('--vh');
     if (visualView.offsetTop < 1 || d <= 100) R.removeProperty('--vt');
-    if (d <= 100 && scrollY != (statusTap.on ? statusTap.offset : 0))
-      scrollTo(0, statusTap.on ? statusTap.offset : 0);
+    if (d <= 100 && scrollY && !statusTap.on) scrollTo(0, 0);
   }
 }
 if (visualView) {
@@ -210,6 +209,7 @@ document.addEventListener(
       q = e.changedTouches[0];
     if (
       !touchStartPoint ||
+      e.defaultPrevented ||
       !isTextField(a) ||
       a.readOnly ||
       a.disabled ||
@@ -257,91 +257,105 @@ function jumpToTop() {
   scroller.scrollTop = 0;
 }
 /* 時計のあたりを押すと、一番上へ戻る（ホーム画面から開いたiPhoneだけ）。
-   押したことはアプリに届かず、iPhoneはページ全体を一番上へ戻そうとするだけ。
-   そこで、ページ全体を見えない分だけ下げておき、勝手に0へ戻ったら押されたとみなす */
+   押したことはアプリに届かず、iPhoneがページ全体を一番上へゆっくり動かすだけ。
+   そこで、ページ全体を見えない分だけ下げておき、触っていないのに上へ動き出したら、押されたとみなす。
+   見える部品は全部固定してあるので、画面は動かない */
 const statusTap = {
-  offset: 8,
-  allowed: false,
+  offset: 40,
+  allowed: isIOS && isStandalone(),
   on: false,
   quietUntil: 0,
-  touching: false,
+  fingers: 0,
   lastTouch: 0,
+  settleTimer: 0,
   stuck: 0,
   start: null,
+  log: [],
   /* 金庫を開けていて、入力中でないときだけ使う。入力中はキーボードの動きに影響しないよう元の形にする */
   sync() {
     const on = this.allowed && !!session && !document.body.classList.contains('kb');
     if (on == this.on) return;
     this.on = on;
     document.documentElement.classList.toggle('tap', on);
-    this.quiet(600);
-    if (on) this.reset();
-    else scrollTo(0, 0);
+    if (on) this.settle(0, 300);
+    else {
+      clearTimeout(this.settleTimer);
+      scrollTo(0, 0);
+    }
   },
-  /* 向きを変えたときなど、押していないのに位置がずれる間は見張りを休む */
-  quiet(ms) {
-    this.quietUntil = Date.now() + ms;
-    setTimeout(() => this.reset(), ms - 100);
+  /* 待つ位置へ戻す。iPhoneの動きを途中で打ち消さないよう、落ち着くまで待つ */
+  settle(wait, quiet) {
+    this.quietUntil = Date.now() + wait + quiet;
+    clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(() => {
+      if (this.on && Math.abs(scrollY - this.offset) > 0.5) scrollTo(0, this.offset);
+    }, wait);
   },
-  disable() {
-    this.allowed = false;
-    this.sync();
-    tryStore('-tap', 'off');
+  note(text) {
+    const d = new Date();
+    this.log = [d.toLocaleTimeString('ja-JP') + ' ' + text, ...this.log].slice(0, 6);
+    this.onlog?.();
   },
-  reset() {
-    if (this.on && !this.touching && !fitToKeyboard.on && Math.abs(scrollY - this.offset) > 0.5)
-      scrollTo(0, this.offset);
+  onScroll() {
+    if (!this.on || scrollY > this.offset - 1) return;
+    /* 見張りを休んでいる間にずれたら、落ち着いてから待つ位置へ戻すだけ */
+    if (Date.now() < this.quietUntil) return this.settle(400, 200);
+    /* 触った知らせが途切れたままのことがあるので、古いものは数えない */
+    const touching = this.fingers > 0 && Date.now() - this.lastTouch < 1500,
+      typing = fitToKeyboard.on || isTextField(document.activeElement);
+    this.note(
+      '上へ動いた ' +
+        this.offset +
+        '→' +
+        Math.round(scrollY) +
+        (touching ? '（指あり）' : typing ? '（入力中）' : ''),
+    );
+    if (!touching && !typing) jumpToTop();
+    this.settle(700, 200);
   },
-};
-statusTap.allowed = isIOS && isStandalone() && readStore('-tap') != 'off';
-if (statusTap.allowed) {
-  let settle = 0;
-  addEventListener(
-    'scroll',
-    e => {
-      if (e.target != document || !statusTap.on) return;
-      const now = Date.now(),
-        idle = !statusTap.touching && now - statusTap.lastTouch > 400 && now > statusTap.quietUntil;
-      if (idle && scrollY < 1 && !fitToKeyboard.on && !isTextField(document.activeElement)) jumpToTop();
-      clearTimeout(settle);
-      settle = setTimeout(() => statusTap.reset(), 120);
-    },
-    { passive: true, capture: true },
-  );
-  document.addEventListener(
-    'touchstart',
-    e => {
-      const t = e.touches[0];
-      statusTap.touching = true;
-      statusTap.start =
-        e.touches.length == 1 && scroller.contains(e.target) && !e.target.closest('input,textarea,select')
-          ? { y: t.clientY, x: t.clientX, top: scroller.scrollTop }
-          : null;
-    },
-    { passive: true, capture: true },
-  );
-  const end = e => {
-    if (e.touches.length) return;
-    statusTap.touching = false;
-    statusTap.lastTouch = Date.now();
-    setTimeout(() => statusTap.reset(), 500);
-    /* 念のため: 払っても一覧が動かないことが続いたら、この仕組みがじゃまをしているとみて止める */
-    const from = statusTap.start,
-      t = e.changedTouches[0];
-    if (!from || e.type != 'touchend') return;
+  /* 一覧のスクロールをじゃましていたら、開き直すまで止める */
+  checkStuck(t) {
+    const from = this.start;
+    this.start = null;
+    if (!from) return;
     const d = from.y - t.clientY,
       room = d > 0 ? scroller.scrollHeight - scroller.clientHeight - from.top : from.top;
-    if (Math.abs(d) < 60 || Math.abs(t.clientX - from.x) > 40 || room < 30) return;
-    statusTap.stuck = Math.abs(scroller.scrollTop - from.top) < 1 ? statusTap.stuck + 1 : 0;
-    if (statusTap.stuck >= 2) statusTap.disable();
-  };
-  document.addEventListener('touchend', end, { passive: true, capture: true });
-  document.addEventListener('touchcancel', end, { passive: true, capture: true });
+    if (Math.abs(d) < 80 || Math.abs(t.clientX - from.x) > 40 || room < 60) return;
+    this.stuck = Math.abs(scroller.scrollTop - from.top) < 1 ? this.stuck + 1 : 0;
+    if (this.stuck < 3) return;
+    this.allowed = false;
+    this.note('スクロールのじゃまになったので止めました');
+    this.sync();
+  },
+};
+/* 前の版が残した「止めた」の印は使わない */
+removeStore('-tap');
+if (statusTap.allowed) {
+  addEventListener('scroll', e => e.target == document && statusTap.onScroll(), {
+    passive: true,
+    capture: true,
+  });
+  for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel'])
+    addEventListener(
+      n,
+      e => {
+        statusTap.fingers = e.touches.length;
+        statusTap.lastTouch = Date.now();
+        const t = e.changedTouches[0];
+        if (n == 'touchstart')
+          statusTap.start =
+            e.touches.length == 1 && scroller.contains(e.target) && !e.target.closest('input,textarea,select')
+              ? { y: t.clientY, x: t.clientX, top: scroller.scrollTop }
+              : null;
+        else if (n == 'touchend') statusTap.checkStuck(t);
+      },
+      { passive: true, capture: true },
+    );
   const watch = new MutationObserver(() => statusTap.sync());
   watch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   watch.observe($('app'), { attributes: true, attributeFilter: ['hidden'] });
-  addEventListener('resize', () => statusTap.on && statusTap.quiet(600));
-  document.addEventListener('visibilitychange', () => statusTap.on && statusTap.quiet(600));
+  addEventListener('resize', () => statusTap.on && statusTap.settle(400, 300));
+  document.addEventListener('visibilitychange', () => statusTap.on && statusTap.settle(400, 300));
 }
 /* 時計のすぐ下の黄色い帯でも、同じように戻る */
 {

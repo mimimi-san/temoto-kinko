@@ -4,6 +4,7 @@ const isIOS =
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1);
 function lockVault(msg) {
+  stopAllMotion();
   if (inHelp) saveHelpState();
   inHelp = false;
   tabPages = {};

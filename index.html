@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jhm2kH3Nzifl4jnFx0D5qHlW/MqNqV+gOh7SQyJWroU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ihKm5VH3l41WcmitdC7LAscicdEXliLgQ6EJFel3v48='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1059,7 +1059,7 @@ section.s:first-child {
 }
 .dl0 {
 }
-#dlg {
+:is(#dlg, .dg) {
   position: fixed;
   left: 0;
   right: 0;
@@ -1072,7 +1072,7 @@ section.s:first-child {
   place-items: center;
   padding: 24px;
 }
-#dlg > div {
+:is(#dlg, .dg) > div {
   background: var(--bg);
   color: var(--ink);
   border-radius: 16px;
@@ -1085,17 +1085,17 @@ section.s:first-child {
   gap: 14px;
   box-shadow: 0 12px 40px #0006;
 }
-#dlg p {
+:is(#dlg, .dg) p {
   white-space: pre-wrap;
 }
-#dlg .st1 {
+:is(#dlg, .dg) .st1 {
   font-weight: 700;
   font-size: 18px;
 }
-#dlg .two button {
+:is(#dlg, .dg) .two button {
   min-height: 52px;
 }
-#dlg button.del {
+:is(#dlg, .dg) button.del {
   background: #b3261e;
   color: #fff;
 }
@@ -1208,10 +1208,10 @@ header button {
   color: var(--tile-ink);
 }
 #snack,
-#dlg.menu > div {
+:is(#dlg, .dg).menu > div {
   border: 1px solid var(--line);
 }
-#app:has(main > .bar) #snack {
+#app:has(#view > .bar) #snack {
   bottom: calc(env(safe-area-inset-bottom) + 142px);
 }
 .it {
@@ -1316,11 +1316,11 @@ main > .stack .f,
   border-radius: 0;
   background: none;
 }
-#dlg.menu {
+:is(#dlg, .dg).menu {
   place-items: end center;
   padding: 0;
 }
-#dlg.menu > div {
+:is(#dlg, .dg).menu > div {
   max-width: 560px;
   border-radius: 20px 20px 0 0;
   padding: 16px 0 calc(env(safe-area-inset-bottom) + 12px);
@@ -1626,7 +1626,7 @@ body:has(#gate:not([hidden])) {
 /* 時計のあたりを押したことに気づくため、ページ全体を見えない分だけ動けるようにする。
    見える部品は全部固定してあるので、画面は動かない */
 html.tap {
-  height: calc(100% + 8px);
+  height: calc(100% + 80px);
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -1635,6 +1635,71 @@ html.tap::-webkit-scrollbar {
 }
 html.tap :is(header, #tabs) {
   touch-action: none;
+}
+/* ---- 画面の動き ---- */
+.gh {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: none;
+}
+.mv #app {
+  overflow: hidden;
+}
+.mv #scr {
+  background: var(--bg);
+}
+.mv :is(header, #sheet, #snack, #tabs) {
+  z-index: 3;
+}
+.mvf #scr,
+.mvb .gh {
+  z-index: 1;
+  box-shadow: 0 0 24px #0004;
+}
+.dg {
+  pointer-events: none;
+}
+.an #dlg {
+  animation: fade 0.18s both;
+}
+.an #dlg.menu > div {
+  animation: rise 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.an #dlg:not(.menu) > div {
+  animation: pop 0.2s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.an :is(#toast, #snack) {
+  animation: lift 0.2s ease-out both;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.95);
+  }
+}
+@keyframes lift {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+.dgb {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent, #0008 72px);
 }
 </style></head><body>
 <div id="gate" hidden><div class="pad">
@@ -1654,7 +1719,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 37,
+  APP_VERSION = 38,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -1995,6 +2060,7 @@ let dialogResolve = null;
 function closeDialog(v = null) {
   const f = dialogResolve;
   dialogResolve = null;
+  fadeOutDialog();
   $('dlg').hidden = true;
   $('dlg').className = '';
   $('dlg').firstElementChild.replaceChildren();
@@ -2002,6 +2068,7 @@ function closeDialog(v = null) {
 }
 function showDialog(title, message, buttons, extra) {
   closeDialog();
+  dropDialogGhost();
   document.activeElement?.blur?.();
   const openedAt = Date.now(),
     mk = ([l, v, c]) =>
@@ -2059,6 +2126,7 @@ const isIOS =
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1);
 function lockVault(msg) {
+  stopAllMotion();
   if (inHelp) saveHelpState();
   inHelp = false;
   tabPages = {};
@@ -3127,6 +3195,7 @@ const markCurrentTab = () => {
     b.dataset.t == currentTab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
 };
 function switchTab(tab) {
+  stopAllMotion();
   stopMomentum();
   if (tab == currentTab) return;
   const p = tabPages[tab];
@@ -3210,6 +3279,7 @@ function holdPlace() {
   };
 }
 function renderPage(t, back, tab, ...c) {
+  prepareSlide(tab);
   stopMomentum();
   /* 一覧を離れるときの位置を覚えておき、戻ったときに使う */
   if (currentTab == 'list' && view.kind == 'list') listScroll[view.f] = scroller.scrollTop;
@@ -3237,6 +3307,181 @@ function renderPage(t, back, tab, ...c) {
   markCurrentTab();
   $('view').replaceChildren(...c);
   scroller.scrollTop = 0;
+}
+
+/* ===== 07-transitions.js ===== */
+/* 画面を切り替えるときの動き。奥へ進むと右から、戻ると右へ抜ける（iPhoneのほかのアプリと同じ向き）
+   切り替えそのものは今までどおりその場で終わらせ、前の画面の抜け殻を使って見た目だけを動かす。
+   だから、途中で何が起きても finishSlide() を呼べば、いつでも正しい画面だけが残る */
+let motionEnabled = readStore('-motion') != 'off',
+  slide = null,
+  pendingSlide = null,
+  goingBack = false,
+  pressBlocked = false,
+  dialogGhost = null;
+const SLIDE_MS = 300,
+  SLIDE_EASE = 'cubic-bezier(.32,.72,0,1)',
+  canAnimate = () => motionEnabled && !reducedMotion.matches && !document.hidden && !!scroller.animate;
+/* 画面の深さ。大きいほうへ移るときは「進む」、小さいほうへは「戻る」 */
+const pageDepth = v =>
+  ({
+    list: 10 + (v.f ? v.f.split(PATH_SEPARATOR).length : 0),
+    sel: 10 + (v.f ? v.f.split(PATH_SEPARATOR).length : 0),
+    tidy: 10,
+    trash: 40,
+    detail: 40,
+    edit: 50,
+    folder: 50,
+    bulk: 50,
+    move: 60,
+  })[v.kind] || 0;
+const slideDirection = (from, to, back) => {
+  if (!from.kind || !to.kind) return 0;
+  const d = pageDepth(to) - pageDepth(from);
+  if (from.kind == 'detail' && to.kind == 'detail') return back ? -1 : from.id == to.id ? 0 : 1;
+  return Math.sign(d);
+};
+/* renderPage が画面を差し替える直前に呼ぶ。動かすかどうかは、新しい画面が決まってから判断する */
+function prepareSlide(tab) {
+  finishSlide();
+  if (pendingSlide || !session || $('app').hidden || currentTab != tab || !view.kind || !canAnimate()) return;
+  const p = (pendingSlide = {
+    from: view,
+    back: goingBack,
+    top: scroller.offsetTop,
+    height: scroller.offsetHeight,
+    y: scroller.scrollTop,
+    padding: getComputedStyle($('view')).padding,
+    nodes: [...$('view').childNodes],
+  });
+  queueMicrotask(() => {
+    if (pendingSlide != p) return;
+    pendingSlide = null;
+    const dir = session && currentTab == tab ? slideDirection(p.from, view, p.back) : 0;
+    if (dir) startSlide(p, dir);
+  });
+}
+function startSlide(p, dir) {
+  const shell = el('main', { class: 'pad' }, ...p.nodes.filter(n => !n.isConnected)),
+    ghost = el('div', { class: 'gh', 'aria-hidden': 'true' }, shell);
+  ghost.inert = true;
+  shell.style.padding = p.padding;
+  for (const n of shell.querySelectorAll('[id]')) n.removeAttribute('id');
+  for (const n of shell.querySelectorAll('.solo')) n.classList.remove('solo');
+  Object.assign(ghost.style, { top: p.top + 'px', height: p.height + 'px' });
+  $('app').append(ghost);
+  ghost.scrollTop = p.y;
+  document.body.classList.add('mv', dir > 0 ? 'mvf' : 'mvb');
+  const o = { duration: SLIDE_MS, easing: SLIDE_EASE, fill: 'both' },
+    x = (a, b) => [{ transform: `translateX(${a})` }, { transform: `translateX(${b})` }],
+    me = (slide = { ghost, animations: [], timer: 0 });
+  me.animations =
+    dir > 0
+      ? [scroller.animate(x('100%', '0'), o), ghost.animate(x('0', '-28%'), o)]
+      : [scroller.animate(x('-28%', '0'), o), ghost.animate(x('0', '100%'), o)];
+  me.animations.push($('ttl').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }));
+  const end = () => slide == me && finishSlide();
+  Promise.allSettled(me.animations.map(a => a.finished)).then(end);
+  /* 終わりの知らせが来なくても、必ず片付ける */
+  me.timer = setTimeout(end, SLIDE_MS + 250);
+}
+/* 動きをその場で終わらせる。ロックや画面の回転、続けての切り替えでも呼ぶ */
+function finishSlide() {
+  const s = slide;
+  if (!s) return;
+  slide = null;
+  clearTimeout(s.timer);
+  for (const a of s.animations) a.cancel();
+  s.ghost.remove();
+  document.body.classList.remove('mv', 'mvf', 'mvb');
+}
+/* メニューや確認を閉じるとき。本物はすぐ消し、写しだけを動かして消す */
+function fadeOutDialog() {
+  const d = $('dlg');
+  dropDialogGhost();
+  if (d.hidden || !session || !canAnimate()) return;
+  const g = d.cloneNode(true),
+    box = g.firstElementChild,
+    y = d.firstElementChild.scrollTop;
+  for (const n of [g, ...g.querySelectorAll('[id]')]) n.removeAttribute('id');
+  g.classList.add('dg');
+  g.inert = true;
+  g.setAttribute('aria-hidden', 'true');
+  document.body.append(g);
+  box.scrollTop = y;
+  dialogGhost = g;
+  const end = () => dialogGhost == g && dropDialogGhost();
+  const fade = { duration: 200, fill: 'both' };
+  let last;
+  if (d.className.includes('menu')) {
+    /* メニューは透けさせずに下げ、後ろの暗さだけを薄くする */
+    const shade = el('i', { class: 'dgb' });
+    g.style.background = 'none';
+    g.prepend(shade);
+    shade.animate({ opacity: 0 }, fade);
+    last = box.animate({ transform: 'translateY(100%)' }, { ...fade, easing: 'ease-in' });
+  } else last = g.animate({ opacity: 0 }, fade);
+  last.finished.then(end, end);
+  setTimeout(end, 400);
+}
+function dropDialogGhost() {
+  dialogGhost?.remove();
+  dialogGhost = null;
+}
+/* 設定とスマホの「視差効果を減らす」に合わせて、メニューなどの動きも入り切りする */
+const applyMotion = () =>
+  document.documentElement.classList.toggle('an', motionEnabled && !reducedMotion.matches);
+const stopAllMotion = () => {
+  pendingSlide = null;
+  finishSlide();
+  dropDialogGhost();
+};
+/**
+ * 動いている間は、押しても反応させない。2本の指で同時に押したときも、先の1つだけが効く。
+ * 動いている間に触れた指は、動きが終わってから離しても無視する。払ってスクロールするのは止めない。
+ */
+function watchPresses() {
+  addEventListener(
+    'pointerdown',
+    e => {
+      if (!e.isTrusted) return;
+      pressBlocked = !!slide;
+      if (pressBlocked) e.stopImmediatePropagation();
+    },
+    true,
+  );
+  for (const n of ['pointerup', 'click'])
+    addEventListener(
+      n,
+      e => {
+        if (!e.isTrusted || !(slide || pressBlocked)) return;
+        e.stopImmediatePropagation();
+        if (n == 'click') e.preventDefault();
+      },
+      true,
+    );
+  addEventListener(
+    'touchend',
+    e => {
+      if (e.isTrusted && e.cancelable && (slide || pressBlocked)) e.preventDefault();
+    },
+    { capture: true, passive: false },
+  );
+  /* 「戻る」で切り替わったことを、その処理の間だけ覚えておく */
+  $('back').addEventListener(
+    'click',
+    () => {
+      goingBack = true;
+      setTimeout(() => (goingBack = false));
+    },
+    true,
+  );
+  document.addEventListener('visibilitychange', () => document.hidden && stopAllMotion());
+  let width = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth != width) stopAllMotion();
+    width = innerWidth;
+  });
 }
 
 /* ===== 08-common.js ===== */
@@ -3723,6 +3968,7 @@ const lineIcon = (name, size = 24) => {
  */
 function showMenu(title, sub, actions) {
   closeDialog();
+  dropDialogGhost();
   document.activeElement?.blur?.();
   const openedAt = Date.now(),
     ready = () => Date.now() - openedAt > 250,
@@ -5174,7 +5420,7 @@ function showDetail(id, ret = backToList) {
       ]),
     ),
   );
-  view = { kind: 'detail', re: () => showDetail(id, ret) };
+  view = { kind: 'detail', id, re: () => showDetail(id, ret) };
   showUndoSnack();
 }
 function generatePassword(n, sym) {
@@ -7647,7 +7893,10 @@ function showHelp() {
           ],
         ],
         ...toSettings,
-        ['「自動」にすると、スマホの設定に合わせて切り替わります。'],
+        [
+          '「自動」にすると、スマホの設定に合わせて切り替わります。',
+          '画面が横に動くのが気になるときは、すぐ下の「画面の動き」で「つけない」を押します。',
+        ],
       ),
       h(
         'アプリを新しくする',
@@ -7828,6 +8077,48 @@ function showSettings() {
       ),
     );
   markTheme();
+  const markMotion = () => {
+      for (const b of motionButtons) {
+        const on = (b.dataset.v == 'on') == motionEnabled;
+        b.className = on ? 'main' : '';
+        b.setAttribute('aria-pressed', String(on));
+      }
+    },
+    motionButtons = [
+      ['on', 'つける'],
+      ['off', 'つけない'],
+    ].map(([v, label]) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          id: 'mo-' + v,
+          'data-v': v,
+          onclick: () => {
+            motionEnabled = v == 'on';
+            applyMotion();
+            markMotion();
+            tryStore('-motion', v);
+          },
+        },
+        label,
+      ),
+    );
+  markMotion();
+  /* 時計を押す機能は手元のiPhoneでしか確かめられないので、何が起きたかを見られるようにする */
+  const tapLog = el('pre', { id: 'taplog' }),
+    drawTapLog = () => {
+      tapLog.textContent = [
+        statusTap.on ? '待機中' : statusTap.allowed ? '休み中' : '使えません',
+        '位置 ' + Math.round(scrollY) + ' / 余り ' + (document.documentElement.scrollHeight - innerHeight),
+        'ホーム画面から: ' +
+          (isStandalone() ? 'はい' : 'いいえ') +
+          ' / iPhone: ' +
+          (isIOS ? 'はい' : 'いいえ'),
+        ...(statusTap.log.length ? statusTap.log : ['まだ何も起きていません']),
+      ].join('\n');
+    };
+  statusTap.onlog = drawTapLog;
   const pwf = (id, l) => {
     const i = el('input', { id, type: 'password', autocomplete: 'off', required: true, 'aria-label': l });
     return [el('label', {}, l, withClearButton(i, { what: l })), i];
@@ -7946,6 +8237,19 @@ function showSettings() {
     el(
       'section',
       { class: 's' },
+      el('h2', {}, '画面の動き'),
+      el('div', { class: 'two', role: 'group', 'aria-label': '画面の動き' }, ...motionButtons),
+      el(
+        'p',
+        { class: 'mut' },
+        reducedMotion.matches
+          ? 'スマホの「視差効果を減らす」がオンなので、今は動きません。'
+          : '画面が横に動くのが気になるときは「つけない」にしてください。',
+      ),
+    ),
+    el(
+      'section',
+      { class: 's' },
       el('h2', {}, 'ロックとオフライン'),
       el('label', {}, '操作しないとき自動でロックするまで', sel),
       off,
@@ -7973,6 +8277,17 @@ function showSettings() {
         '新しい版があれば、途中の版を飛ばして最新版に切り替えます。切り替わると、マスターパスワードの入力画面に戻ります。中身はそのままです。',
       ),
       el('button', { id: 'upd', onclick: guard(e => updateApp(e.currentTarget)) }, '更新を確認する'),
+    ),
+    el(
+      'details',
+      { class: 'gen', id: 'tapd', ontoggle: drawTapLog },
+      el('summary', {}, '時計を押して上に戻る機能の確認'),
+      el(
+        'p',
+        {},
+        'ここを開いたまま、時計のあたりを押してください。うまくいけば、下に「上へ動いた」と出て、画面が一番上に戻ります。出ないときは、この画面の写真を送ってください。',
+      ),
+      tapLog,
     ),
     el(
       'section',
@@ -8217,8 +8532,7 @@ function fitToKeyboard() {
     fitToKeyboard.on = false;
     R.removeProperty('--vh');
     if (visualView.offsetTop < 1 || d <= 100) R.removeProperty('--vt');
-    if (d <= 100 && scrollY != (statusTap.on ? statusTap.offset : 0))
-      scrollTo(0, statusTap.on ? statusTap.offset : 0);
+    if (d <= 100 && scrollY && !statusTap.on) scrollTo(0, 0);
   }
 }
 if (visualView) {
@@ -8257,6 +8571,7 @@ document.addEventListener(
       q = e.changedTouches[0];
     if (
       !touchStartPoint ||
+      e.defaultPrevented ||
       !isTextField(a) ||
       a.readOnly ||
       a.disabled ||
@@ -8304,91 +8619,105 @@ function jumpToTop() {
   scroller.scrollTop = 0;
 }
 /* 時計のあたりを押すと、一番上へ戻る（ホーム画面から開いたiPhoneだけ）。
-   押したことはアプリに届かず、iPhoneはページ全体を一番上へ戻そうとするだけ。
-   そこで、ページ全体を見えない分だけ下げておき、勝手に0へ戻ったら押されたとみなす */
+   押したことはアプリに届かず、iPhoneがページ全体を一番上へゆっくり動かすだけ。
+   そこで、ページ全体を見えない分だけ下げておき、触っていないのに上へ動き出したら、押されたとみなす。
+   見える部品は全部固定してあるので、画面は動かない */
 const statusTap = {
-  offset: 8,
-  allowed: false,
+  offset: 40,
+  allowed: isIOS && isStandalone(),
   on: false,
   quietUntil: 0,
-  touching: false,
+  fingers: 0,
   lastTouch: 0,
+  settleTimer: 0,
   stuck: 0,
   start: null,
+  log: [],
   /* 金庫を開けていて、入力中でないときだけ使う。入力中はキーボードの動きに影響しないよう元の形にする */
   sync() {
     const on = this.allowed && !!session && !document.body.classList.contains('kb');
     if (on == this.on) return;
     this.on = on;
     document.documentElement.classList.toggle('tap', on);
-    this.quiet(600);
-    if (on) this.reset();
-    else scrollTo(0, 0);
+    if (on) this.settle(0, 300);
+    else {
+      clearTimeout(this.settleTimer);
+      scrollTo(0, 0);
+    }
   },
-  /* 向きを変えたときなど、押していないのに位置がずれる間は見張りを休む */
-  quiet(ms) {
-    this.quietUntil = Date.now() + ms;
-    setTimeout(() => this.reset(), ms - 100);
+  /* 待つ位置へ戻す。iPhoneの動きを途中で打ち消さないよう、落ち着くまで待つ */
+  settle(wait, quiet) {
+    this.quietUntil = Date.now() + wait + quiet;
+    clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(() => {
+      if (this.on && Math.abs(scrollY - this.offset) > 0.5) scrollTo(0, this.offset);
+    }, wait);
   },
-  disable() {
-    this.allowed = false;
-    this.sync();
-    tryStore('-tap', 'off');
+  note(text) {
+    const d = new Date();
+    this.log = [d.toLocaleTimeString('ja-JP') + ' ' + text, ...this.log].slice(0, 6);
+    this.onlog?.();
   },
-  reset() {
-    if (this.on && !this.touching && !fitToKeyboard.on && Math.abs(scrollY - this.offset) > 0.5)
-      scrollTo(0, this.offset);
+  onScroll() {
+    if (!this.on || scrollY > this.offset - 1) return;
+    /* 見張りを休んでいる間にずれたら、落ち着いてから待つ位置へ戻すだけ */
+    if (Date.now() < this.quietUntil) return this.settle(400, 200);
+    /* 触った知らせが途切れたままのことがあるので、古いものは数えない */
+    const touching = this.fingers > 0 && Date.now() - this.lastTouch < 1500,
+      typing = fitToKeyboard.on || isTextField(document.activeElement);
+    this.note(
+      '上へ動いた ' +
+        this.offset +
+        '→' +
+        Math.round(scrollY) +
+        (touching ? '（指あり）' : typing ? '（入力中）' : ''),
+    );
+    if (!touching && !typing) jumpToTop();
+    this.settle(700, 200);
   },
-};
-statusTap.allowed = isIOS && isStandalone() && readStore('-tap') != 'off';
-if (statusTap.allowed) {
-  let settle = 0;
-  addEventListener(
-    'scroll',
-    e => {
-      if (e.target != document || !statusTap.on) return;
-      const now = Date.now(),
-        idle = !statusTap.touching && now - statusTap.lastTouch > 400 && now > statusTap.quietUntil;
-      if (idle && scrollY < 1 && !fitToKeyboard.on && !isTextField(document.activeElement)) jumpToTop();
-      clearTimeout(settle);
-      settle = setTimeout(() => statusTap.reset(), 120);
-    },
-    { passive: true, capture: true },
-  );
-  document.addEventListener(
-    'touchstart',
-    e => {
-      const t = e.touches[0];
-      statusTap.touching = true;
-      statusTap.start =
-        e.touches.length == 1 && scroller.contains(e.target) && !e.target.closest('input,textarea,select')
-          ? { y: t.clientY, x: t.clientX, top: scroller.scrollTop }
-          : null;
-    },
-    { passive: true, capture: true },
-  );
-  const end = e => {
-    if (e.touches.length) return;
-    statusTap.touching = false;
-    statusTap.lastTouch = Date.now();
-    setTimeout(() => statusTap.reset(), 500);
-    /* 念のため: 払っても一覧が動かないことが続いたら、この仕組みがじゃまをしているとみて止める */
-    const from = statusTap.start,
-      t = e.changedTouches[0];
-    if (!from || e.type != 'touchend') return;
+  /* 一覧のスクロールをじゃましていたら、開き直すまで止める */
+  checkStuck(t) {
+    const from = this.start;
+    this.start = null;
+    if (!from) return;
     const d = from.y - t.clientY,
       room = d > 0 ? scroller.scrollHeight - scroller.clientHeight - from.top : from.top;
-    if (Math.abs(d) < 60 || Math.abs(t.clientX - from.x) > 40 || room < 30) return;
-    statusTap.stuck = Math.abs(scroller.scrollTop - from.top) < 1 ? statusTap.stuck + 1 : 0;
-    if (statusTap.stuck >= 2) statusTap.disable();
-  };
-  document.addEventListener('touchend', end, { passive: true, capture: true });
-  document.addEventListener('touchcancel', end, { passive: true, capture: true });
+    if (Math.abs(d) < 80 || Math.abs(t.clientX - from.x) > 40 || room < 60) return;
+    this.stuck = Math.abs(scroller.scrollTop - from.top) < 1 ? this.stuck + 1 : 0;
+    if (this.stuck < 3) return;
+    this.allowed = false;
+    this.note('スクロールのじゃまになったので止めました');
+    this.sync();
+  },
+};
+/* 前の版が残した「止めた」の印は使わない */
+removeStore('-tap');
+if (statusTap.allowed) {
+  addEventListener('scroll', e => e.target == document && statusTap.onScroll(), {
+    passive: true,
+    capture: true,
+  });
+  for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel'])
+    addEventListener(
+      n,
+      e => {
+        statusTap.fingers = e.touches.length;
+        statusTap.lastTouch = Date.now();
+        const t = e.changedTouches[0];
+        if (n == 'touchstart')
+          statusTap.start =
+            e.touches.length == 1 && scroller.contains(e.target) && !e.target.closest('input,textarea,select')
+              ? { y: t.clientY, x: t.clientX, top: scroller.scrollTop }
+              : null;
+        else if (n == 'touchend') statusTap.checkStuck(t);
+      },
+      { passive: true, capture: true },
+    );
   const watch = new MutationObserver(() => statusTap.sync());
   watch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   watch.observe($('app'), { attributes: true, attributeFilter: ['hidden'] });
-  addEventListener('resize', () => statusTap.on && statusTap.quiet(600));
-  document.addEventListener('visibilitychange', () => statusTap.on && statusTap.quiet(600));
+  addEventListener('resize', () => statusTap.on && statusTap.settle(400, 300));
+  document.addEventListener('visibilitychange', () => statusTap.on && statusTap.settle(400, 300));
 }
 /* 時計のすぐ下の黄色い帯でも、同じように戻る */
 {
@@ -8456,6 +8785,8 @@ for (const id of ['mp', 'mp2']) {
 }
 /* 本体だけがなくなっていたら、1つ前の控えを使う */
 if (!readStore('') && readStore('-prev')) tryStore('', readStore('-prev'));
+applyMotion();
+reducedMotion.addEventListener?.('change', applyMotion);
 /* 自動ロック */
 const isIdleTooLong = () => {
   const d = Date.now() - lastActive;
@@ -8470,6 +8801,7 @@ for (const n of ['pointerdown', 'keydown', 'input'])
     },
     true,
   );
+watchPresses();
 setInterval(() => isIdleTooLong() && lockVault('自動でロックしました。'), 5000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveHelpState();

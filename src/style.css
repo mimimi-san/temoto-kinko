@@ -1050,7 +1050,7 @@ section.s:first-child {
 }
 .dl0 {
 }
-#dlg {
+:is(#dlg, .dg) {
   position: fixed;
   left: 0;
   right: 0;
@@ -1063,7 +1063,7 @@ section.s:first-child {
   place-items: center;
   padding: 24px;
 }
-#dlg > div {
+:is(#dlg, .dg) > div {
   background: var(--bg);
   color: var(--ink);
   border-radius: 16px;
@@ -1076,17 +1076,17 @@ section.s:first-child {
   gap: 14px;
   box-shadow: 0 12px 40px #0006;
 }
-#dlg p {
+:is(#dlg, .dg) p {
   white-space: pre-wrap;
 }
-#dlg .st1 {
+:is(#dlg, .dg) .st1 {
   font-weight: 700;
   font-size: 18px;
 }
-#dlg .two button {
+:is(#dlg, .dg) .two button {
   min-height: 52px;
 }
-#dlg button.del {
+:is(#dlg, .dg) button.del {
   background: #b3261e;
   color: #fff;
 }
@@ -1199,10 +1199,10 @@ header button {
   color: var(--tile-ink);
 }
 #snack,
-#dlg.menu > div {
+:is(#dlg, .dg).menu > div {
   border: 1px solid var(--line);
 }
-#app:has(main > .bar) #snack {
+#app:has(#view > .bar) #snack {
   bottom: calc(env(safe-area-inset-bottom) + 142px);
 }
 .it {
@@ -1307,11 +1307,11 @@ main > .stack .f,
   border-radius: 0;
   background: none;
 }
-#dlg.menu {
+:is(#dlg, .dg).menu {
   place-items: end center;
   padding: 0;
 }
-#dlg.menu > div {
+:is(#dlg, .dg).menu > div {
   max-width: 560px;
   border-radius: 20px 20px 0 0;
   padding: 16px 0 calc(env(safe-area-inset-bottom) + 12px);
@@ -1617,7 +1617,7 @@ body:has(#gate:not([hidden])) {
 /* 時計のあたりを押したことに気づくため、ページ全体を見えない分だけ動けるようにする。
    見える部品は全部固定してあるので、画面は動かない */
 html.tap {
-  height: calc(100% + 8px);
+  height: calc(100% + 80px);
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -1626,4 +1626,69 @@ html.tap::-webkit-scrollbar {
 }
 html.tap :is(header, #tabs) {
   touch-action: none;
+}
+/* ---- 画面の動き ---- */
+.gh {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: none;
+}
+.mv #app {
+  overflow: hidden;
+}
+.mv #scr {
+  background: var(--bg);
+}
+.mv :is(header, #sheet, #snack, #tabs) {
+  z-index: 3;
+}
+.mvf #scr,
+.mvb .gh {
+  z-index: 1;
+  box-shadow: 0 0 24px #0004;
+}
+.dg {
+  pointer-events: none;
+}
+.an #dlg {
+  animation: fade 0.18s both;
+}
+.an #dlg.menu > div {
+  animation: rise 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.an #dlg:not(.menu) > div {
+  animation: pop 0.2s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.an :is(#toast, #snack) {
+  animation: lift 0.2s ease-out both;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.95);
+  }
+}
+@keyframes lift {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+.dgb {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent, #0008 72px);
 }

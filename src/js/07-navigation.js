@@ -33,6 +33,7 @@ const markCurrentTab = () => {
     b.dataset.t == currentTab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
 };
 function switchTab(tab) {
+  stopAllMotion();
   stopMomentum();
   if (tab == currentTab) return;
   const p = tabPages[tab];
@@ -116,6 +117,7 @@ function holdPlace() {
   };
 }
 function renderPage(t, back, tab, ...c) {
+  prepareSlide(tab);
   stopMomentum();
   /* 一覧を離れるときの位置を覚えておき、戻ったときに使う */
   if (currentTab == 'list' && view.kind == 'list') listScroll[view.f] = scroller.scrollTop;

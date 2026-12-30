@@ -7,6 +7,8 @@ for (const id of ['mp', 'mp2']) {
 }
 /* 本体だけがなくなっていたら、1つ前の控えを使う */
 if (!readStore('') && readStore('-prev')) tryStore('', readStore('-prev'));
+applyMotion();
+reducedMotion.addEventListener?.('change', applyMotion);
 /* 自動ロック */
 const isIdleTooLong = () => {
   const d = Date.now() - lastActive;
@@ -21,6 +23,7 @@ for (const n of ['pointerdown', 'keydown', 'input'])
     },
     true,
   );
+watchPresses();
 setInterval(() => isIdleTooLong() && lockVault('自動でロックしました。'), 5000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveHelpState();

@@ -50,6 +50,7 @@ let dialogResolve = null;
 function closeDialog(v = null) {
   const f = dialogResolve;
   dialogResolve = null;
+  fadeOutDialog();
   $('dlg').hidden = true;
   $('dlg').className = '';
   $('dlg').firstElementChild.replaceChildren();
@@ -57,6 +58,7 @@ function closeDialog(v = null) {
 }
 function showDialog(title, message, buttons, extra) {
   closeDialog();
+  dropDialogGhost();
   document.activeElement?.blur?.();
   const openedAt = Date.now(),
     mk = ([l, v, c]) =>
