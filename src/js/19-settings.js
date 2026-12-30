@@ -44,6 +44,39 @@ async function updateApp(btn) {
 }
 
 /* 設定 */
+/**
+ * 保存先を選ぶ画面を出して書き出す（パソコンやAndroidのChrome・Edge）。
+ * id を付けると、ブラウザが前回のフォルダを覚えていて、次はそこを開く。
+ * @returns 読み返して同じなら true、読み返せなければ false、やめたら null
+ */
+async function saveWithPicker(text, name) {
+  let handle;
+  try {
+    handle = await window.showSaveFilePicker({
+      id: 'temoto-kinko-backup',
+      suggestedName: name,
+      types: [{ description: 'てもと金庫のバックアップ', accept: { 'application/json': ['.json'] } }],
+    });
+  } catch (x) {
+    if (x.name == 'AbortError') return null;
+    throw Error('保存先を選ぶ画面を開けませんでした。もう一度押してください。');
+  }
+  try {
+    const w = await handle.createWritable();
+    await w.write(text);
+    await w.close();
+  } catch {
+    throw Error('書き出せませんでした。別の場所を選んで、もう一度書き出してください。');
+  }
+  let saved;
+  try {
+    saved = await (await handle.getFile()).text();
+  } catch {
+    return false;
+  }
+  if (saved !== text) throw Error('正しく保存できませんでした。もう一度書き出してください。');
+  return true;
+}
 const exportBackup = guard(async () => {
   const t = readStore('');
   /* 壊れたものを控えとして渡さないよう、開けることを確かめてから書き出す */
@@ -58,6 +91,7 @@ const exportBackup = guard(async () => {
     z = v => String(v).padStart(2, '0'),
     name = `temoto-kinko-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.json`,
     f = new File([t], name, { type: 'application/json' });
+  let checked = false;
   if (isIOS && navigator.canShare?.({ files: [f] })) {
     try {
       await navigator.share({ files: [f] });
@@ -65,6 +99,9 @@ const exportBackup = guard(async () => {
       if (x.name == 'AbortError') return;
       throw Error('書き出せませんでした。');
     }
+  } else if (window.showSaveFilePicker) {
+    checked = await saveWithPicker(t, name);
+    if (checked === null) return;
   } else {
     const u = URL.createObjectURL(f),
       a = el('a', { href: u, download: name });
@@ -75,7 +112,11 @@ const exportBackup = guard(async () => {
   }
   tryStore('-bk', Date.now());
   revision++;
-  toast('書き出しました。保存先にあるか確認してください。');
+  toast(
+    checked
+      ? '書き出しました。正しく保存できたことも確かめました。'
+      : '書き出しました。保存先にあるか確認してください。',
+  );
 });
 function showSettings() {
   const sel = el(
