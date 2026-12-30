@@ -1,12 +1,23 @@
 /* 取り込みの下書き。途中の作業も暗号化して端末に残す */
 let draftQueue = Promise.resolve(),
   draftTimer;
+const waitingDrafts = new Map();
 function queueDraftSave(k, d) {
   clearTimeout(draftTimer);
   const s = session;
   if (!s) return;
+  /* 前の保存を待っている間にまた変わったら、最後の内容を1回だけ保存する */
+  const waiting = waitingDrafts.get(k);
+  if (waiting?.s == s) {
+    waiting.d = d;
+    return;
+  }
+  const job = { s, d };
+  waitingDrafts.set(k, job);
   draftQueue = draftQueue
     .then(async () => {
+      if (waitingDrafts.get(k) == job) waitingDrafts.delete(k);
+      const d = job.d;
       if (d) writeStore(k, await encryptVault(s, d));
       else removeStore(k);
     })

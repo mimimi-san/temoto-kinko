@@ -13,6 +13,9 @@ function lockVault(msg) {
   session = null;
   items = [];
   folderMap = new Map();
+  forgetIndex();
+  yomiCache.clear();
+  aliasCache.clear();
   trashItems = [];
   closeDialog();
   hideSnack();

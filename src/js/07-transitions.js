@@ -62,6 +62,7 @@ function prepareSlide(tab) {
     y: scroller.scrollTop,
     padding: getComputedStyle($('view')).padding,
     nodes: [...$('view').childNodes],
+    longLists: visiblePartOfLists(),
   });
   queueMicrotask(() => {
     if (pendingSlide != p) return;
@@ -70,7 +71,41 @@ function prepareSlide(tab) {
     if (dir) startSlide(p, dir);
   });
 }
+/* 長い一覧で、画面に見えている範囲を調べる */
+function visiblePartOfLists() {
+  const box = scroller.getBoundingClientRect(),
+    MARGIN = 150;
+  return [...$('view').querySelectorAll('ul, .cards')]
+    .filter(l => l.childElementCount > 40)
+    .map(list => {
+      const kids = [...list.children],
+        firstWhere = f => {
+          let lo = 0,
+            hi = kids.length;
+          while (lo < hi) {
+            const m = (lo + hi) >> 1;
+            f(kids[m].getBoundingClientRect()) ? (hi = m) : (lo = m + 1);
+          }
+          return lo;
+        },
+        from = firstWhere(r => r.bottom > box.top - MARGIN),
+        to = firstWhere(r => r.top > box.bottom + MARGIN),
+        above =
+          from && from < kids.length
+            ? kids[from].getBoundingClientRect().top - kids[0].getBoundingClientRect().top
+            : 0;
+      return { list, kids, from, to, above, gap: parseFloat(getComputedStyle(list).rowGap) || 0 };
+    });
+}
+/* 前の画面の抜け殻からは、見えない行を外す。何百行も二重に持つと、遅くなりメモリーも使う */
+function dropHiddenRows({ list, kids, from, to, above, gap }) {
+  if (list.isConnected || from >= to) return;
+  kids.forEach((e, i) => (i < from || i >= to) && e.remove());
+  if (above)
+    list.prepend(el(kids[0].tagName, { style: `height:${above - gap}px;min-height:0;padding:0;border:0` }));
+}
 function startSlide(p, dir) {
+  p.longLists.forEach(dropHiddenRows);
   const shell = el('main', { class: 'pad' }, ...p.nodes.filter(n => !n.isConnected)),
     ghost = el('div', { class: 'gh', 'aria-hidden': 'true' }, shell);
   ghost.inert = true;
@@ -174,7 +209,8 @@ function goTab(tab) {
   if (!from?.width || !to.width) return switchTab(tab);
   stopAllMotion();
   stopMomentum();
-  const pill = el('i', { class: 'tpill', 'aria-hidden': 'true' }),
+  const pill = tabPill(),
+    grown = from.width / to.width - 1,
     dx = from.left + from.width / 2 - to.left - to.width / 2;
   Object.assign(pill.style, {
     left: to.left - base.left - nav.clientLeft + 'px',
@@ -182,14 +218,13 @@ function goTab(tab) {
     width: to.width + 'px',
     height: to.height + 'px',
   });
-  nav.prepend(pill);
   nav.classList.add('tm');
   nav.querySelector(`[data-t="${tab}"]`).classList.add('tn');
   const me = (tabMove = { to: tab, pill, timers: [], switched: tab == currentTab });
-  pill.animate(
+  me.animation = pill.animate(
     TAB_STEPS.map(([t, p, w, h]) => ({
       offset: t / TAB_MS,
-      transform: `translateX(${dx * (1 - p)}px) scale(${w}, ${h})`,
+      transform: `translateX(${dx * (1 - p)}px) scale(${w + grown * Math.max(0, 1 - t / 133)}, ${h})`,
     })),
     { duration: TAB_MS, fill: 'both' },
   );
@@ -205,12 +240,27 @@ function goTab(tab) {
     setTimeout(() => tabMove == me && dropTabMove(), TAB_MS),
   ];
 }
+/* 動く印は1つを使い回す。押すたびに作り直すと、作りたての一瞬だけ角が丸くならないことがある。
+   形も、角を丸める指定ではなく、丸い絵そのものにする */
+function tabPill() {
+  let s = $('tabs').querySelector('.tpill');
+  if (s) return s;
+  s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('class', 'tpill');
+  s.setAttribute('viewBox', '0 0 56 27');
+  s.setAttribute('aria-hidden', 'true');
+  const r = document.createElementNS(s.namespaceURI, 'rect');
+  for (const [k, v] of Object.entries({ width: 56, height: 27, rx: 13.5 })) r.setAttribute(k, v);
+  s.append(r);
+  $('tabs').prepend(s);
+  return s;
+}
 function dropTabMove() {
   const m = tabMove;
   if (!m) return;
   tabMove = null;
   m.timers.forEach(clearTimeout);
-  m.pill.remove();
+  m.animation.cancel();
   $('tabs').classList.remove('tm');
   $('tabs').querySelector('.tn')?.classList.remove('tn');
 }

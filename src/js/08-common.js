@@ -3,8 +3,20 @@ const normalizeText = s => s.normalize('NFKC').toLowerCase(),
   /* 英字や数字で始まる名前はそのまま、日本語の名前はよみがなで並べる。数字は大きさの順 */
   sortKey = (name, yomi) => (/^[\x20-\x7e]/.test(name.normalize('NFKC')) ? name : yomi || name),
   compareNames = (a, ya, b, yb) => collator.compare(sortKey(a, ya), sortKey(b, yb)) || collator.compare(a, b),
+  /* 並び替えでは同じものを何十回も比べるので、比べる形に直した名前を1件に1回だけ作る */
+  itemSortKeys = new WeakMap(),
+  itemSortKey = x => {
+    let k = itemSortKeys.get(x);
+    if (k?.name !== x.name || k.yomi !== x.yomi)
+      itemSortKeys.set(
+        x,
+        (k = { name: x.name, yomi: x.yomi, key: sortKey(x.name, sortYomi(x.name, x.yomi)) }),
+      );
+    return k.key;
+  },
   compareByName = (a, b) =>
-    compareNames(a.name, sortYomi(a.name, a.yomi), b.name, sortYomi(b.name, b.yomi)) ||
+    collator.compare(itemSortKey(a), itemSortKey(b)) ||
+    collator.compare(a.name, b.name) ||
     collator.compare(a.user, b.user);
 const comparePaths = (a, b) => {
     const x = a.split(PATH_SEPARATOR),
@@ -15,8 +27,30 @@ const comparePaths = (a, b) => {
     }
     return x.length - y.length;
   },
-  allFolders = () => [...folderMap.keys()].sort(comparePaths),
-  childFolders = f => allFolders().filter(p => parentPath(p) == (f || ''));
+  /* 件数やフォルダの並びは、中身が変わるまで使い回す。items と folderMap は、変えるたびに新しいものへ入れ替わる */
+  vaultIndex = () => {
+    if (vaultIndex.items === items && vaultIndex.folders === folderMap) return vaultIndex;
+    const sorted = [...folderMap.keys()].sort(comparePaths),
+      children = new Map(),
+      counts = new Map(),
+      byId = new Map();
+    for (const p of sorted) {
+      const q = parentPath(p);
+      children.has(q) ? children.get(q).push(p) : children.set(q, [p]);
+    }
+    for (const x of items) {
+      if (!byId.has(x.id)) byId.set(x.id, x);
+      for (let q = x.folder; q; q = parentPath(q)) counts.set(q, (counts.get(q) || 0) + 1);
+    }
+    return Object.assign(vaultIndex, { items, folders: folderMap, sorted, children, counts, byId });
+  },
+  /* ロックしたら、索引の中のパスワードも手放す */
+  forgetIndex = () => {
+    for (const k of Object.keys(vaultIndex)) delete vaultIndex[k];
+  },
+  itemById = id => vaultIndex().byId.get(id),
+  allFolders = () => [...vaultIndex().sorted],
+  childFolders = f => [...(vaultIndex().children.get(f || '') || [])];
 /* サイト: 個別に入れたものを優先し、なければ近いフォルダの設定を受け継ぐ */
 const siteOfFolder = f => {
     for (let q = f; q; q = parentPath(q)) if (folderMap.get(q)?.url) return folderMap.get(q).url;
@@ -223,10 +257,7 @@ const trashIcon = () => {
 };
 /* 連携: 別のアカウント(Googleなど)でログインするとき、相手を指すだけにする。相手を直せば全部に効く */
 const linkIds = x => (x.links || '').split(',').filter(Boolean),
-  linkedAccounts = x =>
-    linkIds(x)
-      .map(i => items.find(y => y.id == i))
-      .filter(Boolean),
+  linkedAccounts = x => linkIds(x).map(itemById).filter(Boolean),
   linkUsers = x => items.filter(y => linkIds(y).includes(x.id)),
   replaceLinkTarget = (l, a, b) =>
     l.map(x =>

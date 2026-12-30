@@ -73,7 +73,7 @@ function lineBaseValue(line) {
 function setLineKind(line, kind) {
   const isMemoLabel = line.lab && parseLabel(line.raw, false)?.[0] == 'memo';
   line.k = kind;
-  line.v = (kind != 'memo' && kind != 'skip') || isMemoLabel ? lineBaseValue(line) : line.raw;
+  line.v = fitValue(kind, (kind != 'memo' && kind != 'skip') || isMemoLabel ? lineBaseValue(line) : line.raw);
   line.set = 1;
 }
 /* 見出しも手直しもないカードだけ、種類を推測し直す */
@@ -82,7 +82,7 @@ function reguessKinds(card) {
   const kinds = guessKinds(card.lines.map(l => l.raw));
   card.lines.forEach((l, i) => {
     l.k = kinds[i];
-    l.v = l.raw;
+    l.v = fitValue(l.k, l.raw);
   });
 }
 const CHANGED_ELSEWHERE = 'ほかの画面で変更されています。保存すると、この内容で上書きします';
@@ -155,6 +155,8 @@ function evaluateBulkCard(e, card, names, savedAt) {
     const saved = card.id && JSON.parse(card.f);
     e.bad = !saved || nameKey({ name: saved[0], folder: saved[FIELD_KEYS.length] }) != key;
   }
+  /* 前から入っているものには、いちいち言わない */
+  if (!e.ch) e.warn = e.warn.filter(w => !w.includes('ふつうは使わない文字'));
   if (card.links) e.warn = e.warn.filter(w => !/^(パスワード|ID・).*がありません$/.test(w));
   if (e.ch && card.id && savedAt.get(card.id) != card.up) e.warn.push(CHANGED_ELSEWHERE);
 }

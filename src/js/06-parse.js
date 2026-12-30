@@ -7,6 +7,21 @@ const PATH_SEPARATOR = ' › ',
       .map(x => x.trim())
       .filter(Boolean)
       .join(PATH_SEPARATOR);
+/* 半角の英数字と記号で作られている項目。全角で打たれた英数字は、同じ意味の半角に直す。
+   パスワードは1文字違うだけで使えなくなるので、勝手には直さない */
+const HALF_KINDS = ['user', 'lid', 'mail', 'tel', 'url'],
+  toHalfWidth = s =>
+    s.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\u3000/g, ' '),
+  fitValue = (kind, v) => {
+    if (!HALF_KINDS.includes(kind)) return v;
+    const h = toHalfWidth(v);
+    return kind == 'tel' ? h.replace(/[‐‑‒–—―−ー]/g, '-') : h;
+  },
+  /* その項目には、ふつう入らない文字があるか。使っている所もあり得るので、止めずに尋ねるだけにする */
+  hasOddLetters = (kind, v) =>
+    kind == 'tel'
+      ? /[^\d+\-()#*,;.\/ ]/.test(v)
+      : (HALF_KINDS.includes(kind) || kind == 'pw') && /[^\x20-\x7e]/.test(v);
 const LABEL_PATTERNS = {
   yomi: 'よみがな|よみ|読み仮名|読みがな|読み方|読み|ふりがな|フリガナ|振り仮名|yomi',
   name: '名前|名称|タイトル|サービス名|サービス|name|title',
@@ -16,19 +31,26 @@ const LABEL_PATTERNS = {
   mail: 'メールアドレス|メアド|メール|e-?mail|mail',
   tel: '電話番号|電話|携帯電話番号|携帯電話|携帯番号|携帯|tel|phone ?number|phone',
   pw: 'ログインパスワード|パスワード|パスコード|暗証番号|パス|password|pass|pwd|pw',
-  url: 'サイト|url|リンク',
+  url: 'サイト ?url|サイト|url|リンク',
   memo: 'メモ|備考|memo|note',
   folder: 'フォルダー|フォルダ|folder',
 };
+/* 1行ごとに作り直すと、長い文章で遅くなるので、先に作っておく */
+const LABEL_MATCHERS = Object.entries(LABEL_PATTERNS).map(([k, p]) => [
+  k,
+  new RegExp(`^(${p})\\s*[:：=＝]\\s*(.*)$`, 'i'),
+  new RegExp(`^(${p})$`, 'i'),
+  new RegExp(`^(${p})\\s+(\\S+)$`, 'i'),
+]);
 function parseLabel(l, first) {
-  for (const k in LABEL_PATTERNS) {
-    let m = l.match(new RegExp(`^(${LABEL_PATTERNS[k]})\\s*[:：=＝]\\s*(.*)$`, 'i'));
+  for (const [k, withColon, alone, withSpace] of LABEL_MATCHERS) {
+    let m = l.match(withColon);
     if (m) return [k, m[2].trim(), m[1]];
     if (!first) {
-      m = l.match(new RegExp(`^(${LABEL_PATTERNS[k]})$`, 'i'));
+      m = l.match(alone);
       if (m) return [k, '', m[1]];
       if (k == 'user' || k == 'pw' || k == 'mail') {
-        m = l.match(new RegExp(`^(${LABEL_PATTERNS[k]})\\s+(\\S+)$`, 'i'));
+        m = l.match(withSpace);
         if (m) return [k, m[2], m[1]];
       }
     }
@@ -44,7 +66,7 @@ const KIND_NAMES = {
   mail: 'メール',
   tel: '電話番号',
   pw: 'パスワード',
-  url: 'サイト',
+  url: 'サイトURL',
   memo: 'メモ',
   folder: 'フォルダ',
   skip: '使わない',
@@ -55,6 +77,7 @@ const isMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s),
 const isPlainMail = s => /^[\w.+-]+@([a-z0-9-]{2,}\.)+[a-z]{2,}$/i.test(s);
 /* 見出しのない行の種類を、並びから推測する */
 function guessKinds(v) {
+  v = v.map(toHalfWidth);
   const k = v.map((s, i) =>
       isUrl(s) ? 'url' : i && /^0(\d{1,4}-\d{1,4}-\d{3,4}|[789]0\d{8})$/.test(s) ? 'tel' : '',
     ),
@@ -162,6 +185,7 @@ function parseCards(text) {
     }
   }
   flush();
+  for (const c of out) for (const l of c.lines) l.v = fitValue(l.k, l.v);
   return out.filter(c => c.lines.length);
 }
 /* カード → 登録する1件。同じ種類が2つあれば、あとのものはメモへ */
@@ -206,6 +230,8 @@ function cardToEntry(c) {
   }
   if (!e.pw) warn.push('パスワードがありません');
   else if (/[^\x21-\x7e]/.test(e.pw)) warn.push('パスワードに全角文字か空白が入っています');
+  for (const k of HALF_KINDS)
+    if (hasOddLetters(k, e[k])) warn.push('「' + KIND_NAMES[k] + '」に、ふつうは使わない文字が入っています');
   if (!who) warn.push('ID・ユーザー名・メール・電話番号がありません');
   return { ...e, warn, ok: !!(e.pw || who) };
 }
@@ -224,7 +250,7 @@ const LABEL_HELP = [
   ['メールアドレス', 'メールアドレス、メアド、メール、mail、email、e-mail'],
   ['電話番号', '電話番号、電話、携帯電話番号、携帯電話、携帯番号、携帯、TEL、phone、phone number'],
   ['パスワード', 'パスワード、ログインパスワード、パスコード、暗証番号、パス、PW、password、pass、pwd'],
-  ['サイト', 'サイト、URL、リンク'],
+  ['サイトURL', 'サイト、サイトURL、URL、リンク'],
   ['メモ', 'メモ、備考、memo、note'],
   ['フォルダ', 'フォルダ、フォルダー、folder'],
 ];

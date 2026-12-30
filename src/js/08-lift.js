@@ -315,7 +315,7 @@ async function askNewFolder(folder, count) {
   let name = '',
     problem = '';
   for (;;) {
-    const i = el('input', { id: 'gname', autocomplete: 'off', placeholder: DEFAULT_NAME, value: name }),
+    const i = textBox({ id: 'gname', placeholder: DEFAULT_NAME, value: name }),
       answer = showDialog(
         'フォルダの名前',
         problem || count + '個を、新しいフォルダに入れます。',
@@ -325,10 +325,6 @@ async function askNewFolder(folder, count) {
         ],
         [withClearButton(i, { canRestore: true, what: 'フォルダの名前' })],
       );
-    i.enterKeyHint = 'done';
-    i.onkeydown = e => {
-      if (e.key == 'Enter' && !e.isComposing) i.blur();
-    };
     /* 指を離した流れの中で選ばないと、iPhoneはキーボードを出さない */
     i.focus({ preventScroll: true });
     const v = await answer;

@@ -652,7 +652,7 @@ main > .bar {
 }
 .sr > :placeholder-shown ~ .cx:not(.sz),
 .sr > :is(input, textarea):not(:placeholder-shown) ~ .sz,
-.sr:has(> input[hidden]) {
+.sr:has(> :is(input, textarea)[hidden]) {
   display: none;
 }
 .sr input::-webkit-search-cancel-button {
@@ -1712,8 +1712,17 @@ html.tap :is(header, #tabs) {
 }
 .tpill {
   position: absolute;
-  background: var(--y);
-  border-radius: 999px;
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 27px;
+  fill: var(--y);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+#tabs.tm .tpill {
+  opacity: 1;
 }
 #tabs.tm [aria-current] .li {
   background: none;
@@ -1863,4 +1872,17 @@ html.tap :is(header, #tabs) {
 }
 .lifting #snack {
   opacity: 0;
+}
+/* 1行に見せる複数行の欄 */
+textarea.one {
+  height: 48px;
+  min-height: 48px;
+  padding-block: 10px;
+  line-height: 26px;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+}
+.edl textarea {
+  overflow: hidden;
 }

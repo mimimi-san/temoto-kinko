@@ -154,7 +154,7 @@ function showList(f = currentFolder) {
           el(
             'p',
             { class: 'mut', style: 'margin-top:10px' },
-            'サイト: ' + site + (folderMap.get(f).url ? '' : '（上のフォルダの設定）'),
+            'サイトURL: ' + site + (folderMap.get(f).url ? '' : '（上のフォルダの設定）'),
           ),
         ]
       : []),
@@ -188,7 +188,7 @@ const itemSubtitle = x =>
           .join('・') + 'でログイン'
       : 'ID未登録'),
   folderSummary = p => {
-    const n = items.filter(x => isUnder(x.folder, p)).length,
+    const n = vaultIndex().counts.get(p) || 0,
       k = childFolders(p).length;
     return (n ? n + '件' : '空') + (k ? '・フォルダ' + k : '');
   };

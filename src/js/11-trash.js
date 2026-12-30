@@ -38,7 +38,7 @@ async function restoreEntries(entries, clashState) {
     restored = new Set();
   for (let i = 0; i < planned.length; i++) {
     const [record] = entries[i],
-      remaining = countClashes(planned.slice(i + 1), target.items);
+      remaining = () => countClashes(planned.slice(i + 1), target);
     if (record.site && !siteOfFolder(planned[i].folder)) planned[i].url ||= record.site;
     const result = await placeItem(target, planned[i], clashState, remaining);
     if (!result) return 0;
@@ -54,7 +54,8 @@ async function restoreEntries(entries, clashState) {
 }
 /* 完全に消すときは、元に戻す用の控えからも消す */
 async function purgeTrash(ds) {
-  await commit(items, { trash: trashItems.filter(t => !ds.includes(t)) });
+  const gone = new Set(ds);
+  await commit(items, { trash: trashItems.filter(t => !gone.has(t)) });
   undoStack = [];
   markChanged();
   afterTrash();

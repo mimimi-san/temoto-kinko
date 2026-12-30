@@ -17,10 +17,9 @@ function rebaseFolders(a, b, drop) {
   return m;
 }
 function showFolderForm(path, parent = '') {
-  const nameInput = el('input', {
+  const nameInput = textBox({
       id: 'fn',
       value: path ? leafName(path) : '',
-      autocomplete: 'off',
       required: true,
       placeholder: '例: Twitter',
     }),
@@ -184,7 +183,7 @@ function showFolderForm(path, parent = '') {
             });
           assertNoNameClash(nx);
           const nf = new Map([...folderMap].map(([p, o]) => [to(p), to(p) == p ? o : { ...o, up }])),
-            url = siteInput.value.trim(),
+            url = fitValue('url', siteInput.value.trim()),
             was = nf.get(v);
           if (!was || was.url != url) nf.set(v, { url, up });
           await commit(nx, {
@@ -210,14 +209,14 @@ function showFolderForm(path, parent = '') {
       el(
         'label',
         {},
-        'サイト（中のもの全部に使う）',
-        withClearButton(siteInput, { canRestore: true, what: 'サイト' }),
+        'サイトURL（中のもの全部に使う）',
+        withClearButton(siteInput, { canRestore: true, what: 'サイトURL' }),
       ),
       suggestButton,
       el(
         'p',
         { class: 'mut' },
-        '後から追加したものにも効きます。1件ずつ別のサイトを入れたものは、そちらを優先します。',
+        '後から追加したものにも効きます。1件ずつ別のサイトURLを入れたものは、そちらを優先します。',
       ),
       ...(path
         ? [el('p', { class: 'mut' }, '中身を別の場所に移すときは、一覧の「…」の「移動」を使います。')]

@@ -24,7 +24,7 @@ function showCardEditor(isBulk) {
     history = editorHistories.get(draft) || { past: [], next: [] },
     renderedCards = new WeakMap();
   editorHistories.set(draft, history);
-  let host = el('div', { class: 'cards' });
+  const host = el('div', { class: 'cards' });
   const sheetEl = $('sheet'),
     submitButton = el('button', { id: 'impok', class: 'main' }),
     bar = el('div', { class: 'bar three' }),
@@ -45,7 +45,27 @@ function showCardEditor(isBulk) {
       },
       '新しく貼り付ける',
     );
-  const snapshot = () => ({ c: JSON.stringify(getCards()), sel: selected });
+  /* カード1枚ずつの控え。変わっていないカードは前の控えと同じ文字列を使い回し、100回分ためても増えないようにする */
+  const snapshot = () => {
+    const last = (history.past.at(-1) || history.next.at(-1))?.c || [],
+      pool = new Map(last.map(t => [t, t]));
+    return {
+      c: getCards().map(c => {
+        const t = JSON.stringify(c);
+        return pool.get(t) || t;
+      }),
+      sel: selected,
+    };
+  };
+  /* 控えから戻す。今と同じ内容のカードはそのまま使い、画面も作り直さない */
+  const cardsFrom = list => {
+    const now = new Map();
+    for (const c of getCards()) {
+      const t = JSON.stringify(c);
+      now.has(t) ? now.get(t).push(c) : now.set(t, [c]);
+    }
+    return list.map(t => now.get(t)?.shift() || JSON.parse(t));
+  };
   const applyEdit = (what, f) => {
     history.past.push({ ...snapshot(), what });
     if (history.past.length > 100) history.past.shift();
@@ -60,7 +80,7 @@ function showCardEditor(isBulk) {
     const h = a.pop();
     if (!h) return;
     b.push({ ...snapshot(), what: h.what });
-    draft.cards = JSON.parse(h.c);
+    draft.cards = cardsFrom(h.c);
     selected = h.sel;
     editing = folderCard = kindClash = addingTo = null;
     saveDraft();
@@ -185,13 +205,11 @@ function showCardEditor(isBulk) {
         rows: 1,
         autocomplete: 'off',
         autocapitalize: 'off',
-        spellcheck: false,
         'aria-label': '内容',
       });
-    i.setAttribute('autocorrect', 'off');
     let k = 'memo';
     const ok = () => {
-      const v = k == 'memo' ? i.value.trim() : i.value.replace(/\s*\n\s*/g, ' ').trim();
+      const v = k == 'memo' ? i.value.trim() : fitValue(k, i.value.replace(/\s*\n\s*/g, ' ').trim());
       if (!v) return toast('内容を入力してください。');
       applyEdit(KIND_NAMES[k] + 'の追加', () => {
         c.lines.push({ k, v, raw: v, set: 1, hand: 1 });
@@ -206,6 +224,8 @@ function showCardEditor(isBulk) {
         i.placeholder = k == 'memo' ? '内容（改行できます）' : '内容';
         i.enterKeyHint = k == 'memo' ? 'enter' : 'done';
         setKeyboard(i, k);
+        i.spellcheck = !INPUT_MODES[k];
+        i.setAttribute('autocorrect', INPUT_MODES[k] ? 'off' : 'on');
         for (const b of $('sheet').querySelectorAll('.adks button'))
           b.className = b.dataset.k == k ? 'main' : '';
       };
@@ -294,19 +314,21 @@ function showCardEditor(isBulk) {
       ...c.lines.map((l, li) => {
         if (editing?.[0] == ci && editing[1] == li) {
           const ml = l.k == 'memo',
-            i = el(ml ? 'textarea' : 'input', {
+            free = ['name', 'yomi', 'uname', 'memo', 'skip'].includes(l.k),
+            i = el(free ? 'textarea' : 'input', {
               id: 'eline',
               value: l.v,
+              ...(free ? { rows: 1 } : {}),
               autocomplete: 'off',
               autocapitalize: 'off',
-              spellcheck: false,
+              spellcheck: free,
               enterKeyHint: 'done',
               'aria-label': '文字を直す',
             }),
             done = async () => {
               if (!editing) return;
               editing = null;
-              const v = i.value.trim(),
+              const v = fitValue(l.k, ml ? i.value.trim() : i.value.replace(/\s*\n\s*/g, ' ').trim()),
                 was = l.v,
                 yl = l.k == 'name' && c.lines.find(z => z.k == 'yomi');
               if (v == was) return render();
@@ -335,7 +357,7 @@ function showCardEditor(isBulk) {
                 }
               }
             };
-          i.setAttribute('autocorrect', 'off');
+          if (!free) i.setAttribute('autocorrect', 'off');
           i.onkeydown = k => {
             if (k.key == 'Escape' && !k.isComposing) {
               editing = null;
@@ -376,7 +398,7 @@ function showCardEditor(isBulk) {
             el(
               'p',
               { class: 'mut fu' },
-              'サイト: ' + fu + (c.fp ? '（上のフォルダの設定）' : '（フォルダの設定）'),
+              'サイトURL: ' + fu + (c.fp ? '（上のフォルダの設定）' : '（フォルダの設定）'),
             ),
           ]
         : []),
@@ -419,7 +441,7 @@ function showCardEditor(isBulk) {
                     render();
                   },
                 },
-                c.fp ? 'サイトを足す' : '項目を足す',
+                c.fp ? 'サイトURLを足す' : '項目を足す',
               ),
             ]),
         el(
@@ -584,10 +606,9 @@ function showCardEditor(isBulk) {
   function renderFolderPanel(closeButton) {
     const ci0 = folderCard,
       c = getCards()[folderCard],
-      i = el('input', {
+      i = textBox({
         id: 'fnew2',
         placeholder: '新しいフォルダ（SNS > Twitter も可）',
-        autocomplete: 'off',
         'aria-label': '新しいフォルダの名前',
       });
     let pickd = cardToEntry(c).folder;
@@ -615,7 +636,7 @@ function showCardEditor(isBulk) {
             ),
         );
     dc();
-    i.oninput = dc;
+    i.addEventListener('input', dc);
     const set = all => {
       document.activeElement?.blur?.();
       applyEdit('フォルダの変更', () => {
@@ -740,7 +761,7 @@ function showCardEditor(isBulk) {
               render();
             },
           },
-          l.k == 'name' ? '名前を直す' : 'サイトを直す',
+          l.k == 'name' ? '名前を直す' : 'サイトURLを直す',
         ),
       );
     sheetEl.replaceChildren(
@@ -863,9 +884,10 @@ function showCardEditor(isBulk) {
       was = find()?.getBoundingClientRect().top,
       w1 = normalizeText(filterText.trim());
     visibleCards = new Set();
-    const nh = el('div', { class: 'cards' }, ...getCards().flatMap((c, ci) => renderCard(c, ci, E[ci], w1)));
-    host.replaceWith(nh);
-    host = nh;
+    replaceChanged(
+      host,
+      getCards().flatMap((c, ci) => renderCard(c, ci, E[ci], w1)),
+    );
     const now = find()?.getBoundingClientRect().top;
     if (was != null && now != null) scroller.scrollTop += now - was;
     const goal = was != null && now != null ? y0 + now - was : y0;

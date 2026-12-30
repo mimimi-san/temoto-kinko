@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AU2/GgcHikK/FcE3k3YCR93UiDXlvhUrMC59d8ylkPw='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Tgve+7FS/+75XDXw7Xgin1pIUvU4vj6ZkIrKQbZ7Q7A='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -661,7 +661,7 @@ main > .bar {
 }
 .sr > :placeholder-shown ~ .cx:not(.sz),
 .sr > :is(input, textarea):not(:placeholder-shown) ~ .sz,
-.sr:has(> input[hidden]) {
+.sr:has(> :is(input, textarea)[hidden]) {
   display: none;
 }
 .sr input::-webkit-search-cancel-button {
@@ -1721,8 +1721,17 @@ html.tap :is(header, #tabs) {
 }
 .tpill {
   position: absolute;
-  background: var(--y);
-  border-radius: 999px;
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 27px;
+  fill: var(--y);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+#tabs.tm .tpill {
+  opacity: 1;
 }
 #tabs.tm [aria-current] .li {
   background: none;
@@ -1873,6 +1882,19 @@ html.tap :is(header, #tabs) {
 .lifting #snack {
   opacity: 0;
 }
+/* 1行に見せる複数行の欄 */
+textarea.one {
+  height: 48px;
+  min-height: 48px;
+  padding-block: 10px;
+  line-height: 26px;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+}
+.edl textarea {
+  overflow: hidden;
+}
 </style></head><body>
 <div id="gate" hidden><div class="pad">
 <svg viewBox="0 0 200 172" aria-hidden="true"><path d="M26 160h26v12H26zM148 160h26v12h-26z" fill="#1d1a12"/><rect x="10" y="4" width="180" height="158" rx="14" fill="#1d1a12"/><rect x="22" y="16" width="156" height="134" rx="7" fill="#fff7e0"/><path d="M178 16v134H29L178 16z" fill="#ead9a4"/><path d="M16 38h9v26h-9zM16 102h9v26h-9z" fill="#b07f00"/><circle cx="104" cy="86" r="46" fill="#b58a14"/><circle cx="100" cy="82" r="46" fill="#1d1a12"/><circle cx="100" cy="82" r="38" fill="none" stroke="#f4bd1a" stroke-width="7" stroke-dasharray="2 9.94"/><circle cx="100" cy="82" r="23" fill="#f4bd1a"/><path d="M97 44h6v34h-6z" fill="#fff7e0"/><circle cx="100" cy="82" r="8" fill="#1d1a12"/></svg>
@@ -1891,7 +1913,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 45,
+  APP_VERSION = 46,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -2186,6 +2208,31 @@ const INPUT_MODES = { user: 'email', lid: 'email', mail: 'email', pw: 'email', t
     i.inputMode = INPUT_MODES[k] || 'text';
     return i;
   };
+/**
+ * 名前やフォルダ名など、日本語も入れる1行の欄。
+ * ふつうの入力欄だと、iPhoneが「ログイン名」や「氏名」の欄だと思い込み、変換の候補の代わりに
+ * 自動入力の案内を出してしまう。自動入力の対象にならない複数行の欄を、1行に見せて使う
+ */
+const textBox = props => {
+  const i = el('textarea', {
+    rows: 1,
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    enterKeyHint: 'done',
+    ...props,
+  });
+  i.classList.add('one');
+  i.wrap = 'off';
+  i.addEventListener('keydown', e => {
+    if (e.key != 'Enter' || e.isComposing || e.keyCode == 229) return;
+    e.preventDefault();
+    i.blur();
+  });
+  i.addEventListener('input', e => {
+    if (!e.isComposing && /[\r\n]/.test(i.value)) i.value = i.value.replace(/\s*[\r\n]+\s*/g, ' ');
+  });
+  return i;
+};
 /* 直前の操作を取り消す。戻した分は新しい変更として扱う */
 async function undoVault() {
   const last = undoStack[undoStack.length - 1];
@@ -2212,6 +2259,13 @@ async function undoVault() {
   markChanged();
   showList();
   toast('元に戻しました：' + last.label);
+}
+/* 中身を差し替える。前からあるものは動かさず、変わったところだけに触る */
+function replaceChanged(box, next) {
+  const keep = new Set(next);
+  for (const e of [...box.children]) if (!keep.has(e)) e.remove();
+  let at = box.firstChild;
+  for (const e of next) e == at ? (at = at.nextSibling) : box.insertBefore(e, at);
 }
 let toastTimer;
 const toast = m => {
@@ -2318,6 +2372,9 @@ function lockVault(msg) {
   session = null;
   items = [];
   folderMap = new Map();
+  forgetIndex();
+  yomiCache.clear();
+  aliasCache.clear();
   trashItems = [];
   closeDialog();
   hideSnack();
@@ -3122,6 +3179,21 @@ const PATH_SEPARATOR = ' › ',
       .map(x => x.trim())
       .filter(Boolean)
       .join(PATH_SEPARATOR);
+/* 半角の英数字と記号で作られている項目。全角で打たれた英数字は、同じ意味の半角に直す。
+   パスワードは1文字違うだけで使えなくなるので、勝手には直さない */
+const HALF_KINDS = ['user', 'lid', 'mail', 'tel', 'url'],
+  toHalfWidth = s =>
+    s.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\u3000/g, ' '),
+  fitValue = (kind, v) => {
+    if (!HALF_KINDS.includes(kind)) return v;
+    const h = toHalfWidth(v);
+    return kind == 'tel' ? h.replace(/[‐‑‒–—―−ー]/g, '-') : h;
+  },
+  /* その項目には、ふつう入らない文字があるか。使っている所もあり得るので、止めずに尋ねるだけにする */
+  hasOddLetters = (kind, v) =>
+    kind == 'tel'
+      ? /[^\d+\-()#*,;.\/ ]/.test(v)
+      : (HALF_KINDS.includes(kind) || kind == 'pw') && /[^\x20-\x7e]/.test(v);
 const LABEL_PATTERNS = {
   yomi: 'よみがな|よみ|読み仮名|読みがな|読み方|読み|ふりがな|フリガナ|振り仮名|yomi',
   name: '名前|名称|タイトル|サービス名|サービス|name|title',
@@ -3131,19 +3203,26 @@ const LABEL_PATTERNS = {
   mail: 'メールアドレス|メアド|メール|e-?mail|mail',
   tel: '電話番号|電話|携帯電話番号|携帯電話|携帯番号|携帯|tel|phone ?number|phone',
   pw: 'ログインパスワード|パスワード|パスコード|暗証番号|パス|password|pass|pwd|pw',
-  url: 'サイト|url|リンク',
+  url: 'サイト ?url|サイト|url|リンク',
   memo: 'メモ|備考|memo|note',
   folder: 'フォルダー|フォルダ|folder',
 };
+/* 1行ごとに作り直すと、長い文章で遅くなるので、先に作っておく */
+const LABEL_MATCHERS = Object.entries(LABEL_PATTERNS).map(([k, p]) => [
+  k,
+  new RegExp(`^(${p})\\s*[:：=＝]\\s*(.*)$`, 'i'),
+  new RegExp(`^(${p})$`, 'i'),
+  new RegExp(`^(${p})\\s+(\\S+)$`, 'i'),
+]);
 function parseLabel(l, first) {
-  for (const k in LABEL_PATTERNS) {
-    let m = l.match(new RegExp(`^(${LABEL_PATTERNS[k]})\\s*[:：=＝]\\s*(.*)$`, 'i'));
+  for (const [k, withColon, alone, withSpace] of LABEL_MATCHERS) {
+    let m = l.match(withColon);
     if (m) return [k, m[2].trim(), m[1]];
     if (!first) {
-      m = l.match(new RegExp(`^(${LABEL_PATTERNS[k]})$`, 'i'));
+      m = l.match(alone);
       if (m) return [k, '', m[1]];
       if (k == 'user' || k == 'pw' || k == 'mail') {
-        m = l.match(new RegExp(`^(${LABEL_PATTERNS[k]})\\s+(\\S+)$`, 'i'));
+        m = l.match(withSpace);
         if (m) return [k, m[2], m[1]];
       }
     }
@@ -3159,7 +3238,7 @@ const KIND_NAMES = {
   mail: 'メール',
   tel: '電話番号',
   pw: 'パスワード',
-  url: 'サイト',
+  url: 'サイトURL',
   memo: 'メモ',
   folder: 'フォルダ',
   skip: '使わない',
@@ -3170,6 +3249,7 @@ const isMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s),
 const isPlainMail = s => /^[\w.+-]+@([a-z0-9-]{2,}\.)+[a-z]{2,}$/i.test(s);
 /* 見出しのない行の種類を、並びから推測する */
 function guessKinds(v) {
+  v = v.map(toHalfWidth);
   const k = v.map((s, i) =>
       isUrl(s) ? 'url' : i && /^0(\d{1,4}-\d{1,4}-\d{3,4}|[789]0\d{8})$/.test(s) ? 'tel' : '',
     ),
@@ -3277,6 +3357,7 @@ function parseCards(text) {
     }
   }
   flush();
+  for (const c of out) for (const l of c.lines) l.v = fitValue(l.k, l.v);
   return out.filter(c => c.lines.length);
 }
 /* カード → 登録する1件。同じ種類が2つあれば、あとのものはメモへ */
@@ -3321,6 +3402,8 @@ function cardToEntry(c) {
   }
   if (!e.pw) warn.push('パスワードがありません');
   else if (/[^\x21-\x7e]/.test(e.pw)) warn.push('パスワードに全角文字か空白が入っています');
+  for (const k of HALF_KINDS)
+    if (hasOddLetters(k, e[k])) warn.push('「' + KIND_NAMES[k] + '」に、ふつうは使わない文字が入っています');
   if (!who) warn.push('ID・ユーザー名・メール・電話番号がありません');
   return { ...e, warn, ok: !!(e.pw || who) };
 }
@@ -3339,7 +3422,7 @@ const LABEL_HELP = [
   ['メールアドレス', 'メールアドレス、メアド、メール、mail、email、e-mail'],
   ['電話番号', '電話番号、電話、携帯電話番号、携帯電話、携帯番号、携帯、TEL、phone、phone number'],
   ['パスワード', 'パスワード、ログインパスワード、パスコード、暗証番号、パス、PW、password、pass、pwd'],
-  ['サイト', 'サイト、URL、リンク'],
+  ['サイトURL', 'サイト、サイトURL、URL、リンク'],
   ['メモ', 'メモ、備考、memo、note'],
   ['フォルダ', 'フォルダ、フォルダー、folder'],
 ];
@@ -3561,6 +3644,7 @@ function prepareSlide(tab) {
     y: scroller.scrollTop,
     padding: getComputedStyle($('view')).padding,
     nodes: [...$('view').childNodes],
+    longLists: visiblePartOfLists(),
   });
   queueMicrotask(() => {
     if (pendingSlide != p) return;
@@ -3569,7 +3653,41 @@ function prepareSlide(tab) {
     if (dir) startSlide(p, dir);
   });
 }
+/* 長い一覧で、画面に見えている範囲を調べる */
+function visiblePartOfLists() {
+  const box = scroller.getBoundingClientRect(),
+    MARGIN = 150;
+  return [...$('view').querySelectorAll('ul, .cards')]
+    .filter(l => l.childElementCount > 40)
+    .map(list => {
+      const kids = [...list.children],
+        firstWhere = f => {
+          let lo = 0,
+            hi = kids.length;
+          while (lo < hi) {
+            const m = (lo + hi) >> 1;
+            f(kids[m].getBoundingClientRect()) ? (hi = m) : (lo = m + 1);
+          }
+          return lo;
+        },
+        from = firstWhere(r => r.bottom > box.top - MARGIN),
+        to = firstWhere(r => r.top > box.bottom + MARGIN),
+        above =
+          from && from < kids.length
+            ? kids[from].getBoundingClientRect().top - kids[0].getBoundingClientRect().top
+            : 0;
+      return { list, kids, from, to, above, gap: parseFloat(getComputedStyle(list).rowGap) || 0 };
+    });
+}
+/* 前の画面の抜け殻からは、見えない行を外す。何百行も二重に持つと、遅くなりメモリーも使う */
+function dropHiddenRows({ list, kids, from, to, above, gap }) {
+  if (list.isConnected || from >= to) return;
+  kids.forEach((e, i) => (i < from || i >= to) && e.remove());
+  if (above)
+    list.prepend(el(kids[0].tagName, { style: `height:${above - gap}px;min-height:0;padding:0;border:0` }));
+}
 function startSlide(p, dir) {
+  p.longLists.forEach(dropHiddenRows);
   const shell = el('main', { class: 'pad' }, ...p.nodes.filter(n => !n.isConnected)),
     ghost = el('div', { class: 'gh', 'aria-hidden': 'true' }, shell);
   ghost.inert = true;
@@ -3673,7 +3791,8 @@ function goTab(tab) {
   if (!from?.width || !to.width) return switchTab(tab);
   stopAllMotion();
   stopMomentum();
-  const pill = el('i', { class: 'tpill', 'aria-hidden': 'true' }),
+  const pill = tabPill(),
+    grown = from.width / to.width - 1,
     dx = from.left + from.width / 2 - to.left - to.width / 2;
   Object.assign(pill.style, {
     left: to.left - base.left - nav.clientLeft + 'px',
@@ -3681,14 +3800,13 @@ function goTab(tab) {
     width: to.width + 'px',
     height: to.height + 'px',
   });
-  nav.prepend(pill);
   nav.classList.add('tm');
   nav.querySelector(`[data-t="${tab}"]`).classList.add('tn');
   const me = (tabMove = { to: tab, pill, timers: [], switched: tab == currentTab });
-  pill.animate(
+  me.animation = pill.animate(
     TAB_STEPS.map(([t, p, w, h]) => ({
       offset: t / TAB_MS,
-      transform: `translateX(${dx * (1 - p)}px) scale(${w}, ${h})`,
+      transform: `translateX(${dx * (1 - p)}px) scale(${w + grown * Math.max(0, 1 - t / 133)}, ${h})`,
     })),
     { duration: TAB_MS, fill: 'both' },
   );
@@ -3704,12 +3822,27 @@ function goTab(tab) {
     setTimeout(() => tabMove == me && dropTabMove(), TAB_MS),
   ];
 }
+/* 動く印は1つを使い回す。押すたびに作り直すと、作りたての一瞬だけ角が丸くならないことがある。
+   形も、角を丸める指定ではなく、丸い絵そのものにする */
+function tabPill() {
+  let s = $('tabs').querySelector('.tpill');
+  if (s) return s;
+  s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('class', 'tpill');
+  s.setAttribute('viewBox', '0 0 56 27');
+  s.setAttribute('aria-hidden', 'true');
+  const r = document.createElementNS(s.namespaceURI, 'rect');
+  for (const [k, v] of Object.entries({ width: 56, height: 27, rx: 13.5 })) r.setAttribute(k, v);
+  s.append(r);
+  $('tabs').prepend(s);
+  return s;
+}
 function dropTabMove() {
   const m = tabMove;
   if (!m) return;
   tabMove = null;
   m.timers.forEach(clearTimeout);
-  m.pill.remove();
+  m.animation.cancel();
   $('tabs').classList.remove('tm');
   $('tabs').querySelector('.tn')?.classList.remove('tn');
 }
@@ -3822,8 +3955,20 @@ const normalizeText = s => s.normalize('NFKC').toLowerCase(),
   /* 英字や数字で始まる名前はそのまま、日本語の名前はよみがなで並べる。数字は大きさの順 */
   sortKey = (name, yomi) => (/^[\x20-\x7e]/.test(name.normalize('NFKC')) ? name : yomi || name),
   compareNames = (a, ya, b, yb) => collator.compare(sortKey(a, ya), sortKey(b, yb)) || collator.compare(a, b),
+  /* 並び替えでは同じものを何十回も比べるので、比べる形に直した名前を1件に1回だけ作る */
+  itemSortKeys = new WeakMap(),
+  itemSortKey = x => {
+    let k = itemSortKeys.get(x);
+    if (k?.name !== x.name || k.yomi !== x.yomi)
+      itemSortKeys.set(
+        x,
+        (k = { name: x.name, yomi: x.yomi, key: sortKey(x.name, sortYomi(x.name, x.yomi)) }),
+      );
+    return k.key;
+  },
   compareByName = (a, b) =>
-    compareNames(a.name, sortYomi(a.name, a.yomi), b.name, sortYomi(b.name, b.yomi)) ||
+    collator.compare(itemSortKey(a), itemSortKey(b)) ||
+    collator.compare(a.name, b.name) ||
     collator.compare(a.user, b.user);
 const comparePaths = (a, b) => {
     const x = a.split(PATH_SEPARATOR),
@@ -3834,8 +3979,30 @@ const comparePaths = (a, b) => {
     }
     return x.length - y.length;
   },
-  allFolders = () => [...folderMap.keys()].sort(comparePaths),
-  childFolders = f => allFolders().filter(p => parentPath(p) == (f || ''));
+  /* 件数やフォルダの並びは、中身が変わるまで使い回す。items と folderMap は、変えるたびに新しいものへ入れ替わる */
+  vaultIndex = () => {
+    if (vaultIndex.items === items && vaultIndex.folders === folderMap) return vaultIndex;
+    const sorted = [...folderMap.keys()].sort(comparePaths),
+      children = new Map(),
+      counts = new Map(),
+      byId = new Map();
+    for (const p of sorted) {
+      const q = parentPath(p);
+      children.has(q) ? children.get(q).push(p) : children.set(q, [p]);
+    }
+    for (const x of items) {
+      if (!byId.has(x.id)) byId.set(x.id, x);
+      for (let q = x.folder; q; q = parentPath(q)) counts.set(q, (counts.get(q) || 0) + 1);
+    }
+    return Object.assign(vaultIndex, { items, folders: folderMap, sorted, children, counts, byId });
+  },
+  /* ロックしたら、索引の中のパスワードも手放す */
+  forgetIndex = () => {
+    for (const k of Object.keys(vaultIndex)) delete vaultIndex[k];
+  },
+  itemById = id => vaultIndex().byId.get(id),
+  allFolders = () => [...vaultIndex().sorted],
+  childFolders = f => [...(vaultIndex().children.get(f || '') || [])];
 /* サイト: 個別に入れたものを優先し、なければ近いフォルダの設定を受け継ぐ */
 const siteOfFolder = f => {
     for (let q = f; q; q = parentPath(q)) if (folderMap.get(q)?.url) return folderMap.get(q).url;
@@ -4042,10 +4209,7 @@ const trashIcon = () => {
 };
 /* 連携: 別のアカウント(Googleなど)でログインするとき、相手を指すだけにする。相手を直せば全部に効く */
 const linkIds = x => (x.links || '').split(',').filter(Boolean),
-  linkedAccounts = x =>
-    linkIds(x)
-      .map(i => items.find(y => y.id == i))
-      .filter(Boolean),
+  linkedAccounts = x => linkIds(x).map(itemById).filter(Boolean),
   linkUsers = x => items.filter(y => linkIds(y).includes(x.id)),
   replaceLinkTarget = (l, a, b) =>
     l.map(x =>
@@ -4762,7 +4926,7 @@ async function askNewFolder(folder, count) {
   let name = '',
     problem = '';
   for (;;) {
-    const i = el('input', { id: 'gname', autocomplete: 'off', placeholder: DEFAULT_NAME, value: name }),
+    const i = textBox({ id: 'gname', placeholder: DEFAULT_NAME, value: name }),
       answer = showDialog(
         'フォルダの名前',
         problem || count + '個を、新しいフォルダに入れます。',
@@ -4772,10 +4936,6 @@ async function askNewFolder(folder, count) {
         ],
         [withClearButton(i, { canRestore: true, what: 'フォルダの名前' })],
       );
-    i.enterKeyHint = 'done';
-    i.onkeydown = e => {
-      if (e.key == 'Enter' && !e.isComposing) i.blur();
-    };
     /* 指を離した流れの中で選ばないと、iPhoneはキーボードを出さない */
     i.focus({ preventScroll: true });
     const v = await answer;
@@ -4903,7 +5063,7 @@ const showPlaceMenu = f =>
     { id: 'bulkgo', label: 'まとめて編集', icon: 'multi', go: () => openBulkEdit(f) },
     f && {
       id: 'fed',
-      label: 'フォルダ設定（名前・場所・サイト）',
+      label: 'フォルダ設定（名前・場所・サイトURL）',
       icon: 'gear',
       go: () => showFolderForm(f),
     },
@@ -4946,7 +5106,7 @@ function showItemMenu(x) {
 }
 const showFolderMenu = p =>
   showMenu(leafName(p), folderSummary(p), [
-    { id: 'ffed', label: 'フォルダ設定（名前・場所・サイト）', icon: 'gear', go: () => showFolderForm(p) },
+    { id: 'ffed', label: 'フォルダ設定（名前・場所・サイトURL）', icon: 'gear', go: () => showFolderForm(p) },
     {
       id: 'fbulk',
       label: '中をまとめて編集',
@@ -5186,7 +5346,7 @@ function showList(f = currentFolder) {
           el(
             'p',
             { class: 'mut', style: 'margin-top:10px' },
-            'サイト: ' + site + (folderMap.get(f).url ? '' : '（上のフォルダの設定）'),
+            'サイトURL: ' + site + (folderMap.get(f).url ? '' : '（上のフォルダの設定）'),
           ),
         ]
       : []),
@@ -5220,7 +5380,7 @@ const itemSubtitle = x =>
           .join('・') + 'でログイン'
       : 'ID未登録'),
   folderSummary = p => {
-    const n = items.filter(x => isUnder(x.folder, p)).length,
+    const n = vaultIndex().counts.get(p) || 0,
       k = childFolders(p).length;
     return (n ? n + '件' : '空') + (k ? '・フォルダ' + k : '');
   };
@@ -5427,7 +5587,7 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
         id: 'mnew',
         style: 'width:100%',
         onclick: guard(async () => {
-          const i = el('input', { id: 'mname', autocomplete: 'off', placeholder: '例: Twitter' }),
+          const i = textBox({ id: 'mname', placeholder: '例: Twitter' }),
             v = await showDialog(
               '新しいフォルダを作る',
               current ? '「' + current + '」の中に作ります。' : '',
@@ -5488,7 +5648,7 @@ async function askNameClash(incoming, existing, clashState, remaining) {
         ['番号を付けて両方残す', 'both'],
         clashState.skip ? [clashState.skip, 'skip'] : ['やめる', null],
       ],
-      remaining > 0 ? [el('label', { class: 'chk' }, c, '残りも同じようにする')] : undefined,
+      remaining() > 0 ? [el('label', { class: 'chk' }, c, '残りも同じようにする')] : undefined,
     );
   if (!v) return null;
   if (c.checked) clashState.all = v;
@@ -5499,31 +5659,51 @@ async function askNameClash(incoming, existing, clashState, remaining) {
  * 戻り値: 'placed' | 'skipped' | null（やめた、またはロックされた）
  * @param target.items 加える先。上書きや連携先の付け替えで置き換わる
  * @param target.overwritten 上書きされ「最近削除した項目」に移すもの
+ * @param remaining このあとに残っている、名前の重なりの数を返す関数
  * @param target.reserved 番号を付けるときに避ける、これから加える予定のもの
  */
 async function placeItem(target, incoming, clashState, remaining) {
-  const existing = target.items.find(x => nameKey(x) == nameKey(incoming));
+  const existing = placedByName(target).get(nameKey(incoming));
   if (!existing) {
-    target.items.push(incoming);
+    addPlaced(target, incoming);
     return 'placed';
   }
   const answer = await askNameClash(incoming, existing, clashState, remaining);
   if (!answer || !session) return null;
   if (answer == 'skip') return 'skipped';
   if (answer == 'both') {
-    const used = new Set([...target.items, ...target.reserved].map(nameKey));
-    incoming.name = numberedName(incoming.name, incoming.folder, k => used.has(k));
+    target.usedNames ??= new Set([...target.items, ...target.reserved].map(nameKey));
+    incoming.name = numberedName(incoming.name, incoming.folder, k => target.usedNames.has(k));
+    target.usedNames.add(nameKey(incoming));
   } else {
     const others = target.items.filter(x => x != existing);
     target.items = replaceLinkTarget(others, existing.id, incoming.id);
+    target.byName = null;
     [incoming] = replaceLinkTarget([incoming], existing.id, incoming.id);
     if (fieldsSignature(existing) != fieldsSignature(incoming))
       target.overwritten.push(...toTrash([existing], incoming.up));
   }
-  target.items.push(incoming);
+  addPlaced(target, incoming);
   return 'placed';
 }
-const countClashes = (list, placed) => list.filter(x => placed.some(y => nameKey(y) == nameKey(x))).length;
+/* 名前から引ける表。何百件もまとめて動かすとき、1件ごとに全部と比べないようにする */
+function placedByName(target) {
+  if (!target.byName) {
+    target.byName = new Map();
+    for (const x of target.items) {
+      const k = nameKey(x);
+      if (!target.byName.has(k)) target.byName.set(k, x);
+    }
+  }
+  return target.byName;
+}
+function addPlaced(target, x) {
+  const map = placedByName(target),
+    k = nameKey(x);
+  target.items.push(x);
+  if (!map.has(k)) map.set(k, x);
+}
+const countClashes = (list, target) => list.filter(x => placedByName(target).has(nameKey(x))).length;
 
 /* 移すフォルダごとの行き先を決める。同じ名前があれば尋ねる。やめたときは null */
 async function planFolderMoves(folderPaths, destination, itemCount) {
@@ -5561,7 +5741,8 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
       for (const [from, to] of moves) if (isUnder(path, from)) return rebasePath(path, from, to);
       return path;
     },
-    newFolderOf = x => (itemIds.includes(x.id) ? destination : movePath(x.folder)),
+    movedIds = new Set(itemIds),
+    newFolderOf = x => (movedIds.has(x.id) ? destination : movePath(x.folder)),
     moving = items.filter(x => newFolderOf(x) != x.folder),
     planned = moving.map(x => ({ ...x, folder: newFolderOf(x), up }));
 
@@ -5580,19 +5761,20 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
     for (const [from, to] of moves)
       if (!folders.get(to).url) folders.set(to, { url: siteOfFolder(from), up });
     planned.forEach((x, i) => {
-      if (itemIds.includes(x.id)) x.url ||= siteOfFolder(moving[i].folder);
+      if (movedIds.has(x.id)) x.url ||= siteOfFolder(moving[i].folder);
     });
   }
 
-  const target = { items: items.filter(x => !moving.includes(x)), overwritten: [], reserved: planned },
+  const movingSet = new Set(moving),
+    target = { items: items.filter(x => !movingSet.has(x)), overwritten: [], reserved: planned },
     clashState = { skip: planned.length + moves.size > 1 ? 'これは移動しない' : '' };
   let moved = 0;
   for (let i = 0; i < planned.length; i++) {
-    const remaining = countClashes(planned.slice(i + 1), target.items),
+    const remaining = () => countClashes(planned.slice(i + 1), target),
       result = await placeItem(target, planned[i], clashState, remaining);
     if (!result) return;
     if (result == 'placed') moved++;
-    else target.items.push(moving[i]);
+    else addPlaced(target, moving[i]);
   }
   if (!moved && !moves.size) {
     showList(source || null);
@@ -5661,7 +5843,7 @@ async function restoreEntries(entries, clashState) {
     restored = new Set();
   for (let i = 0; i < planned.length; i++) {
     const [record] = entries[i],
-      remaining = countClashes(planned.slice(i + 1), target.items);
+      remaining = () => countClashes(planned.slice(i + 1), target);
     if (record.site && !siteOfFolder(planned[i].folder)) planned[i].url ||= record.site;
     const result = await placeItem(target, planned[i], clashState, remaining);
     if (!result) return 0;
@@ -5677,7 +5859,8 @@ async function restoreEntries(entries, clashState) {
 }
 /* 完全に消すときは、元に戻す用の控えからも消す */
 async function purgeTrash(ds) {
-  await commit(items, { trash: trashItems.filter(t => !ds.includes(t)) });
+  const gone = new Set(ds);
+  await commit(items, { trash: trashItems.filter(t => !gone.has(t)) });
   undoStack = [];
   markChanged();
   afterTrash();
@@ -5870,10 +6053,9 @@ function rebaseFolders(a, b, drop) {
   return m;
 }
 function showFolderForm(path, parent = '') {
-  const nameInput = el('input', {
+  const nameInput = textBox({
       id: 'fn',
       value: path ? leafName(path) : '',
-      autocomplete: 'off',
       required: true,
       placeholder: '例: Twitter',
     }),
@@ -6037,7 +6219,7 @@ function showFolderForm(path, parent = '') {
             });
           assertNoNameClash(nx);
           const nf = new Map([...folderMap].map(([p, o]) => [to(p), to(p) == p ? o : { ...o, up }])),
-            url = siteInput.value.trim(),
+            url = fitValue('url', siteInput.value.trim()),
             was = nf.get(v);
           if (!was || was.url != url) nf.set(v, { url, up });
           await commit(nx, {
@@ -6063,14 +6245,14 @@ function showFolderForm(path, parent = '') {
       el(
         'label',
         {},
-        'サイト（中のもの全部に使う）',
-        withClearButton(siteInput, { canRestore: true, what: 'サイト' }),
+        'サイトURL（中のもの全部に使う）',
+        withClearButton(siteInput, { canRestore: true, what: 'サイトURL' }),
       ),
       suggestButton,
       el(
         'p',
         { class: 'mut' },
-        '後から追加したものにも効きます。1件ずつ別のサイトを入れたものは、そちらを優先します。',
+        '後から追加したものにも効きます。1件ずつ別のサイトURLを入れたものは、そちらを優先します。',
       ),
       ...(path
         ? [el('p', { class: 'mut' }, '中身を別の場所に移すときは、一覧の「…」の「移動」を使います。')]
@@ -6205,7 +6387,7 @@ function showDetail(id, ret = backToList) {
       ...([...x.name].length > 11 ? [el('p', { class: 'fn' }, x.name)] : []),
       ...loginRows(x, {}, 'show'),
       ...linkIds(x).map(i => {
-        const y = items.find(z => z.id == i),
+        const y = itemById(i),
           t = trashItems.find(z => z.x.id == i);
         if (!y)
           return el(
@@ -6229,7 +6411,7 @@ function showDetail(id, ret = backToList) {
           ...loginRows(y, x),
         );
       }),
-      ...fieldRow('サイト', effectiveSite(x)),
+      ...fieldRow('サイトURL', effectiveSite(x)),
       ...fieldRow('メモ', x.memo),
       el('p', { class: 'mut' }, 'よみがな: ' + (effectiveYomi(x) || 'なし')),
       el('p', { class: 'mut' }, x.folder ? 'フォルダ: ' + x.folder : 'フォルダには入っていません'),
@@ -6276,25 +6458,26 @@ function generatePassword(n, sym) {
 }
 function showEditForm(item) {
   const mk = (id, l, v, p = {}) => {
-    const i = el(p.area ? 'textarea' : 'input', {
-      id,
-      value: v || '',
-      autocomplete: 'off',
-      autocapitalize: 'off',
-      spellcheck: false,
-      'aria-label': l,
-    });
+    const o = { id, value: v || '', 'aria-label': l },
+      i = p.free
+        ? textBox(o)
+        : el(p.area ? 'textarea' : 'input', {
+            ...o,
+            autocomplete: 'off',
+            autocapitalize: 'off',
+            spellcheck: !!p.area,
+          });
     return [el('label', {}, l, withClearButton(i, { canRestore: true, what: l })), i];
   };
-  const [a, n] = mk('n', '名前', item?.name),
-    [by, yo] = mk('yo', 'よみがな（検索用）', item?.yomi),
-    [bn, un] = mk('un', 'ユーザー名', item?.uname),
+  const [a, n] = mk('n', '名前', item?.name, { free: 1 }),
+    [by, yo] = mk('yo', 'よみがな（検索用）', item?.yomi, { free: 1 }),
+    [bn, un] = mk('un', 'ユーザー名', item?.uname, { free: 1 }),
     [b, u] = mk('u', 'ユーザーID', item?.user),
     [bl, ld] = mk('ld', 'ログインID', item?.lid),
     [bm, em] = mk('em', 'メールアドレス', item?.mail),
     [bt, tl] = mk('tl', '電話番号', item?.tel),
     [c, p] = mk('p', 'パスワード', item?.pw),
-    [d, w] = mk('w', 'サイト', item?.url),
+    [d, w] = mk('w', 'サイトURL', item?.url),
     [e, m] = mk('m', 'メモ', item?.memo, { area: 1 });
   n.required = true;
   const yh = () => {
@@ -6310,10 +6493,41 @@ function showEditForm(item) {
   setKeyboard(p, 'pw');
   setKeyboard(w, 'url');
   p.classList.add('mono');
+  /* 全角で打たれた英数字は、欄を離れたときに半角へ直す */
+  const halfFields = [
+    ['user', u, 'ユーザーID'],
+    ['lid', ld, 'ログインID'],
+    ['mail', em, 'メールアドレス'],
+    ['tel', tl, '電話番号'],
+    ['url', w, 'サイトURL'],
+  ];
+  for (const [k, i] of halfFields) i.addEventListener('change', () => (i.value = fitValue(k, i.value)));
+  /* ふつうは使わない文字があれば、保存の前に1回だけ確かめる。入力に戻るなら false */
+  const checkLetters = async () => {
+    for (const [k, i] of halfFields) i.value = fitValue(k, i.value);
+    const odd = [...halfFields, ['pw', p, 'パスワード']].filter(
+      ([k, i]) => i.value != (item?.[k] || '') && hasOddLetters(k, i.value),
+    );
+    if (!odd.length) return true;
+    const canFix = odd.some(([k]) => k == 'pw') && !hasOddLetters('pw', toHalfWidth(p.value)),
+      v = await showDialog(
+        '打ち間違いではありませんか？',
+        odd.map(o => o[2]).join('・') +
+          'に、ふつうは使わない文字（全角の文字など）が入っています。サイトで本当にこの文字を使っているなら、そのまま保存できます。',
+        [
+          ...(canFix ? [['パスワードを半角に直して保存', 'half', 'main']] : []),
+          ['このまま保存', 'keep', canFix ? '' : 'main'],
+          ['入力に戻る', null],
+        ],
+      );
+    if (!v || !session) return false;
+    if (v == 'half') p.value = toHalfWidth(p.value);
+    return true;
+  };
   let links = item ? linkIds(item) : [];
   const linkBox = el('div', { class: 'lb' }),
     renderLinks = () => {
-      const a = links.map(i => items.find(y => y.id == i)).filter(Boolean);
+      const a = links.map(itemById).filter(Boolean);
       /* 空の欄には、連携先のどれが使われるかを薄く出す */
       for (const [k, input] of Object.entries({ uname: un, user: u, lid: ld, mail: em, tel: tl, pw: p })) {
         const y = a.find(y => y[k]);
@@ -6353,10 +6567,9 @@ function showEditForm(item) {
     };
   renderLinks();
   const now = item ? item.folder : currentFolder || '',
-    nf = el('input', {
+    nf = textBox({
       id: 'nf',
       placeholder: '例: Twitter（SNS > Twitter で中に作成）',
-      autocomplete: 'off',
       hidden: true,
       'aria-label': '新しいフォルダの名前',
     }),
@@ -6440,6 +6653,7 @@ function showEditForm(item) {
           const g = pickF();
           if (sel.value == '+' && (!g || (now && g == now && nf.value.trim().endsWith('>'))))
             throw Error('新しいフォルダの名前を入力してください。');
+          if (n.value.trim() && !(await checkLetters())) return;
           const o = {
             id: item?.id || crypto.randomUUID(),
             name: n.value.trim(),
@@ -6524,12 +6738,23 @@ function showEditForm(item) {
 /* 取り込みの下書き。途中の作業も暗号化して端末に残す */
 let draftQueue = Promise.resolve(),
   draftTimer;
+const waitingDrafts = new Map();
 function queueDraftSave(k, d) {
   clearTimeout(draftTimer);
   const s = session;
   if (!s) return;
+  /* 前の保存を待っている間にまた変わったら、最後の内容を1回だけ保存する */
+  const waiting = waitingDrafts.get(k);
+  if (waiting?.s == s) {
+    waiting.d = d;
+    return;
+  }
+  const job = { s, d };
+  waitingDrafts.set(k, job);
   draftQueue = draftQueue
     .then(async () => {
+      if (waitingDrafts.get(k) == job) waitingDrafts.delete(k);
+      const d = job.d;
       if (d) writeStore(k, await encryptVault(s, d));
       else removeStore(k);
     })
@@ -6651,7 +6876,7 @@ function lineBaseValue(line) {
 function setLineKind(line, kind) {
   const isMemoLabel = line.lab && parseLabel(line.raw, false)?.[0] == 'memo';
   line.k = kind;
-  line.v = (kind != 'memo' && kind != 'skip') || isMemoLabel ? lineBaseValue(line) : line.raw;
+  line.v = fitValue(kind, (kind != 'memo' && kind != 'skip') || isMemoLabel ? lineBaseValue(line) : line.raw);
   line.set = 1;
 }
 /* 見出しも手直しもないカードだけ、種類を推測し直す */
@@ -6660,7 +6885,7 @@ function reguessKinds(card) {
   const kinds = guessKinds(card.lines.map(l => l.raw));
   card.lines.forEach((l, i) => {
     l.k = kinds[i];
-    l.v = l.raw;
+    l.v = fitValue(l.k, l.raw);
   });
 }
 const CHANGED_ELSEWHERE = 'ほかの画面で変更されています。保存すると、この内容で上書きします';
@@ -6733,6 +6958,8 @@ function evaluateBulkCard(e, card, names, savedAt) {
     const saved = card.id && JSON.parse(card.f);
     e.bad = !saved || nameKey({ name: saved[0], folder: saved[FIELD_KEYS.length] }) != key;
   }
+  /* 前から入っているものには、いちいち言わない */
+  if (!e.ch) e.warn = e.warn.filter(w => !w.includes('ふつうは使わない文字'));
   if (card.links) e.warn = e.warn.filter(w => !/^(パスワード|ID・).*がありません$/.test(w));
   if (e.ch && card.id && savedAt.get(card.id) != card.up) e.warn.push(CHANGED_ELSEWHERE);
 }
@@ -7040,7 +7267,7 @@ function showCardEditor(isBulk) {
     history = editorHistories.get(draft) || { past: [], next: [] },
     renderedCards = new WeakMap();
   editorHistories.set(draft, history);
-  let host = el('div', { class: 'cards' });
+  const host = el('div', { class: 'cards' });
   const sheetEl = $('sheet'),
     submitButton = el('button', { id: 'impok', class: 'main' }),
     bar = el('div', { class: 'bar three' }),
@@ -7061,7 +7288,27 @@ function showCardEditor(isBulk) {
       },
       '新しく貼り付ける',
     );
-  const snapshot = () => ({ c: JSON.stringify(getCards()), sel: selected });
+  /* カード1枚ずつの控え。変わっていないカードは前の控えと同じ文字列を使い回し、100回分ためても増えないようにする */
+  const snapshot = () => {
+    const last = (history.past.at(-1) || history.next.at(-1))?.c || [],
+      pool = new Map(last.map(t => [t, t]));
+    return {
+      c: getCards().map(c => {
+        const t = JSON.stringify(c);
+        return pool.get(t) || t;
+      }),
+      sel: selected,
+    };
+  };
+  /* 控えから戻す。今と同じ内容のカードはそのまま使い、画面も作り直さない */
+  const cardsFrom = list => {
+    const now = new Map();
+    for (const c of getCards()) {
+      const t = JSON.stringify(c);
+      now.has(t) ? now.get(t).push(c) : now.set(t, [c]);
+    }
+    return list.map(t => now.get(t)?.shift() || JSON.parse(t));
+  };
   const applyEdit = (what, f) => {
     history.past.push({ ...snapshot(), what });
     if (history.past.length > 100) history.past.shift();
@@ -7076,7 +7323,7 @@ function showCardEditor(isBulk) {
     const h = a.pop();
     if (!h) return;
     b.push({ ...snapshot(), what: h.what });
-    draft.cards = JSON.parse(h.c);
+    draft.cards = cardsFrom(h.c);
     selected = h.sel;
     editing = folderCard = kindClash = addingTo = null;
     saveDraft();
@@ -7201,13 +7448,11 @@ function showCardEditor(isBulk) {
         rows: 1,
         autocomplete: 'off',
         autocapitalize: 'off',
-        spellcheck: false,
         'aria-label': '内容',
       });
-    i.setAttribute('autocorrect', 'off');
     let k = 'memo';
     const ok = () => {
-      const v = k == 'memo' ? i.value.trim() : i.value.replace(/\s*\n\s*/g, ' ').trim();
+      const v = k == 'memo' ? i.value.trim() : fitValue(k, i.value.replace(/\s*\n\s*/g, ' ').trim());
       if (!v) return toast('内容を入力してください。');
       applyEdit(KIND_NAMES[k] + 'の追加', () => {
         c.lines.push({ k, v, raw: v, set: 1, hand: 1 });
@@ -7222,6 +7467,8 @@ function showCardEditor(isBulk) {
         i.placeholder = k == 'memo' ? '内容（改行できます）' : '内容';
         i.enterKeyHint = k == 'memo' ? 'enter' : 'done';
         setKeyboard(i, k);
+        i.spellcheck = !INPUT_MODES[k];
+        i.setAttribute('autocorrect', INPUT_MODES[k] ? 'off' : 'on');
         for (const b of $('sheet').querySelectorAll('.adks button'))
           b.className = b.dataset.k == k ? 'main' : '';
       };
@@ -7310,19 +7557,21 @@ function showCardEditor(isBulk) {
       ...c.lines.map((l, li) => {
         if (editing?.[0] == ci && editing[1] == li) {
           const ml = l.k == 'memo',
-            i = el(ml ? 'textarea' : 'input', {
+            free = ['name', 'yomi', 'uname', 'memo', 'skip'].includes(l.k),
+            i = el(free ? 'textarea' : 'input', {
               id: 'eline',
               value: l.v,
+              ...(free ? { rows: 1 } : {}),
               autocomplete: 'off',
               autocapitalize: 'off',
-              spellcheck: false,
+              spellcheck: free,
               enterKeyHint: 'done',
               'aria-label': '文字を直す',
             }),
             done = async () => {
               if (!editing) return;
               editing = null;
-              const v = i.value.trim(),
+              const v = fitValue(l.k, ml ? i.value.trim() : i.value.replace(/\s*\n\s*/g, ' ').trim()),
                 was = l.v,
                 yl = l.k == 'name' && c.lines.find(z => z.k == 'yomi');
               if (v == was) return render();
@@ -7351,7 +7600,7 @@ function showCardEditor(isBulk) {
                 }
               }
             };
-          i.setAttribute('autocorrect', 'off');
+          if (!free) i.setAttribute('autocorrect', 'off');
           i.onkeydown = k => {
             if (k.key == 'Escape' && !k.isComposing) {
               editing = null;
@@ -7392,7 +7641,7 @@ function showCardEditor(isBulk) {
             el(
               'p',
               { class: 'mut fu' },
-              'サイト: ' + fu + (c.fp ? '（上のフォルダの設定）' : '（フォルダの設定）'),
+              'サイトURL: ' + fu + (c.fp ? '（上のフォルダの設定）' : '（フォルダの設定）'),
             ),
           ]
         : []),
@@ -7435,7 +7684,7 @@ function showCardEditor(isBulk) {
                     render();
                   },
                 },
-                c.fp ? 'サイトを足す' : '項目を足す',
+                c.fp ? 'サイトURLを足す' : '項目を足す',
               ),
             ]),
         el(
@@ -7600,10 +7849,9 @@ function showCardEditor(isBulk) {
   function renderFolderPanel(closeButton) {
     const ci0 = folderCard,
       c = getCards()[folderCard],
-      i = el('input', {
+      i = textBox({
         id: 'fnew2',
         placeholder: '新しいフォルダ（SNS > Twitter も可）',
-        autocomplete: 'off',
         'aria-label': '新しいフォルダの名前',
       });
     let pickd = cardToEntry(c).folder;
@@ -7631,7 +7879,7 @@ function showCardEditor(isBulk) {
             ),
         );
     dc();
-    i.oninput = dc;
+    i.addEventListener('input', dc);
     const set = all => {
       document.activeElement?.blur?.();
       applyEdit('フォルダの変更', () => {
@@ -7756,7 +8004,7 @@ function showCardEditor(isBulk) {
               render();
             },
           },
-          l.k == 'name' ? '名前を直す' : 'サイトを直す',
+          l.k == 'name' ? '名前を直す' : 'サイトURLを直す',
         ),
       );
     sheetEl.replaceChildren(
@@ -7879,9 +8127,10 @@ function showCardEditor(isBulk) {
       was = find()?.getBoundingClientRect().top,
       w1 = normalizeText(filterText.trim());
     visibleCards = new Set();
-    const nh = el('div', { class: 'cards' }, ...getCards().flatMap((c, ci) => renderCard(c, ci, E[ci], w1)));
-    host.replaceWith(nh);
-    host = nh;
+    replaceChanged(
+      host,
+      getCards().flatMap((c, ci) => renderCard(c, ci, E[ci], w1)),
+    );
     const now = find()?.getBoundingClientRect().top;
     if (was != null && now != null) scroller.scrollTop += now - was;
     const goal = was != null && now != null ? y0 + now - was : y0;
@@ -8356,6 +8605,7 @@ function showHelp() {
           '欄の右の×を押すと、入れた文字が全部消えます。',
           '「パスワードを自動で作る」を押すと、人に当てられにくいパスワードを作れます。',
           'ユーザーIDとログインIDは、サイトに書いてある呼び方のほうに入れてください。',
+          'ID・メールアドレス・電話番号・サイトURLは、全角で打っても半角に直ります。パスワードに全角が入っているときは、直すかどうかを保存の前に尋ねます。',
         ],
       ),
       h(
@@ -8573,18 +8823,18 @@ function showHelp() {
             '「フォルダ設定」を押します。',
             menu(
               [
-                ['フォルダ設定（名前・場所・サイト）', 'gear'],
+                ['フォルダ設定（名前・場所・サイトURL）', 'gear'],
                 ['中をまとめて編集', 'multi'],
               ],
               0,
             ),
           ],
-          ['サイトを入れて、保存します。', mk(inp('サイト（中のもの全部に使う）', 'https://x.com/'))],
+          ['サイトURLを入れて、保存します。', mk(inp('サイトURL（中のもの全部に使う）', 'https://x.com/'))],
         ],
         ...toList,
         [
           'あとから入れたものにも使われます。',
-          '1件だけ別のサイトにするときは、その1件の編集でサイトを入れます。',
+          '1件だけ別のサイトにするときは、その1件の編集でサイトURLを入れます。',
         ],
       ),
       h(
@@ -9632,6 +9882,7 @@ for (const n of ['pointerdown', 'keydown', 'input'])
   );
 watchPresses();
 setUpHaptics();
+tabPill();
 setInterval(() => isIdleTooLong() && lockVault('自動でロックしました。'), 5000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveHelpState();

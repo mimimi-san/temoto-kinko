@@ -4,6 +4,31 @@ const INPUT_MODES = { user: 'email', lid: 'email', mail: 'email', pw: 'email', t
     i.inputMode = INPUT_MODES[k] || 'text';
     return i;
   };
+/**
+ * 名前やフォルダ名など、日本語も入れる1行の欄。
+ * ふつうの入力欄だと、iPhoneが「ログイン名」や「氏名」の欄だと思い込み、変換の候補の代わりに
+ * 自動入力の案内を出してしまう。自動入力の対象にならない複数行の欄を、1行に見せて使う
+ */
+const textBox = props => {
+  const i = el('textarea', {
+    rows: 1,
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    enterKeyHint: 'done',
+    ...props,
+  });
+  i.classList.add('one');
+  i.wrap = 'off';
+  i.addEventListener('keydown', e => {
+    if (e.key != 'Enter' || e.isComposing || e.keyCode == 229) return;
+    e.preventDefault();
+    i.blur();
+  });
+  i.addEventListener('input', e => {
+    if (!e.isComposing && /[\r\n]/.test(i.value)) i.value = i.value.replace(/\s*[\r\n]+\s*/g, ' ');
+  });
+  return i;
+};
 /* 直前の操作を取り消す。戻した分は新しい変更として扱う */
 async function undoVault() {
   const last = undoStack[undoStack.length - 1];
@@ -30,6 +55,13 @@ async function undoVault() {
   markChanged();
   showList();
   toast('元に戻しました：' + last.label);
+}
+/* 中身を差し替える。前からあるものは動かさず、変わったところだけに触る */
+function replaceChanged(box, next) {
+  const keep = new Set(next);
+  for (const e of [...box.children]) if (!keep.has(e)) e.remove();
+  let at = box.firstChild;
+  for (const e of next) e == at ? (at = at.nextSibling) : box.insertBefore(e, at);
 }
 let toastTimer;
 const toast = m => {

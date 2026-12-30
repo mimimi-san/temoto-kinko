@@ -199,7 +199,7 @@ function showMovePicker(folderPaths, itemIds, source, current = source, newFolde
         id: 'mnew',
         style: 'width:100%',
         onclick: guard(async () => {
-          const i = el('input', { id: 'mname', autocomplete: 'off', placeholder: '例: Twitter' }),
+          const i = textBox({ id: 'mname', placeholder: '例: Twitter' }),
             v = await showDialog(
               '新しいフォルダを作る',
               current ? '「' + current + '」の中に作ります。' : '',
@@ -260,7 +260,7 @@ async function askNameClash(incoming, existing, clashState, remaining) {
         ['番号を付けて両方残す', 'both'],
         clashState.skip ? [clashState.skip, 'skip'] : ['やめる', null],
       ],
-      remaining > 0 ? [el('label', { class: 'chk' }, c, '残りも同じようにする')] : undefined,
+      remaining() > 0 ? [el('label', { class: 'chk' }, c, '残りも同じようにする')] : undefined,
     );
   if (!v) return null;
   if (c.checked) clashState.all = v;
@@ -271,31 +271,51 @@ async function askNameClash(incoming, existing, clashState, remaining) {
  * 戻り値: 'placed' | 'skipped' | null（やめた、またはロックされた）
  * @param target.items 加える先。上書きや連携先の付け替えで置き換わる
  * @param target.overwritten 上書きされ「最近削除した項目」に移すもの
+ * @param remaining このあとに残っている、名前の重なりの数を返す関数
  * @param target.reserved 番号を付けるときに避ける、これから加える予定のもの
  */
 async function placeItem(target, incoming, clashState, remaining) {
-  const existing = target.items.find(x => nameKey(x) == nameKey(incoming));
+  const existing = placedByName(target).get(nameKey(incoming));
   if (!existing) {
-    target.items.push(incoming);
+    addPlaced(target, incoming);
     return 'placed';
   }
   const answer = await askNameClash(incoming, existing, clashState, remaining);
   if (!answer || !session) return null;
   if (answer == 'skip') return 'skipped';
   if (answer == 'both') {
-    const used = new Set([...target.items, ...target.reserved].map(nameKey));
-    incoming.name = numberedName(incoming.name, incoming.folder, k => used.has(k));
+    target.usedNames ??= new Set([...target.items, ...target.reserved].map(nameKey));
+    incoming.name = numberedName(incoming.name, incoming.folder, k => target.usedNames.has(k));
+    target.usedNames.add(nameKey(incoming));
   } else {
     const others = target.items.filter(x => x != existing);
     target.items = replaceLinkTarget(others, existing.id, incoming.id);
+    target.byName = null;
     [incoming] = replaceLinkTarget([incoming], existing.id, incoming.id);
     if (fieldsSignature(existing) != fieldsSignature(incoming))
       target.overwritten.push(...toTrash([existing], incoming.up));
   }
-  target.items.push(incoming);
+  addPlaced(target, incoming);
   return 'placed';
 }
-const countClashes = (list, placed) => list.filter(x => placed.some(y => nameKey(y) == nameKey(x))).length;
+/* 名前から引ける表。何百件もまとめて動かすとき、1件ごとに全部と比べないようにする */
+function placedByName(target) {
+  if (!target.byName) {
+    target.byName = new Map();
+    for (const x of target.items) {
+      const k = nameKey(x);
+      if (!target.byName.has(k)) target.byName.set(k, x);
+    }
+  }
+  return target.byName;
+}
+function addPlaced(target, x) {
+  const map = placedByName(target),
+    k = nameKey(x);
+  target.items.push(x);
+  if (!map.has(k)) map.set(k, x);
+}
+const countClashes = (list, target) => list.filter(x => placedByName(target).has(nameKey(x))).length;
 
 /* 移すフォルダごとの行き先を決める。同じ名前があれば尋ねる。やめたときは null */
 async function planFolderMoves(folderPaths, destination, itemCount) {
@@ -333,7 +353,8 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
       for (const [from, to] of moves) if (isUnder(path, from)) return rebasePath(path, from, to);
       return path;
     },
-    newFolderOf = x => (itemIds.includes(x.id) ? destination : movePath(x.folder)),
+    movedIds = new Set(itemIds),
+    newFolderOf = x => (movedIds.has(x.id) ? destination : movePath(x.folder)),
     moving = items.filter(x => newFolderOf(x) != x.folder),
     planned = moving.map(x => ({ ...x, folder: newFolderOf(x), up }));
 
@@ -352,19 +373,20 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
     for (const [from, to] of moves)
       if (!folders.get(to).url) folders.set(to, { url: siteOfFolder(from), up });
     planned.forEach((x, i) => {
-      if (itemIds.includes(x.id)) x.url ||= siteOfFolder(moving[i].folder);
+      if (movedIds.has(x.id)) x.url ||= siteOfFolder(moving[i].folder);
     });
   }
 
-  const target = { items: items.filter(x => !moving.includes(x)), overwritten: [], reserved: planned },
+  const movingSet = new Set(moving),
+    target = { items: items.filter(x => !movingSet.has(x)), overwritten: [], reserved: planned },
     clashState = { skip: planned.length + moves.size > 1 ? 'これは移動しない' : '' };
   let moved = 0;
   for (let i = 0; i < planned.length; i++) {
-    const remaining = countClashes(planned.slice(i + 1), target.items),
+    const remaining = () => countClashes(planned.slice(i + 1), target),
       result = await placeItem(target, planned[i], clashState, remaining);
     if (!result) return;
     if (result == 'placed') moved++;
-    else target.items.push(moving[i]);
+    else addPlaced(target, moving[i]);
   }
   if (!moved && !moves.size) {
     showList(source || null);

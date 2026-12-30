@@ -110,7 +110,7 @@ const showPlaceMenu = f =>
     { id: 'bulkgo', label: 'まとめて編集', icon: 'multi', go: () => openBulkEdit(f) },
     f && {
       id: 'fed',
-      label: 'フォルダ設定（名前・場所・サイト）',
+      label: 'フォルダ設定（名前・場所・サイトURL）',
       icon: 'gear',
       go: () => showFolderForm(f),
     },
@@ -153,7 +153,7 @@ function showItemMenu(x) {
 }
 const showFolderMenu = p =>
   showMenu(leafName(p), folderSummary(p), [
-    { id: 'ffed', label: 'フォルダ設定（名前・場所・サイト）', icon: 'gear', go: () => showFolderForm(p) },
+    { id: 'ffed', label: 'フォルダ設定（名前・場所・サイトURL）', icon: 'gear', go: () => showFolderForm(p) },
     {
       id: 'fbulk',
       label: '中をまとめて編集',

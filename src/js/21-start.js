@@ -25,6 +25,7 @@ for (const n of ['pointerdown', 'keydown', 'input'])
   );
 watchPresses();
 setUpHaptics();
+tabPill();
 setInterval(() => isIdleTooLong() && lockVault('自動でロックしました。'), 5000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveHelpState();

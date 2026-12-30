@@ -100,7 +100,7 @@ function showDetail(id, ret = backToList) {
       ...([...x.name].length > 11 ? [el('p', { class: 'fn' }, x.name)] : []),
       ...loginRows(x, {}, 'show'),
       ...linkIds(x).map(i => {
-        const y = items.find(z => z.id == i),
+        const y = itemById(i),
           t = trashItems.find(z => z.x.id == i);
         if (!y)
           return el(
@@ -124,7 +124,7 @@ function showDetail(id, ret = backToList) {
           ...loginRows(y, x),
         );
       }),
-      ...fieldRow('サイト', effectiveSite(x)),
+      ...fieldRow('サイトURL', effectiveSite(x)),
       ...fieldRow('メモ', x.memo),
       el('p', { class: 'mut' }, 'よみがな: ' + (effectiveYomi(x) || 'なし')),
       el('p', { class: 'mut' }, x.folder ? 'フォルダ: ' + x.folder : 'フォルダには入っていません'),
@@ -171,25 +171,26 @@ function generatePassword(n, sym) {
 }
 function showEditForm(item) {
   const mk = (id, l, v, p = {}) => {
-    const i = el(p.area ? 'textarea' : 'input', {
-      id,
-      value: v || '',
-      autocomplete: 'off',
-      autocapitalize: 'off',
-      spellcheck: false,
-      'aria-label': l,
-    });
+    const o = { id, value: v || '', 'aria-label': l },
+      i = p.free
+        ? textBox(o)
+        : el(p.area ? 'textarea' : 'input', {
+            ...o,
+            autocomplete: 'off',
+            autocapitalize: 'off',
+            spellcheck: !!p.area,
+          });
     return [el('label', {}, l, withClearButton(i, { canRestore: true, what: l })), i];
   };
-  const [a, n] = mk('n', '名前', item?.name),
-    [by, yo] = mk('yo', 'よみがな（検索用）', item?.yomi),
-    [bn, un] = mk('un', 'ユーザー名', item?.uname),
+  const [a, n] = mk('n', '名前', item?.name, { free: 1 }),
+    [by, yo] = mk('yo', 'よみがな（検索用）', item?.yomi, { free: 1 }),
+    [bn, un] = mk('un', 'ユーザー名', item?.uname, { free: 1 }),
     [b, u] = mk('u', 'ユーザーID', item?.user),
     [bl, ld] = mk('ld', 'ログインID', item?.lid),
     [bm, em] = mk('em', 'メールアドレス', item?.mail),
     [bt, tl] = mk('tl', '電話番号', item?.tel),
     [c, p] = mk('p', 'パスワード', item?.pw),
-    [d, w] = mk('w', 'サイト', item?.url),
+    [d, w] = mk('w', 'サイトURL', item?.url),
     [e, m] = mk('m', 'メモ', item?.memo, { area: 1 });
   n.required = true;
   const yh = () => {
@@ -205,10 +206,41 @@ function showEditForm(item) {
   setKeyboard(p, 'pw');
   setKeyboard(w, 'url');
   p.classList.add('mono');
+  /* 全角で打たれた英数字は、欄を離れたときに半角へ直す */
+  const halfFields = [
+    ['user', u, 'ユーザーID'],
+    ['lid', ld, 'ログインID'],
+    ['mail', em, 'メールアドレス'],
+    ['tel', tl, '電話番号'],
+    ['url', w, 'サイトURL'],
+  ];
+  for (const [k, i] of halfFields) i.addEventListener('change', () => (i.value = fitValue(k, i.value)));
+  /* ふつうは使わない文字があれば、保存の前に1回だけ確かめる。入力に戻るなら false */
+  const checkLetters = async () => {
+    for (const [k, i] of halfFields) i.value = fitValue(k, i.value);
+    const odd = [...halfFields, ['pw', p, 'パスワード']].filter(
+      ([k, i]) => i.value != (item?.[k] || '') && hasOddLetters(k, i.value),
+    );
+    if (!odd.length) return true;
+    const canFix = odd.some(([k]) => k == 'pw') && !hasOddLetters('pw', toHalfWidth(p.value)),
+      v = await showDialog(
+        '打ち間違いではありませんか？',
+        odd.map(o => o[2]).join('・') +
+          'に、ふつうは使わない文字（全角の文字など）が入っています。サイトで本当にこの文字を使っているなら、そのまま保存できます。',
+        [
+          ...(canFix ? [['パスワードを半角に直して保存', 'half', 'main']] : []),
+          ['このまま保存', 'keep', canFix ? '' : 'main'],
+          ['入力に戻る', null],
+        ],
+      );
+    if (!v || !session) return false;
+    if (v == 'half') p.value = toHalfWidth(p.value);
+    return true;
+  };
   let links = item ? linkIds(item) : [];
   const linkBox = el('div', { class: 'lb' }),
     renderLinks = () => {
-      const a = links.map(i => items.find(y => y.id == i)).filter(Boolean);
+      const a = links.map(itemById).filter(Boolean);
       /* 空の欄には、連携先のどれが使われるかを薄く出す */
       for (const [k, input] of Object.entries({ uname: un, user: u, lid: ld, mail: em, tel: tl, pw: p })) {
         const y = a.find(y => y[k]);
@@ -248,10 +280,9 @@ function showEditForm(item) {
     };
   renderLinks();
   const now = item ? item.folder : currentFolder || '',
-    nf = el('input', {
+    nf = textBox({
       id: 'nf',
       placeholder: '例: Twitter（SNS > Twitter で中に作成）',
-      autocomplete: 'off',
       hidden: true,
       'aria-label': '新しいフォルダの名前',
     }),
@@ -335,6 +366,7 @@ function showEditForm(item) {
           const g = pickF();
           if (sel.value == '+' && (!g || (now && g == now && nf.value.trim().endsWith('>'))))
             throw Error('新しいフォルダの名前を入力してください。');
+          if (n.value.trim() && !(await checkLetters())) return;
           const o = {
             id: item?.id || crypto.randomUUID(),
             name: n.value.trim(),
