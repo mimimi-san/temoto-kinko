@@ -292,14 +292,21 @@ function watchPresses() {
  * 透明なスイッチのラベルをボタンの上に重ねておく。Androidは短く振動させる。
  */
 let hapticsEnabled = readStore('-haptic') != 'off';
+/* 本物のスイッチ部品。switch は属性として付ける。プロパティに空文字を入れると、iPhoneでは「付けない」になる */
+function makeSwitch() {
+  const sw = document.createElement('input');
+  sw.type = 'checkbox';
+  sw.setAttribute('switch', '');
+  sw.tabIndex = -1;
+  /* ラベルから渡される2つ目のクリックで、ボタンが2回押されたことにならないようにする */
+  sw.addEventListener('click', e => e.stopPropagation());
+  return sw;
+}
 function setUpHaptics() {
   for (const b of $('tabs').querySelectorAll('button')) {
     b.querySelector('.tick')?.remove();
     if (!isIOS || !hapticsEnabled) continue;
-    const sw = el('input', { type: 'checkbox', switch: '', tabindex: '-1' });
-    /* ラベルから渡される2つ目のクリックで、ボタンが2回押されたことにならないようにする */
-    sw.addEventListener('click', e => e.stopPropagation());
-    b.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, sw));
+    b.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, makeSwitch()));
   }
 }
 $('tabs').addEventListener('click', e => {

@@ -118,6 +118,31 @@ const exportBackup = guard(async () => {
       : '書き出しました。保存先にあるか確認してください。',
   );
 });
+/* 振動は手元のiPhoneでしか確かめられないので、作り方の違うボタンを並べて、どれが振動するか試せるようにする */
+function hapticTest() {
+  const a = el('button', { class: 'ht' }),
+    b = el('div', { class: 'ht' }),
+    c = el('button', { class: 'ht' }),
+    plain = makeSwitch();
+  a.type = c.type = 'button';
+  a.append('1 タブと同じ作り', el('label', { class: 'tick' }, makeSwitch()));
+  b.append('2 外からかぶせる', el('label', { class: 'tick' }, makeSwitch()));
+  c.append('3 スイッチを直接押す', Object.assign(makeSwitch(), { className: 'tickd' }));
+  plain.className = 'htp';
+  return el(
+    'details',
+    { class: 'gen', id: 'hapt' },
+    el('summary', {}, '振動しないときの確認'),
+    el('p', {}, '1〜4を順に押して、ちょんと来た番号を教えてください。押しても画面は変わりません。'),
+    el('div', { class: 'stack' }, a, b, c, el('label', { class: 'ht htl' }, '4 ふつうのスイッチ', plain)),
+    el(
+      'p',
+      { class: 'mut' },
+      'スイッチ部品: ' +
+        ('switch' in plain ? (plain.switch ? '使える' : '印が付かない') : 'このスマホにはない'),
+    ),
+  );
+}
 function showSettings() {
   const sel = el(
     'select',
@@ -341,6 +366,7 @@ function showSettings() {
       el('h2', {}, 'タブを押したときの振動'),
       el('div', { class: 'two', role: 'group', 'aria-label': 'タブを押したときの振動' }, ...hapticButtons),
       el('p', { class: 'mut' }, 'ちょん、と軽く振動します。振動しないスマホもあります。'),
+      ...(isIOS ? [hapticTest()] : []),
     ),
     el(
       'section',

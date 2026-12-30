@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q6WZ1dl5ubITVpes3qr1ti13W3DQ6dar04I6FV/1Okc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+ApB472resi2J9WKfWe7XTz7hSMqGjsjH3fq8cUeHro='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1740,7 +1740,7 @@ html.tap :is(header, #tabs) {
   transform: scale(0.985);
 }
 /* 振動のために重ねる、透明なスイッチ。指が触れるのはラベルのほう */
-#tabs .tick {
+.tick.tick {
   position: absolute;
   inset: 0;
   display: block;
@@ -1750,7 +1750,7 @@ html.tap :is(header, #tabs) {
 #tabs > button {
   position: relative;
 }
-#tabs .tick input {
+.tick.tick input {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -1758,10 +1758,34 @@ html.tap :is(header, #tabs) {
   height: 1px;
   min-height: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: revert;
+  border: revert;
+  background: revert;
   opacity: 0;
   pointer-events: none;
+}
+.ht {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+.ht .htp {
+  all: revert;
+}
+.ht .tickd {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
 }
 </style></head><body>
 <div id="gate" hidden><div class="pad">
@@ -1781,7 +1805,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 41,
+  APP_VERSION = 42,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -3681,14 +3705,21 @@ function watchPresses() {
  * 透明なスイッチのラベルをボタンの上に重ねておく。Androidは短く振動させる。
  */
 let hapticsEnabled = readStore('-haptic') != 'off';
+/* 本物のスイッチ部品。switch は属性として付ける。プロパティに空文字を入れると、iPhoneでは「付けない」になる */
+function makeSwitch() {
+  const sw = document.createElement('input');
+  sw.type = 'checkbox';
+  sw.setAttribute('switch', '');
+  sw.tabIndex = -1;
+  /* ラベルから渡される2つ目のクリックで、ボタンが2回押されたことにならないようにする */
+  sw.addEventListener('click', e => e.stopPropagation());
+  return sw;
+}
 function setUpHaptics() {
   for (const b of $('tabs').querySelectorAll('button')) {
     b.querySelector('.tick')?.remove();
     if (!isIOS || !hapticsEnabled) continue;
-    const sw = el('input', { type: 'checkbox', switch: '', tabindex: '-1' });
-    /* ラベルから渡される2つ目のクリックで、ボタンが2回押されたことにならないようにする */
-    sw.addEventListener('click', e => e.stopPropagation());
-    b.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, sw));
+    b.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, makeSwitch()));
   }
 }
 $('tabs').addEventListener('click', e => {
@@ -8250,6 +8281,31 @@ const exportBackup = guard(async () => {
       : '書き出しました。保存先にあるか確認してください。',
   );
 });
+/* 振動は手元のiPhoneでしか確かめられないので、作り方の違うボタンを並べて、どれが振動するか試せるようにする */
+function hapticTest() {
+  const a = el('button', { class: 'ht' }),
+    b = el('div', { class: 'ht' }),
+    c = el('button', { class: 'ht' }),
+    plain = makeSwitch();
+  a.type = c.type = 'button';
+  a.append('1 タブと同じ作り', el('label', { class: 'tick' }, makeSwitch()));
+  b.append('2 外からかぶせる', el('label', { class: 'tick' }, makeSwitch()));
+  c.append('3 スイッチを直接押す', Object.assign(makeSwitch(), { className: 'tickd' }));
+  plain.className = 'htp';
+  return el(
+    'details',
+    { class: 'gen', id: 'hapt' },
+    el('summary', {}, '振動しないときの確認'),
+    el('p', {}, '1〜4を順に押して、ちょんと来た番号を教えてください。押しても画面は変わりません。'),
+    el('div', { class: 'stack' }, a, b, c, el('label', { class: 'ht htl' }, '4 ふつうのスイッチ', plain)),
+    el(
+      'p',
+      { class: 'mut' },
+      'スイッチ部品: ' +
+        ('switch' in plain ? (plain.switch ? '使える' : '印が付かない') : 'このスマホにはない'),
+    ),
+  );
+}
 function showSettings() {
   const sel = el(
     'select',
@@ -8473,6 +8529,7 @@ function showSettings() {
       el('h2', {}, 'タブを押したときの振動'),
       el('div', { class: 'two', role: 'group', 'aria-label': 'タブを押したときの振動' }, ...hapticButtons),
       el('p', { class: 'mut' }, 'ちょん、と軽く振動します。振動しないスマホもあります。'),
+      ...(isIOS ? [hapticTest()] : []),
     ),
     el(
       'section',
