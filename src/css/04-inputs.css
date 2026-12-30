@@ -1,0 +1,84 @@
+/* ==== 文字を入れる欄と、選ぶ行 ==== */
+.sr {
+  position: relative;
+}
+.sr > input,
+.sr > textarea {
+  display: block;
+  padding-right: 48px;
+}
+.sr > :placeholder-shown {
+  padding-right: 12px;
+  text-overflow: ellipsis;
+}
+.sr > :placeholder-shown:has(~ .sz:not([hidden])) {
+  padding-right: 72px;
+}
+.sr > :placeholder-shown ~ .cx:not(.sz),
+.sr > :is(input, textarea):not(:placeholder-shown) ~ .sz,
+.sr:has(> :is(input, textarea)[hidden]) {
+  display: none;
+}
+.sr input::-webkit-search-cancel-button {
+  display: none;
+}
+.cx {
+  position: absolute;
+  right: 2px;
+  top: 0;
+  width: 48px;
+  padding: 0;
+  background: none;
+  color: var(--mut);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+}
+/* 「戻す」 */
+.cx.sz {
+  color: inherit;
+  font-weight: 700;
+  width: 64px;
+  font-size: 15px;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.pick input {
+  flex: none;
+  margin: 0;
+}
+.pick span {
+  color: inherit;
+  font-size: 16px;
+  flex: 1;
+}
+.pick small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+.pick .mono {
+  font-size: 16px;
+}
+#search,
+#bq {
+  border-radius: 12px;
+}
+.pg {
+  margin: 0;
+  padding: 14px 0 6px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.pg + .pick {
+  border-top: 0;
+}
+.edl textarea {
+  overflow: hidden;
+}

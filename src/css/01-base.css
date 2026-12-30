@@ -1,0 +1,336 @@
+/* ==== 色・文字・ボタンなど、どの画面でも使うもの ==== */
+:root {
+  color-scheme: light dark;
+  --y: #f4bd1a;
+  --k: #1d1a12;
+  --bg: light-dark(#fff, #1d1a12);
+  --ink: light-dark(#1d1a12, #fff7e0);
+  --mut: light-dark(#625b49, #c2b894);
+  --line: light-dark(#ddd6c2, #453e2c);
+  --field: light-dark(#f6f2e6, #2c2719);
+  --bad: light-dark(#b3261e, #ff9a8f);
+  /* 選んだ印とつまみ。白い印を重ねても見える濃さの黄色 */
+  --mark: #a87900;
+  /* 選んだ行の地の色 */
+  --picked: light-dark(#fdf3d4, #44381b);
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500' fill='none' stroke='%23fff' stroke-width='2.500'/%3E%3C/svg%3E");
+  /* 頭文字の四角と＋。暗い画面では黒と黄色を入れ替える */
+  --tile: light-dark(#1d1a12, #f4bd1a);
+  --tile-ink: light-dark(#f4bd1a, #1d1a12);
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+/* iPhoneが押した場所に重ねる灰色の影を消す。欄が動くと、影だけが元の場所に取り残されるため。
+   代わりに、押している間はボタン自体の色を変える */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled):active,
+summary:active {
+  opacity: 0.6;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+}
+body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  /* 上の端だけ黄色。半分まで塗ると、キーボードとの隙間に黄色い線が見える */
+  background: linear-gradient(var(--y) 120px, var(--bg) 120px);
+  color: var(--ink);
+  font:
+    16px/1.55 -apple-system,
+    'Hiragino Sans',
+    'Yu Gothic UI',
+    'Noto Sans JP',
+    sans-serif;
+  overflow-wrap: anywhere;
+  -webkit-text-size-adjust: 100%;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 36px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+h2 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+/* 折り返すときは、最後の1〜2文字だけが次の行に落ちないようにする */
+p,
+li {
+  text-wrap: pretty;
+}
+h2,
+button {
+  text-wrap: balance;
+}
+.wide {
+  width: 100%;
+}
+button {
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--field);
+  font-weight: 700;
+  cursor: pointer;
+}
+button.main {
+  background: var(--y);
+  color: var(--k);
+}
+button.del {
+  color: var(--bad);
+}
+button:disabled {
+  opacity: 0.55;
+}
+:focus-visible {
+  outline: 3px solid #2f6fde;
+  outline-offset: 2px;
+}
+input,
+textarea,
+select {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+}
+/* 四角の印。どの画面でも同じ形にするため、自分で描く */
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 2px solid var(--mut);
+  border-radius: 7px;
+  background: none;
+}
+input[type='checkbox']:checked {
+  border-color: var(--mark);
+  background: var(--mark) var(--check) center/16px no-repeat;
+}
+input[type='checkbox']:disabled {
+  opacity: 0.45;
+}
+/* 選ぶ欄の矢印。端に寄りすぎないようにする */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--mut) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--mut) 50%);
+  background-position:
+    right 20px center,
+    right 14px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+input[type='range'] {
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--mark);
+}
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 15px;
+}
+label input,
+label textarea {
+  font-weight: 400;
+  font-size: 16px;
+}
+.err {
+  color: var(--bad);
+  font-weight: 700;
+}
+.mut {
+  color: var(--mut);
+  font-size: 14px;
+}
+.pad {
+  padding-left: max(18px, env(safe-area-inset-left));
+  padding-right: max(18px, env(safe-area-inset-right));
+  max-width: 680px;
+  margin-inline: auto;
+}
+form,
+.stack {
+  display: grid;
+  gap: 14px;
+}
+ul {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+li + li {
+  border-top: 1px solid var(--line);
+}
+.eq {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.three {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 8px;
+}
+.three button {
+  padding-inline: 10px;
+  font-size: 15px;
+}
+dl {
+  margin: 0;
+}
+dt {
+  font-weight: 700;
+  margin-top: 10px;
+}
+dd {
+  margin: 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: solid;
+  border-width: 0 3px 3px 0;
+  transform: rotate(-45deg);
+  flex: none;
+}
+[open] > summary::before {
+  transform: rotate(45deg);
+}
+pre {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 8px;
+  white-space: pre-wrap;
+  font:
+    14px/1.6 ui-monospace,
+    Menlo,
+    monospace;
+}
+.big {
+  min-height: 200px;
+}
+.mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 18px;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.gen {
+  background: var(--field);
+  border-radius: 12px;
+  padding: 4px 14px;
+}
+.gen[open] {
+  padding-bottom: 14px;
+}
+.gen > * + * {
+  margin-top: 8px;
+}
+.gen button:not(.cx) {
+  background: var(--bg);
+}
+.chk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chk b {
+  flex: none;
+  width: 4em;
+}
+section.s {
+  display: grid;
+  gap: 10px;
+  padding-block: 18px;
+  border-top: 1px solid var(--line);
+}
+section.s:first-child {
+  border: 0;
+  padding-top: 0;
+}
+/* ---- スマホで片手で使うための並べ方 ---- */
+.li {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.dots {
+  stroke-width: 4;
+}
+/* 1行に見せる複数行の欄 */
+textarea.one {
+  height: 48px;
+  min-height: 48px;
+  padding-block: 10px;
+  line-height: 26px;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+}
+/* バックアップを読み込むまでは何もない場所 */
+.slot:empty {
+  display: none;
+}

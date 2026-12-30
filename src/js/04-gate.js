@@ -68,72 +68,85 @@ function weakPasswordReason(p) {
       ? '同じ文字の繰り返しが多すぎます。'
       : '';
 }
+/* 選んだバックアップ、または保存してある金庫を開ける。1つ前の控えから開いたら true を返す */
+async function openGate(password) {
+  const opened = pendingRestore
+    ? await decryptVault(pendingRestore, password)
+    : await openStoredVault(password);
+  if (pendingRestore) {
+    if (readStore('')) throw Error('別の画面ですでに金庫が作られています。開き直してください。');
+    saveVault(pendingRestore);
+    pendingRestore = null;
+  }
+  session = opened.s;
+  items = opened.items;
+  folderMap = opened.F;
+  trashItems = opened.T;
+  /* 期限の過ぎたものを消す。失敗しても、開けることのほうを優先する */
+  if (dropExpired(trashItems).length < trashItems.length)
+    try {
+      await commit(items);
+    } catch {}
+  return opened.recovered;
+}
+async function createVault(password) {
+  const salt = toBase64(randomBytes(16)),
+    newSession = {
+      key: await deriveKey(password, fromBase64(salt), KDF_ITERATIONS),
+      salt,
+      iter: KDF_ITERATIONS,
+    },
+    text = await encryptVerified(newSession, []);
+  if (readStore('')) throw Error('別の画面ですでに金庫が作られています。開き直してください。');
+  saveVault(text);
+  session = newSession;
+  items = [];
+  folderMap = new Map();
+  trashItems = [];
+}
+async function enterApp() {
+  try {
+    navigator.storage?.persist?.();
+  } catch {}
+  await loadAllDrafts();
+  $('mp').value = $('mp2').value = '';
+  $('gate').hidden = true;
+  $('app').hidden = false;
+  if (canAnimate()) $('app').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  lastActive = Date.now();
+  showList();
+}
 $('gform').onsubmit = async e => {
   e.preventDefault();
   if (busy) return;
-  const pw = $('mp').value;
+  const password = $('mp').value,
+    isNew = !readStore('') && !pendingRestore,
+    button = $('gbtn'),
+    buttonText = button.textContent;
   showGateError();
-  if (!readStore('') && !pendingRestore) {
-    const w = weakPasswordReason(pw) || (pw != $('mp2').value && '2つの入力が一致していません。');
-    if (w) return showGateError(w);
+  if (isNew) {
+    const problem =
+      weakPasswordReason(password) || (password != $('mp2').value && '2つの入力が一致していません。');
+    if (problem) return showGateError(problem);
   }
   busy = true;
-  let recovered = false;
-  const lb = $('gbtn').textContent;
-  $('gbtn').disabled = true;
-  $('gbtn').textContent = '処理中…';
+  button.disabled = true;
+  button.textContent = '処理中…';
   try {
-    if (pendingRestore || readStore('')) {
-      const src = pendingRestore || readStore(''),
-        r = pendingRestore ? await decryptVault(src, pw) : await openStoredVault(pw);
-      if (pendingRestore) {
-        if (readStore('')) throw Error('別の画面ですでに金庫が作られています。開き直してください。');
-        saveVault(src);
-        pendingRestore = null;
-      }
-      recovered = r.recovered;
-      session = r.s;
-      items = r.items;
-      folderMap = r.F;
-      trashItems = r.T;
-      if (dropExpired(trashItems).length < trashItems.length)
-        try {
-          await commit(items);
-        } catch {}
-    } else {
-      const salt = toBase64(randomBytes(16));
-      const ns = { key: await deriveKey(pw, fromBase64(salt), KDF_ITERATIONS), salt, iter: KDF_ITERATIONS };
-      const t = await encryptVerified(ns, []);
-      if (readStore('')) throw Error('別の画面ですでに金庫が作られています。開き直してください。');
-      saveVault(t);
-      session = ns;
-      items = [];
-      folderMap = new Map();
-      trashItems = [];
-    }
-    try {
-      navigator.storage?.persist?.();
-    } catch {}
-    await loadAllDrafts();
-    $('mp').value = $('mp2').value = '';
-    $('gate').hidden = true;
-    $('app').hidden = false;
-    if (canAnimate())
-      $('app').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
-    lastActive = Date.now();
-    showList();
-    if (recovered)
+    const isRecovered = isNew ? await createVault(password) : await openGate(password);
+    await enterApp();
+    if (isRecovered)
       await showDialog(
         '1つ前の状態で開きました',
         '最後に保存した中身が壊れていたため、その1つ前の控えから戻しました。直前の変更が入っているか確かめて、バックアップを取り直してください。',
         [['わかりました', true, 'main']],
       );
-  } catch (x) {
-    $('gbtn').textContent = lb;
-    showGateError(x.message || '失敗しました。');
+  } catch (error) {
+    button.textContent = buttonText;
+    showGateError(error.message || '失敗しました。');
   } finally {
     busy = false;
-    $('gbtn').disabled = false;
+    button.disabled = false;
   }
 };
 $('restore').onclick = () => {

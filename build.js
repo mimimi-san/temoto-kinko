@@ -6,7 +6,15 @@ const root = __dirname,
   out = path.resolve(process.argv[2] || root),
   read = f => fs.readFileSync(path.join(root, 'src', f), 'utf8');
 
-const files = fs.readdirSync(path.join(root, 'src/js')).filter(f => f.endsWith('.js')).sort();
+const styles = fs
+  .readdirSync(path.join(root, 'src/css'))
+  .sort()
+  .map(f => read('css/' + f))
+  .join('\n');
+const files = fs
+  .readdirSync(path.join(root, 'src/js'))
+  .filter(f => f.endsWith('.js'))
+  .sort();
 let body = files.map(f => `/* ===== ${f} ===== */\n` + read('js/' + f)).join('\n');
 if (process.argv[3]) body = body.replace(/APP_VERSION = \d+/, 'APP_VERSION = ' + process.argv[3]);
 const version = body.match(/APP_VERSION = (\d+)/)[1],
@@ -15,7 +23,7 @@ const version = body.match(/APP_VERSION = (\d+)/)[1],
 
 // 置き換え先の文字に $ が含まれても壊れないよう、関数で渡す
 const html = read('index.html')
-  .replace('/*STYLE*/', () => read('style.css').trim())
+  .replace('/*STYLE*/', () => styles.trim())
   .replace('/*SCRIPT*/', () => script)
   .replace('__HASH__', () => hash);
 fs.mkdirSync(out, { recursive: true });

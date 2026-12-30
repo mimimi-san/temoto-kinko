@@ -1,29 +1,127 @@
 /* 道のりの付け替え。中のフォルダごと動かす */
-const rebasePath = (p, a, b) =>
-  p == a ? b : p.startsWith(a + PATH_SEPARATOR) ? joinPath(b, p.slice(a.length + PATH_SEPARATOR.length)) : p;
-function rebaseFolders(a, b, drop) {
-  const m = new Map(),
-    t = Date.now();
+const rebasePath = (path, from, to) =>
+  path == from
+    ? to
+    : path.startsWith(from + PATH_SEPARATOR)
+      ? joinPath(to, path.slice(from.length + PATH_SEPARATOR.length))
+      : path;
+/* フォルダを1つなくしたあとの、残りのフォルダ。1つ上に同じ名前があれば、1つにまとめる */
+function foldersWithout(path) {
+  const folders = new Map(),
+    up = Date.now();
   for (const [p, v] of folderMap) {
-    if (drop && p == a) continue;
-    const k = rebasePath(p, a, b);
-    if (!k) continue;
-    const o = m.get(k) || (k != p && folderMap.has(k) ? folderMap.get(k) : null);
-    m.set(
-      k,
-      k == p ? (m.has(k) ? { url: v.url || m.get(k).url, up: v.up } : v) : { url: o?.url || v.url, up: t },
-    );
+    if (p == path) continue;
+    const target = rebasePath(p, path, parentPath(path)),
+      merged = folders.get(target);
+    if (target != p) folders.set(target, { url: (merged || folderMap.get(target))?.url || v.url, up });
+    else folders.set(p, merged ? { url: v.url || merged.url, up: v.up } : v);
   }
-  return m;
+  return folders;
 }
+/* フォルダだけをなくし、中身は1つ上に出す。受け継いでいたサイトは、中のものと中のフォルダに書き写して残す */
+async function releaseFolder(path) {
+  if (
+    !(await confirmYes(
+      'フォルダ「' + leafName(path) + '」を解除しますか？',
+      '中身は消えず、1つ上に残ります。',
+    ))
+  )
+    return;
+  const parent = parentPath(path),
+    up = Date.now(),
+    site = folderMap.get(path)?.url || '',
+    lostSite = site != siteOfFolder(parent) ? site : '',
+    next = items.map(x => {
+      const folder = rebasePath(x.folder, path, parent);
+      return folder == x.folder ? x : { ...x, folder, url: x.url || (x.folder == path ? lostSite : ''), up };
+    });
+  assertNoNameClash(next);
+  const folders = foldersWithout(path);
+  if (lostSite)
+    for (const child of childFolders(path)) {
+      const moved = rebasePath(child, path, parent);
+      if (!folderMap.get(child).url && !folderMap.has(moved)) folders.set(moved, { url: lostSite, up });
+    }
+  await commit(next, { label: 'フォルダ「' + path + '」の解除', folders });
+  markChanged();
+  showList(parent || null);
+  toast('フォルダを解除しました。中身は' + (parent ? '「' + parent + '」' : '一覧') + 'に残っています。');
+}
+/**
+ * フォルダを作る、または名前・場所・サイトを変える
+ * @param path 今の道のり。新しく作るときは null
+ * @param target 作る（変えたあとの）道のり
+ * @param selectedKeys 新しく作るときに、中に入れるもの
+ */
+async function saveFolder(path, target, url, selectedKeys) {
+  if (path && target != path && isUnder(target, path)) throw Error('フォルダを、その中には移せません。');
+  if (target != path && folderMap.has(target)) throw Error('同じ場所に、同じ名前のフォルダがあります。');
+  const up = Date.now(),
+    { folders: selectedFolders } = splitKeys([...selectedKeys]),
+    moves = path
+      ? target != path
+        ? [[path, target]]
+        : []
+      : selectedFolders.map(from => [from, joinPath(target, leafName(from))]),
+    movePath = p => {
+      const move = moves.find(([from]) => isUnder(p, from));
+      return move ? rebasePath(p, ...move) : p;
+    },
+    next = items.map(x => {
+      const folder = selectedKeys.has('i:' + x.id) ? target : movePath(x.folder);
+      return folder == x.folder ? x : { ...x, folder, up };
+    });
+  assertNoNameClash(next);
+  const folders = new Map([...folderMap].map(([p, v]) => [movePath(p), movePath(p) == p ? v : { ...v, up }]));
+  if (folders.get(target)?.url != url) folders.set(target, { url, up });
+  await commit(next, {
+    label: 'フォルダ「' + target + '」の' + (path ? '変更' : '作成'),
+    folders,
+    trash: moves.length
+      ? trashItems.map(d => ({ ...d, x: { ...d.x, folder: movePath(d.x.folder) } }))
+      : undefined,
+  });
+  markChanged();
+  query = '';
+  showList(target);
+  toast('フォルダを保存しました');
+}
+/* 「入れるものを選ぶ」の並び。作る場所に今あるものだけを出す。選んだものは selectedKeys に入る */
+function contentsChooser(place, selectedKeys) {
+  const row = (key, name, detail, isFolder) => {
+      const checkbox = el('input', {
+        type: 'checkbox',
+        onchange: () => (checkbox.checked ? selectedKeys.add(key) : selectedKeys.delete(key)),
+      });
+      return el(
+        'label',
+        { class: 'pick' },
+        checkbox,
+        el('span', {}, el('b', {}, name), el('small', {}, detail)),
+        ...(isFolder ? [el('i', { class: 'fic', 'aria-hidden': 'true' }, folderIcon())] : []),
+      );
+    },
+    rows = [
+      ...childFolders(place).map(p => row('f:' + p, leafName(p), folderSummary(p), true)),
+      ...items
+        .filter(x => x.folder == place)
+        .sort(compareByName)
+        .map(x => row('i:' + x.id, x.name, itemSubtitle(x))),
+    ];
+  return rows.length
+    ? rows
+    : [mutedText('この場所には、入れられるものがありません。空のフォルダを作れます。')];
+}
+/* フォルダを作る画面（path なし）と、フォルダ設定の画面 */
 function showFolderForm(path, parent = '') {
-  const nameInput = textBox({
+  const selectedKeys = new Set(),
+    initialParent = path ? parentPath(path) : parent,
+    nameInput = textBox({
       id: 'fn',
       value: path ? leafName(path) : '',
       required: true,
       placeholder: '例: Twitter',
     }),
-    initialParent = path ? parentPath(path) : parent,
     parentSelect = el(
       'select',
       { id: 'fpar' },
@@ -40,172 +138,61 @@ function showFolderForm(path, parent = '') {
       spellcheck: false,
     }),
     suggestButton = el('button', { type: 'button', id: 'fsg', hidden: true }),
-    hint = () => {
-      const h = siteOfFolder(parentSelect.value),
-        c = SITE_SUGGESTIONS[yomiByName.get(normalizeName(nameInput.value))];
-      siteInput.placeholder = h ? '空なら上のフォルダの設定: ' + h : '例: https://x.com/';
-      suggestButton.hidden = !c || !!siteInput.value;
-      if (c) {
-        suggestButton.textContent = '候補を入れる: ' + c;
-        suggestButton.onclick = () => {
-          siteInput.value = c;
-          dirty = true;
-          hint();
-        };
-      }
-    };
-  nameInput.addEventListener('input', hint);
-  siteInput.addEventListener('input', hint);
-  parentSelect.addEventListener('change', hint);
-  hint();
-  /* 作るときは、作る場所にあるものだけを出す。ほかのフォルダの中身は出さない */
-  const selectedKeys = new Set(),
     contentsBox = el('div', {}),
-    renderContents = () => {
+    /* 受け継ぐサイトを薄く出し、名前に合うサイトの候補があれば勧める */
+    showSiteHints = () => {
+      const inherited = siteOfFolder(parentSelect.value),
+        suggestion = SITE_SUGGESTIONS[yomiByName.get(normalizeName(nameInput.value))];
+      siteInput.placeholder = inherited ? '空なら上のフォルダの設定: ' + inherited : '例: https://x.com/';
+      suggestButton.hidden = !suggestion || !!siteInput.value;
+      if (suggestion) suggestButton.textContent = '候補を入れる: ' + suggestion;
+      suggestButton.onclick = () => {
+        siteInput.value = suggestion;
+        dirty = true;
+        showSiteHints();
+      };
+    },
+    showContents = () => {
       selectedKeys.clear();
-      const loc = parentSelect.value,
-        ks = childFolders(loc),
-        its = items.filter(x => x.folder == loc).sort(compareByName),
-        li = (k, n, t, fo) => {
-          const c = el('input', {
-            type: 'checkbox',
-            onchange: () => (c.checked ? selectedKeys.add(k) : selectedKeys.delete(k)),
-          });
-          return el(
-            'label',
-            { class: 'pick' },
-            c,
-            el('span', {}, el('b', {}, n), el('small', {}, t)),
-            ...(fo ? [el('i', { class: 'fic', 'aria-hidden': 'true' }, folderIcon())] : []),
-          );
-        };
-      contentsBox.replaceChildren(
-        ...ks.map(p => li('f:' + p, leafName(p), folderSummary(p), 1)),
-        ...its.map(x => li('i:' + x.id, x.name, itemSubtitle(x))),
-        ...(ks.length || its.length
-          ? []
-          : [
-              el('p', { class: 'mut' }, 'この場所には、入れられるものがありません。空のフォルダを作れます。'),
-            ]),
-      );
+      contentsBox.replaceChildren(...contentsChooser(parentSelect.value, selectedKeys));
     };
+  nameInput.addEventListener('input', showSiteHints);
+  siteInput.addEventListener('input', showSiteHints);
+  parentSelect.addEventListener('change', showSiteHints);
+  showSiteHints();
   if (!path) {
-    renderContents();
-    parentSelect.addEventListener('change', renderContents);
+    parentSelect.addEventListener('change', showContents);
+    showContents();
   }
-  const releaseButton = el(
-    'button',
-    {
-      id: 'fdel',
-      type: 'button',
-      class: 'del',
-      onclick: guard(async () => {
-        if (
-          !(await confirmYes(
-            'フォルダ「' + leafName(path) + '」を解除しますか？',
-            '中身は消えず、1つ上に残ります。',
-          ))
-        )
-          return;
-        const to = parentPath(path),
-          up = Date.now(),
-          site = folderMap.get(path)?.url || '',
-          nx = items.map(x => {
-            const g = rebasePath(x.folder, path, to);
-            return g == x.folder
-              ? x
-              : {
-                  ...x,
-                  folder: g,
-                  url: x.url || (x.folder == path && site != siteOfFolder(to) ? site : ''),
-                  up,
-                };
-          });
-        assertNoNameClash(nx);
-        /* 受け継いでいたサイトは、中のものと中のフォルダに書き写して残す */
-        const nf = rebaseFolders(path, to, true);
-        if (site && site != siteOfFolder(to))
-          for (const k of childFolders(path)) {
-            const n = rebasePath(k, path, to);
-            if (!folderMap.get(k).url && !folderMap.has(n)) nf.set(n, { url: site, up });
-          }
-        await commit(nx, { label: 'フォルダ「' + path + '」の解除', folders: nf });
-        markChanged();
-        showList(to || null);
-        toast('フォルダを解除しました。中身は' + (to ? '「' + to + '」' : '一覧') + 'に残っています。');
-      }),
-    },
-    'フォルダだけ解除（中身は残す）',
-  );
-  const deleteButton = el(
-    'button',
-    {
-      id: 'fwipe',
-      type: 'button',
-      class: 'del',
-      onclick: guard(async () => {
-        if (!(await deleteSelection([path], []))) return;
-        currentFolder = parentPath(path) || null;
-        backToList();
-      }),
-    },
-    'フォルダを中身ごと削除',
-  );
+  const save = async () => {
+    const name = normalizePath(nameInput.value);
+    if (!name) throw Error('フォルダの名前を入力してください。');
+    await saveFolder(
+      path,
+      joinPath(parentSelect.value, name),
+      fitValue('url', siteInput.value.trim()),
+      selectedKeys,
+    );
+  };
+  const deleteWithContents = async () => {
+    if (!(await deleteSelection([path], []))) return;
+    currentFolder = parentPath(path) || null;
+    backToList();
+  };
   renderPage(
     path ? 'フォルダ設定' : 'フォルダを作る',
     backToList,
     'list',
     el(
       'form',
-      {
-        oninput: () => (dirty = true),
-        onsubmit: guard(async () => {
-          const nm = normalizePath(nameInput.value),
-            up = Date.now();
-          if (!nm) throw Error('フォルダの名前を入力してください。');
-          const v = joinPath(parentSelect.value, nm);
-          if (path && v != path && isUnder(v, path)) throw Error('フォルダを、その中には移せません。');
-          if (v != path && folderMap.has(v)) throw Error('同じ場所に、同じ名前のフォルダがあります。');
-          const mv = path
-              ? v != path
-                ? [[path, v]]
-                : []
-              : [...selectedKeys]
-                  .filter(k => k[0] == 'f')
-                  .map(k => [k.slice(2), joinPath(v, leafName(k.slice(2)))]),
-            to = p => {
-              for (const [a, b] of mv) if (isUnder(p, a)) return rebasePath(p, a, b);
-              return p;
-            },
-            nx = items.map(x => {
-              const g = selectedKeys.has('i:' + x.id) ? v : to(x.folder);
-              return g == x.folder ? x : { ...x, folder: g, up };
-            });
-          assertNoNameClash(nx);
-          const nf = new Map([...folderMap].map(([p, o]) => [to(p), to(p) == p ? o : { ...o, up }])),
-            url = fitValue('url', siteInput.value.trim()),
-            was = nf.get(v);
-          if (!was || was.url != url) nf.set(v, { url, up });
-          await commit(nx, {
-            label: 'フォルダ「' + v + '」の' + (path ? '変更' : '作成'),
-            folders: nf,
-            trash: mv.length
-              ? trashItems.map(d => ({ ...d, x: { ...d.x, folder: to(d.x.folder) } }))
-              : undefined,
-          });
-          markChanged();
-          query = '';
-          showList(v);
-          toast('フォルダを保存しました');
-        }),
-      },
+      { oninput: () => (dirty = true), onsubmit: guard(save) },
       el(
         'label',
         {},
         'フォルダの名前',
         withClearButton(nameInput, { canRestore: true, what: 'フォルダの名前' }),
       ),
-      el('label', {}, '作る場所', parentSelect),
+      el('label', {}, path ? '置く場所' : '作る場所', parentSelect),
       el(
         'label',
         {},
@@ -213,21 +200,27 @@ function showFolderForm(path, parent = '') {
         withClearButton(siteInput, { canRestore: true, what: 'サイトURL' }),
       ),
       suggestButton,
-      el(
-        'p',
-        { class: 'mut' },
-        '後から追加したものにも効きます。1件ずつ別のサイトURLを入れたものは、そちらを優先します。',
-      ),
+      mutedText('後から追加したものにも効きます。1件ずつ別のサイトURLを入れたものは、そちらを優先します。'),
       ...(path
-        ? [el('p', { class: 'mut' }, '中身を別の場所に移すときは、一覧の「…」の「移動」を使います。')]
+        ? [
+            mutedText('中身を別の場所に移すときは、一覧の「…」の「移動」を使います。'),
+            el(
+              'button',
+              { id: 'fdel', type: 'button', class: 'del', onclick: guard(() => releaseFolder(path)) },
+              'フォルダだけ解除（中身は残す）',
+            ),
+            el(
+              'button',
+              { id: 'fwipe', type: 'button', class: 'del', onclick: guard(deleteWithContents) },
+              'フォルダを中身ごと削除',
+            ),
+          ]
         : [
             el(
               'div',
-              {},
-              el('p', { style: 'font-weight:700' }, '入れるものを選ぶ（なしでも作れます）'),
-              el(
-                'p',
-                { class: 'mut' },
+              { class: 'fcon' },
+              el('p', { class: 'lbt' }, '入れるものを選ぶ（なしでも作れます）'),
+              mutedText(
                 '「作る場所」に今あるものだけが出ます。ほかの場所のものは、作ったあとに移動できます。',
               ),
               contentsBox,
@@ -239,7 +232,6 @@ function showFolderForm(path, parent = '') {
         el('button', { type: 'button', id: 'fno', onclick: backToList }, 'やめる'),
         el('button', { id: 'fsave', class: 'main' }, '保存'),
       ),
-      ...(path ? [releaseButton, deleteButton] : []),
     ),
   );
   view = {

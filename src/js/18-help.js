@@ -76,7 +76,7 @@ function showHelp() {
       mk(hit == 'lock' ? lock : more);
       return el('div', { class: 'mh' }, el('b', {}, t), lock, more);
     },
-    say = (t, b) => el('div', { class: 'warn' }, el('span', {}, t), mk(bt(b))),
+    say = (t, b) => el('div', { class: 'msnack' }, el('span', {}, t), mk(bt(b))),
     gate = (...n) => el('div', { class: 'mg' }, ...n),
     plusRows = [
       ['パスワードを追加', 'key'],
@@ -129,6 +129,7 @@ function showHelp() {
       if (!x.isConnected) return;
       helpState.o = helpState.o.filter(o => o != title);
       if (x.open) helpState.o.push(title);
+      $('hclose').hidden = !helpState.o.length;
       saveHelpState();
     });
     return x;
@@ -147,7 +148,7 @@ function showHelp() {
       'button',
       {
         id: 'hclose',
-        style: 'margin-top:10px',
+        hidden: !helpState.o.length,
         onclick: () => {
           helpState.o = [];
           for (const d of $('view').querySelectorAll('details.h')) d.open = false;
@@ -158,7 +159,7 @@ function showHelp() {
     ),
     el(
       'div',
-      { style: 'margin-top:12px' },
+      { class: 'hgs' },
       group('入れる'),
       h(
         'パスワードを追加する',
@@ -573,7 +574,7 @@ function showHelp() {
         ],
       ),
     ),
-    el('p', { class: 'mut', style: 'margin-top:16px' }, 'てもと金庫 第' + APP_VERSION + '版'),
+    el('p', { class: 'mut hver' }, 'てもと金庫 第' + APP_VERSION + '版'),
   );
   inHelp = true;
   scroller.scrollTop = y;

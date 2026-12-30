@@ -1,3 +1,5 @@
+/* 補足の説明。薄い字で出す */
+const mutedText = text => el('p', { class: 'mut' }, text);
 /* 項目に合ったキーボードを出す。IDやパスワードは英字、電話番号はテンキー */
 const INPUT_MODES = { user: 'email', lid: 'email', mail: 'email', pw: 'email', tel: 'tel', url: 'url' },
   setKeyboard = (i, k) => {
@@ -122,7 +124,7 @@ function showDialog(title, message, buttons, extra) {
     el('p', { id: 'dmsg', class: 'st1' }, title),
     ...(message ? [el('p', {}, message)] : []),
     ...(extra || []),
-    el('div', { class: buttons.length == 2 && !extra ? 'two' : 'stack', style: 'gap:10px' }, ...b),
+    el('div', { class: buttons.length == 2 && !extra ? 'two' : 'stack' }, ...b),
   );
   $('dlg').hidden = false;
   $('dlg').onclick = e => {

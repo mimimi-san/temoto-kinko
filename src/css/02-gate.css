@@ -1,0 +1,54 @@
+/* ==== マスターパスワードを入れる画面 ==== */
+#gate,
+#app {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--vt, 0px);
+  height: var(--vh, 100%);
+}
+#gate {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--y);
+  color: var(--k);
+  color-scheme: light;
+}
+#gate .pad {
+  padding-top: calc(env(safe-area-inset-top) + 28px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 28px);
+  display: grid;
+  gap: 18px;
+  max-width: 440px;
+  min-height: calc(100% + 1px);
+  align-content: start;
+}
+#gate svg {
+  width: min(62vw, 250px);
+  display: block;
+  margin-inline: auto;
+}
+#gate input {
+  background: #fff;
+  border-color: var(--k);
+}
+#gate .main {
+  background: var(--k);
+  color: #fff7e0;
+}
+#gate button:not(.main) {
+  background: none;
+  text-decoration: underline;
+}
+#gate .mut {
+  color: #463800;
+}
+#gate .err {
+  color: #8c1109;
+}
+#gate .sr .cx {
+  text-decoration: none;
+}
+body:has(#gate:not([hidden])) {
+  background: var(--y);
+}

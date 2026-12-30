@@ -132,7 +132,7 @@ function showImport() {
           '決まった書き方にそろえる必要はありません。次のような書き方なら、そのまま読み取れます。混ざっていても大丈夫です。',
         ),
         ...FORMAT_EXAMPLES.flatMap(([title, text]) => [
-          el('p', { style: 'font-weight:700' }, title),
+          el('p', { class: 'lbt' }, title),
           el('pre', {}, text),
         ]),
         el('p', {}, '1件ごとに、空の行を1つ入れてください。空の行がないと、1件につながることがあります。'),

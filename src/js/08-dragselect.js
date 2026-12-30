@@ -176,3 +176,10 @@ function markSelected(rows, selected) {
     li.classList.toggle('on', on);
   }
 }
+const toggleKey = (selected, key) => (selected.has(key) ? selected.delete(key) : selected.add(key));
+/* 全部選んであれば全部外し、そうでなければ全部選ぶ */
+function toggleAll(selected, keys) {
+  const isAll = selected.size == keys.length;
+  selected.clear();
+  if (!isAll) for (const k of keys) selected.add(k);
+}

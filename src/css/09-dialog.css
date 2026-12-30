@@ -1,0 +1,94 @@
+/* ==== 確認の画面とメニュー ==== */
+:is(#dlg, .dg) {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--vt, 0px);
+  height: var(--vh, 100%);
+  z-index: 7;
+  /* いちばん上は透明から始める。端まで色を敷くと、iPhoneが時計のまわりをその色に塗り、閉じても灰色が残る */
+  background: linear-gradient(transparent, #0008 72px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+:is(#dlg, .dg) > div {
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 22px 18px 18px;
+  width: 100%;
+  max-width: 380px;
+  max-height: 92%;
+  overflow: auto;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 12px 40px #0006;
+}
+:is(#dlg, .dg) p {
+  white-space: pre-wrap;
+}
+:is(#dlg, .dg) .st1 {
+  font-weight: 700;
+  font-size: 18px;
+}
+:is(#dlg, .dg) .two button {
+  min-height: 52px;
+}
+:is(#dlg, .dg) button.del {
+  background: #b3261e;
+  color: #fff;
+}
+:is(#dlg, .dg).menu {
+  place-items: end center;
+  padding: 0;
+}
+:is(#dlg, .dg).menu > div {
+  max-width: 560px;
+  border-radius: 20px 20px 0 0;
+  padding: 16px 0 calc(env(safe-area-inset-bottom) + 12px);
+  gap: 0;
+}
+.mhd {
+  display: grid;
+  padding: 0 20px 12px;
+}
+.mhd b {
+  font-size: 18px;
+}
+.mhd span {
+  color: var(--mut);
+  font-size: 14px;
+}
+.mi {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 20px;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.mi.bad {
+  color: var(--bad);
+}
+.mi:active,
+.fc:active,
+.row:active {
+  background: var(--field);
+}
+.mcl {
+  margin: 10px 16px 0;
+}
+.dgb {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent, #0008 72px);
+}
+:is(#dlg, .dg) > div > :is(.two, .stack):last-child {
+  gap: 10px;
+}

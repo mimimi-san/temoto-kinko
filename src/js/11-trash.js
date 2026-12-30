@@ -63,167 +63,158 @@ async function purgeTrash(ds) {
 }
 /* 復元や完全な削除のあと。残りがあれば同じ位置のまま、一覧から開いて空になったら一覧へ */
 const afterTrash = () => (trashItems.length || view.tab == 'set' ? showTrash() : showList(null));
-/* 一覧の一番下と、設定の両方から開く。戻ると、開いた元の画面に戻る */
-function showTrash(tab = view.tab || 'list') {
-  const hold = view.kind == 'trash' ? holdPlace() : null,
-    settingsY = view.kind == 'set' ? scroller.scrollTop : view.y || 0;
-  const a = [...trashItems].sort((x, y) => y.at - x.at),
-    many = a.length > 1,
-    keyOf = d => 't:' + d.x.id + d.at,
-    keys = a.map(keyOf),
-    /* 1件だけ戻したあとも、ほかの選択は残す */
-    selectedKeys = new Set(
-      [...((view.kind == 'trash' && view.sel) || [])].filter(k => many && keys.includes(k)),
-    ),
-    listEl = el('ul'),
-    allButton = el('button', { type: 'button', id: 'sall' }),
-    restoreButton = el('button', { type: 'button', id: 'rall', class: 'main' }),
-    purgeButton = el('button', { type: 'button', id: 'wall', class: 'del' }),
-    /* 何も選んでいなければ、全部が対象 */
-    targets = () => (selectedKeys.size ? a.filter(d => selectedKeys.has(keyOf(d))) : a),
-    refresh = () => {
-      const n = selectedKeys.size,
-        what = n ? n + '件を' : 'すべて';
-      markSelected(rows, selectedKeys);
-      $('ttl').textContent = n ? n + '件を選択中' : '最近削除した項目';
-      allButton.textContent = n == a.length ? '全部外す' : '全部選ぶ';
-      restoreButton.textContent = what + '復元';
-      purgeButton.textContent = what + '完全に削除';
-    };
-  allButton.onclick = () => {
-    const off = selectedKeys.size == a.length;
-    selectedKeys.clear();
-    if (!off) keys.forEach(k => selectedKeys.add(k));
-    refresh();
-  };
-  restoreButton.onclick = guard(async () => {
-    const ds = targets(),
-      all = ds.length == a.length;
-    if (ds.length == 1) return restoreOne(ds[0]);
-    const lost = ds.some(d => d.x.folder && !folderMap.has(d.x.folder));
-    /* 選んだものを元の場所へ戻すだけなら、尋ねずに進める（あとから元に戻せる） */
-    if (
-      (all || lost) &&
-      !(await confirmYes(
-        ds.length + (all ? '件すべてを復元しますか？' : '件を復元しますか？'),
-        lost ? 'なくなったフォルダは作り直して、元の場所に戻します。' : '元の場所に戻します。',
-        false,
-      ))
-    )
-      return;
-    if (!session) return;
-    const n = await restoreEntries(
-      ds.map(d => [d, d.x]),
-      { skip: 'これは復元しない' },
-    );
-    if (!n) return;
-    afterTrash();
-    toast(n + '件を復元しました');
-  });
-  purgeButton.onclick = guard(async () => {
-    const ds = targets();
-    if (
-      (await confirmYes(
-        ds.length == 1
-          ? '「' + ds[0].x.name + '」を完全に削除しますか？'
-          : ds.length + (ds.length == a.length ? '件すべてを' : '件を') + '完全に削除しますか？',
-        '元に戻せなくなります。書き出したバックアップの中のものは残ります。',
-      )) &&
-      session
-    )
-      await purgeTrash(ds);
-  });
-  const nameRow = d => {
-    const inner = [
-      el('i', { 'aria-hidden': 'true' }, [...d.x.name][0] || '?'),
-      el('b', {}, d.x.name),
+const trashKey = d => 't:' + d.x.id + d.at;
+/* 確かめてから、完全に消す */
+async function confirmPurge(records) {
+  const isAll = records.length == trashItems.length,
+    question =
+      records.length == 1
+        ? '「' + records[0].x.name + '」を完全に削除しますか？'
+        : records.length + (isAll ? '件すべてを' : '件を') + '完全に削除しますか？';
+  if (
+    (await confirmYes(question, '元に戻せなくなります。書き出したバックアップの中のものは残ります。')) &&
+    session
+  )
+    await purgeTrash(records);
+}
+async function restoreMany(records) {
+  if (records.length == 1) return restoreOne(records[0]);
+  const isAll = records.length == trashItems.length,
+    hasLostFolder = records.some(d => d.x.folder && !folderMap.has(d.x.folder));
+  /* 選んだものを元の場所へ戻すだけなら、尋ねずに進める（あとから元に戻せる） */
+  if (
+    (isAll || hasLostFolder) &&
+    !(await confirmYes(
+      records.length + (isAll ? '件すべてを復元しますか？' : '件を復元しますか？'),
+      hasLostFolder ? 'なくなったフォルダは作り直して、元の場所に戻します。' : '元の場所に戻します。',
+      false,
+    ))
+  )
+    return;
+  if (!session) return;
+  const restored = await restoreEntries(
+    records.map(d => [d, d.x]),
+    { skip: 'これは復元しない' },
+  );
+  if (!restored) return;
+  afterTrash();
+  toast(restored + '件を復元しました');
+}
+/* 1件の行。toggle があれば、押して選べる */
+function trashItemRow(d, toggle) {
+  const { x } = d,
+    inner = [
+      el('i', { 'aria-hidden': 'true' }, [...x.name][0] || '?'),
+      el('b', {}, x.name),
       el(
         'span',
         {},
-        [d.x.folder || 'フォルダなし', d.x.user || d.x.lid || d.x.uname || d.x.mail || d.x.tel]
+        [x.folder || 'フォルダなし', x.user || x.lid || x.uname || x.mail || x.tel]
           .filter(Boolean)
           .join(' / '),
       ),
       el('span', {}, 'あと' + daysLeft(d) + '日で消えます'),
     ];
-    if (!many) return el('div', { class: 'row' }, ...inner);
-    return el(
-      'button',
-      {
-        type: 'button',
-        class: 'row sl',
-        role: 'checkbox',
-        onclick: () => {
-          const k = keyOf(d);
-          selectedKeys.has(k) ? selectedKeys.delete(k) : selectedKeys.add(k);
-          refresh();
-        },
-      },
-      el('em', { 'aria-hidden': 'true' }),
-      ...inner,
-    );
-  };
-  listEl.append(
-    ...a.map(d =>
-      el(
-        'li',
-        { class: 'tr', 'data-k': keyOf(d) },
-        nameRow(d),
-        el(
-          'div',
-          { class: 'two' },
-          el('button', { class: 'rs', onclick: guard(() => restoreOne(d)) }, '復元'),
-          el(
-            'button',
-            {
-              class: 'del wp',
-              onclick: guard(async () => {
-                if (
-                  (await confirmYes(
-                    '「' + d.x.name + '」を完全に削除しますか？',
-                    '元に戻せなくなります。書き出したバックアップの中のものは残ります。',
-                  )) &&
-                  session
-                )
-                  await purgeTrash([d]);
-              }),
-            },
-            '完全に削除',
-          ),
+  return el(
+    'li',
+    { class: 'tr', 'data-k': trashKey(d) },
+    toggle
+      ? el(
+          'button',
+          { type: 'button', class: 'row sl', role: 'checkbox', onclick: toggle },
+          el('em', { 'aria-hidden': 'true' }),
+          ...inner,
+        )
+      : el('div', { class: 'row' }, ...inner),
+    el(
+      'div',
+      { class: 'two' },
+      el('button', { class: 'rs', onclick: guard(() => restoreOne(d)) }, '復元'),
+      el('button', { class: 'del wp', onclick: guard(() => confirmPurge([d])) }, '完全に削除'),
+    ),
+  );
+}
+/* 一覧の一番下と、設定の両方から開く。戻ると、開いた元の画面に戻る */
+function showTrash(tab = view.tab || 'list') {
+  const keepPlace = view.kind == 'trash' ? holdPlace() : null,
+    settingsY = view.kind == 'set' ? scroller.scrollTop : view.y || 0,
+    records = [...trashItems].sort((a, b) => b.at - a.at),
+    canSelect = records.length > 1,
+    keys = records.map(trashKey),
+    /* 1件だけ戻したあとも、ほかの選択は残す */
+    selectedBefore = (view.kind == 'trash' && view.sel) || [],
+    selectedKeys = new Set([...selectedBefore].filter(k => canSelect && keys.includes(k))),
+    /* 何も選んでいなければ、全部が対象 */
+    targets = () => (selectedKeys.size ? records.filter(d => selectedKeys.has(trashKey(d))) : records),
+    allButton = el('button', { type: 'button', id: 'sall' }),
+    restoreButton = el('button', {
+      type: 'button',
+      id: 'rall',
+      class: 'main',
+      onclick: guard(() => restoreMany(targets())),
+    }),
+    purgeButton = el('button', {
+      type: 'button',
+      id: 'wall',
+      class: 'del',
+      onclick: guard(() => confirmPurge(targets())),
+    }),
+    listEl = el(
+      'ul',
+      {},
+      ...records.map(d =>
+        trashItemRow(
+          d,
+          canSelect &&
+            (() => {
+              toggleKey(selectedKeys, trashKey(d));
+              refresh();
+            }),
         ),
       ),
     ),
-  );
-  const rows = many ? [...listEl.children].map(li => [li, li.querySelector('.sl'), li.dataset.k]) : [];
+    rows = canSelect ? [...listEl.children].map(li => [li, li.querySelector('.sl'), li.dataset.k]) : [],
+    refresh = () => {
+      const count = selectedKeys.size,
+        what = count ? count + '件を' : 'すべて';
+      markSelected(rows, selectedKeys);
+      $('ttl').textContent = count ? count + '件を選択中' : '最近削除した項目';
+      allButton.textContent = count == records.length ? '全部外す' : '全部選ぶ';
+      restoreButton.textContent = what + '復元';
+      purgeButton.textContent = what + '完全に削除';
+    };
+  allButton.onclick = () => {
+    toggleAll(selectedKeys, keys);
+    refresh();
+  };
+  const goBack = () => {
+    if (tab == 'set') {
+      showSettings();
+      scroller.scrollTop = settingsY;
+    } else {
+      currentFolder = null;
+      backToList();
+    }
+  };
   renderPage(
     '最近削除した項目',
-    tab == 'set'
-      ? () => {
-          showSettings();
-          scroller.scrollTop = settingsY;
-        }
-      : () => {
-          currentFolder = null;
-          backToList();
-        },
+    goBack,
     tab,
-    el(
-      'p',
-      { class: 'mut' },
+    mutedText(
       '削除してから' +
         TRASH_DAYS +
         '日たつと、自動で完全に消えます。' +
-        (many ? '名前を押すか、左の四角をなぞると選べます。' : ''),
+        (canSelect ? '名前を押すか、左の四角をなぞると選べます。' : ''),
     ),
     listEl,
-    ...(many ? [el('div', { class: 'two bar' }, restoreButton, purgeButton)] : []),
-    ...(a.length ? [] : [el('p', {}, '最近削除した項目はありません。')]),
+    ...(canSelect ? [el('div', { class: 'two bar' }, restoreButton, purgeButton)] : []),
+    ...(records.length ? [] : [el('p', {}, '最近削除した項目はありません。')]),
   );
-  if (many) {
+  if (canSelect) {
     $('hd').append(allButton);
     enableDragSelect(listEl, keys, selectedKeys, refresh);
     refresh();
   }
   view = { kind: 'trash', tab, y: settingsY, sel: selectedKeys, re: () => showTrash(tab) };
-  hold?.();
+  keepPlace?.();
 }

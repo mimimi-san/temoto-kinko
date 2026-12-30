@@ -225,13 +225,3 @@ function hideSnack() {
 }
 
 /* 連携先と全く同じ値が入っている欄。両方にあると、連携先を直してもこちらが古いまま残る */
-const LINK_FIELDS = {
-    uname: 'ユーザー名',
-    user: 'ユーザーID',
-    lid: 'ログインID',
-    mail: 'メールアドレス',
-    tel: '電話番号',
-    pw: 'パスワード',
-  },
-  sameAsLinked = x => Object.keys(LINK_FIELDS).filter(k => x[k] && linkedAccounts(x).some(y => y[k] == x[k])),
-  clearSameAsLinked = x => ({ ...x, ...Object.fromEntries(sameAsLinked(x).map(k => [k, ''])) });

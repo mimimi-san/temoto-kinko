@@ -13,11 +13,12 @@ function edgeScrollSpeed(y) {
     MIN = 90,
     MAX = 620,
     box = scroller.getBoundingClientRect(),
+    top = findBarBottom(),
     bar = $('view').querySelector(':scope > .bar'),
     bottom = Math.min(box.bottom, bar?.getBoundingClientRect().top ?? box.bottom),
-    near = y < box.top + EDGE ? y - box.top - EDGE : y > bottom - EDGE ? y - bottom + EDGE : 0;
+    near = y < top + EDGE ? y - top - EDGE : y > bottom - EDGE ? y - bottom + EDGE : 0;
   return {
-    top: box.top,
+    top,
     bottom,
     speed: near && Math.sign(near) * (MIN + (MAX - MIN) * Math.min(1, Math.abs(near) / EDGE) ** 1.5),
   };

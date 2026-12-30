@@ -1,118 +1,95 @@
 /* 選択: フォルダとパスワードをまとめて移動・連携・削除する */
-function showSelection(folder) {
-  const hold = holdPlace(),
-    selectedKeys = new Set(),
-    folderPaths = childFolders(folder),
-    itemList = items.filter(x => x.folder == folder).sort(compareByName),
-    keys = [...folderPaths.map(p => 'f:' + p), ...itemList.map(x => 'i:' + x.id)];
-  if (!keys.length) return toast('選べるものがありません。');
-  const moveButton = el('button', { type: 'button', id: 'smove', class: 'main' }, '移動'),
-    linkButton = el('button', { type: 'button', id: 'slink' }, '連携'),
-    deleteButton = el('button', { type: 'button', id: 'sdel', class: 'del' }, '削除'),
-    allButton = el('button', { type: 'button', id: 'sall' }),
-    listEl = el('ul');
-  const selectableRow = (k, ic, n, t) => {
-    const b = el(
+const selectableRow = (key, icon, name, detail, toggle) =>
+  el(
+    'li',
+    { class: 'it' },
+    el(
       'button',
       {
         type: 'button',
-        class: 'row sl' + (k[0] == 'f' ? ' fo' : ''),
+        class: 'row sl' + (key[0] == 'f' ? ' fo' : ''),
         role: 'checkbox',
-        onclick: () => {
-          selectedKeys.has(k) ? selectedKeys.delete(k) : selectedKeys.add(k);
-          refresh();
-        },
+        'data-k': key,
+        onclick: toggle,
       },
       el('em', { 'aria-hidden': 'true' }),
-      el('i', { 'aria-hidden': 'true' }, ic),
-      el('b', {}, n),
-      el('span', {}, t),
-    );
-    b.dataset.k = k;
-    return el('li', { class: 'it' }, b);
-  };
-  listEl.append(
-    ...folderPaths.map(p => selectableRow('f:' + p, folderIcon(), leafName(p), folderSummary(p))),
-    ...itemList.map(x => selectableRow('i:' + x.id, [...x.name][0] || '?', x.name, itemSubtitle(x))),
+      el('i', { 'aria-hidden': 'true' }, icon),
+      el('b', {}, name),
+      el('span', {}, detail),
+    ),
   );
-  const rows = [...listEl.children].map(li => [li, li.firstChild, li.firstChild.dataset.k]);
-  const selectedFolders = () => folderPaths.filter(p => selectedKeys.has('f:' + p)),
-    selectedItems = () => itemList.filter(x => selectedKeys.has('i:' + x.id)),
-    refresh = () => {
-      markSelected(rows, selectedKeys);
-      $('ttl').textContent = selectedKeys.size ? selectedKeys.size + '個を選択中' : '選択';
-      allButton.textContent = selectedKeys.size == keys.length ? '全部外す' : '全部選ぶ';
-      moveButton.disabled = deleteButton.disabled = !selectedKeys.size;
-      linkButton.disabled = !selectedItems().length;
-    };
-  allButton.onclick = () => {
-    const a = selectedKeys.size == keys.length;
-    selectedKeys.clear();
-    if (!a) keys.forEach(k => selectedKeys.add(k));
-    refresh();
-  };
-  moveButton.onclick = () =>
-    showMovePicker(
-      selectedFolders(),
-      selectedItems().map(x => x.id),
-      folder,
-    );
-  linkButton.onclick = guard(async () => {
-    const a = selectedItems(),
-      v = await pickAccounts(
-        'ログインに使うアカウントを選ぶ',
-        '選んだ' + a.length + '件に、連携先として追加します。',
-        [],
-        new Set(a.map(x => x.id)),
-      );
-    if (!v?.length || !session) return;
-    const id = new Set(a.map(x => x.id)),
-      up = Date.now(),
-      linked = items.map(x =>
-        id.has(x.id) ? { ...x, links: [...new Set([...linkIds(x), ...v])].join(','), up } : x,
+function showSelection(folder) {
+  const keepPlace = holdPlace(),
+    rowData = [
+      ...childFolders(folder).map(p => ['f:' + p, folderIcon(), leafName(p), folderSummary(p)]),
+      ...items
+        .filter(x => x.folder == folder)
+        .sort(compareByName)
+        .map(x => ['i:' + x.id, [...x.name][0] || '?', x.name, itemSubtitle(x)]),
+    ],
+    keys = rowData.map(([key]) => key);
+  if (!keys.length) return toast('選べるものがありません。');
+  const selectedKeys = new Set(),
+    selection = () => splitKeys(keys.filter(k => selectedKeys.has(k))),
+    listEl = el(
+      'ul',
+      {},
+      ...rowData.map(row =>
+        selectableRow(...row, () => {
+          toggleKey(selectedKeys, row[0]);
+          refresh();
+        }),
       ),
-      same = linked.filter(x => id.has(x.id) && sameAsLinked(x).length).length,
-      answer = same
-        ? await showDialog(
-            '連携先と同じ内容があります',
-            same +
-              '件に、連携先と同じIDやパスワードが入っています。空にしておくと、連携先を直すだけで全部に反映されます。',
-            [
-              ['同じところを空にする', 'clear', 'main'],
-              ['両方に残す', 'keep'],
-              ['やめる', null],
-            ],
-          )
-        : 'keep';
-    if (!answer || !session) return;
-    await commit(
-      linked.map(x => (answer == 'clear' && id.has(x.id) ? clearSameAsLinked(x) : x)),
-      { label: a.length + '件の連携' },
-    );
-    markChanged();
-    showList();
-    toast(a.length + '件に連携を設定しました');
-  });
-  deleteButton.onclick = guard(async () => {
-    if (
-      await deleteSelection(
-        selectedFolders(),
-        selectedItems().map(x => x.id),
-      )
-    )
-      showList();
-  });
+    ),
+    rows = [...listEl.children].map(li => [li, li.firstChild, li.firstChild.dataset.k]),
+    allButton = el('button', {
+      type: 'button',
+      id: 'sall',
+      onclick: () => {
+        toggleAll(selectedKeys, keys);
+        refresh();
+      },
+    }),
+    moveButton = el(
+      'button',
+      {
+        type: 'button',
+        id: 'smove',
+        class: 'main',
+        onclick: () => showMovePicker(selection().folders, selection().ids, folder),
+      },
+      '移動',
+    ),
+    linkButton = el(
+      'button',
+      { type: 'button', id: 'slink', onclick: guard(() => linkSelection(selection().ids)) },
+      '連携',
+    ),
+    deleteButton = el(
+      'button',
+      {
+        type: 'button',
+        id: 'sdel',
+        class: 'del',
+        onclick: guard(async () => {
+          if (await deleteSelection(selection().folders, selection().ids)) showList();
+        }),
+      },
+      '削除',
+    ),
+    refresh = () => {
+      const count = selectedKeys.size;
+      markSelected(rows, selectedKeys);
+      $('ttl').textContent = count ? count + '個を選択中' : '選択';
+      allButton.textContent = count == keys.length ? '全部外す' : '全部選ぶ';
+      moveButton.disabled = deleteButton.disabled = !count;
+      linkButton.disabled = !selection().ids.length;
+    };
   renderPage(
     '選択',
     () => showList(),
     'list',
-    ...(folder
-      ? [
-          breadcrumb(folder, p => {
-            showList(p || null);
-          }),
-        ]
-      : []),
+    ...(folder ? [breadcrumb(folder, path => showList(path || null))] : []),
     listEl,
     el('div', { class: 'bar three eq solo' }, moveButton, linkButton, deleteButton),
   );
@@ -120,11 +97,49 @@ function showSelection(folder) {
   $('hd').append(allButton);
   refresh();
   /* 一覧で見ていた位置のまま、選択に入る */
-  hold();
+  keepPlace();
   enableDragSelect(listEl, keys, selectedKeys, refresh);
   /* 選んだ行を長押ししたら、選んだもの全部。選んでいない行なら、その1つだけを運ぶ */
-  enableLift(listEl, folder || '', k => (selectedKeys.has(k) ? keys.filter(q => selectedKeys.has(q)) : [k]));
+  enableLift(listEl, folder || '', key =>
+    selectedKeys.has(key) ? keys.filter(k => selectedKeys.has(k)) : [key],
+  );
   animateChecksIn(listEl);
+}
+/* 選んだものに、ログインに使うアカウントをまとめて付ける */
+async function linkSelection(itemIds) {
+  const ids = new Set(itemIds),
+    accounts = await pickAccounts(
+      'ログインに使うアカウントを選ぶ',
+      '選んだ' + ids.size + '件に、連携先として追加します。',
+      [],
+      ids,
+    );
+  if (!accounts?.length || !session) return;
+  const up = Date.now(),
+    linked = items.map(x =>
+      ids.has(x.id) ? { ...x, links: [...new Set([...linkIds(x), ...accounts])].join(','), up } : x,
+    ),
+    copies = linked.filter(x => ids.has(x.id) && sameAsLinked(x).length).length,
+    answer = copies
+      ? await showDialog(
+          '連携先と同じ内容があります',
+          copies +
+            '件に、連携先と同じIDやパスワードが入っています。空にしておくと、連携先を直すだけで全部に反映されます。',
+          [
+            ['同じところを空にする', 'clear', 'main'],
+            ['両方に残す', 'keep'],
+            ['やめる', null],
+          ],
+        )
+      : 'keep';
+  if (!answer || !session) return;
+  await commit(
+    linked.map(x => (answer == 'clear' && ids.has(x.id) ? clearSameAsLinked(x) : x)),
+    { label: ids.size + '件の連携' },
+  );
+  markChanged();
+  showList();
+  toast(ids.size + '件に連携を設定しました');
 }
 /* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら true */
 async function deleteSelection(folderPaths, itemIds) {
@@ -155,73 +170,78 @@ async function deleteSelection(folderPaths, itemIds) {
   toast('削除しました');
   return true;
 }
-/* 移動先を選ぶ。フォルダを開きながら場所を決める */
+/* 移動先を選ぶ。フォルダを開きながら場所を決める。newFolders はここで作ったばかりで、まだ保存していないフォルダ */
 function showMovePicker(folderPaths, itemIds, source, current = source, newFolders = []) {
-  const has = p => folderMap.has(p) || newFolders.includes(p),
-    all = [...new Set([...folderMap.keys(), ...newFolders])].sort(comparePaths),
-    children = all.filter(p => parentPath(p) == current),
-    isInsideSelection = p => folderPaths.some(q => isUnder(p, q)),
-    go = p => showMovePicker(folderPaths, itemIds, source, p, newFolders),
-    n = folderPaths.length + itemIds.length;
-  renderPage(
-    '移動先を選ぶ',
-    () => (current ? go(parentPath(current)) : ((currentFolder = source || null), backToList())),
-    'list',
-    el('p', {}, n + '個を移動します。移動先のフォルダを開いて「ここに移動」を押してください。'),
-    breadcrumb(current, go),
-    el(
-      'ul',
-      {},
-      ...children.map(p => {
-        const b = el(
+  const exists = path => folderMap.has(path) || newFolders.includes(path),
+    open = path => showMovePicker(folderPaths, itemIds, source, path, newFolders),
+    goBack = () => {
+      if (current) return open(parentPath(current));
+      currentFolder = source || null;
+      backToList();
+    },
+    children = [...folderMap.keys(), ...newFolders].filter(p => parentPath(p) == current).sort(comparePaths),
+    destinationRow = path => {
+      const isMoving = folderPaths.some(p => isUnder(path, p));
+      return el(
+        'li',
+        { class: 'it' },
+        el(
           'button',
-          { type: 'button', class: 'row fo', disabled: isInsideSelection(p), onclick: () => go(p) },
+          { type: 'button', class: 'row fo', disabled: isMoving, onclick: () => open(path) },
           el('i', { 'aria-hidden': 'true' }, folderIcon()),
-          el('b', {}, leafName(p)),
+          el('b', {}, leafName(path)),
           el(
             'span',
             {},
-            isInsideSelection(p)
-              ? '移動するフォルダ'
-              : folderMap.has(p)
-                ? folderSummary(p)
-                : '新しいフォルダ',
+            isMoving ? '移動するフォルダ' : folderMap.has(path) ? folderSummary(path) : '新しいフォルダ',
           ),
+        ),
+      );
+    },
+    makeFolder = async () => {
+      const input = textBox({ id: 'mname', placeholder: '例: Twitter' }),
+        name = await showDialog(
+          '新しいフォルダを作る',
+          current ? '「' + current + '」の中に作ります。' : '',
+          [
+            ['作って開く', () => normalizePath(input.value), 'main'],
+            ['やめる', null],
+          ],
+          [
+            el(
+              'label',
+              {},
+              'フォルダの名前',
+              withClearButton(input, { canRestore: true, what: 'フォルダの名前' }),
+            ),
+          ],
         );
-        return el('li', { class: 'it' }, b);
-      }),
-      ...(children.length ? [] : [el('p', { class: 'mut' }, 'この中にフォルダはありません。')]),
+      if (!name || !session) return;
+      const path = joinPath(current, name);
+      if (exists(path)) throw Error('同じ名前のフォルダがあります。');
+      showMovePicker(folderPaths, itemIds, source, path, [...newFolders, path]);
+    };
+  renderPage(
+    '移動先を選ぶ',
+    goBack,
+    'list',
+    el(
+      'p',
+      {},
+      folderPaths.length +
+        itemIds.length +
+        '個を移動します。移動先のフォルダを開いて「ここに移動」を押してください。',
+    ),
+    breadcrumb(current, open),
+    el(
+      'ul',
+      {},
+      ...children.map(destinationRow),
+      ...(children.length ? [] : [mutedText('この中にフォルダはありません。')]),
     ),
     el(
       'button',
-      {
-        type: 'button',
-        id: 'mnew',
-        style: 'width:100%',
-        onclick: guard(async () => {
-          const i = textBox({ id: 'mname', placeholder: '例: Twitter' }),
-            v = await showDialog(
-              '新しいフォルダを作る',
-              current ? '「' + current + '」の中に作ります。' : '',
-              [
-                ['作って開く', () => normalizePath(i.value), 'main'],
-                ['やめる', null],
-              ],
-              [
-                el(
-                  'label',
-                  {},
-                  'フォルダの名前',
-                  withClearButton(i, { canRestore: true, what: 'フォルダの名前' }),
-                ),
-              ],
-            );
-          if (!v || !session) return;
-          const p = joinPath(current, v);
-          if (has(p)) throw Error('同じ名前のフォルダがあります。');
-          showMovePicker(folderPaths, itemIds, source, p, [...newFolders, p]);
-        }),
-      },
+      { type: 'button', id: 'mnew', class: 'wide', onclick: guard(makeFolder) },
       'ここに新しいフォルダを作る',
     ),
     el(
