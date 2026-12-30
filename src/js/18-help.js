@@ -63,9 +63,9 @@ function showHelp() {
       el(
         'div',
         { class: 'ptabs' },
-        ...[...$('tabs').children].map((b, k) => {
+        ...[...$('tabs').querySelectorAll('button')].map((b, k) => {
           const c = el('span', { class: b.id == 'plus' ? 'pplus' : '' });
-          c.append(...[...b.childNodes].map(n => n.cloneNode(true)));
+          c.append(...[...b.childNodes].filter(n => n.tagName != 'LABEL').map(n => n.cloneNode(true)));
           return k == hit ? mk(c) : c;
         }),
       ),

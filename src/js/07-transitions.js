@@ -12,7 +12,22 @@ let motionEnabled = readStore('-motion') != 'off',
    LOCK_MS を過ぎれば見た目はほぼ動き終わっているので、止まりきる前でも次を押せるようにする */
 const SLIDE_MS = 480,
   LOCK_MS = 300,
-  TAB_MS = 260,
+  /* タブの印の動き。Documentsの録画から測った値。[時刻ms, 進んだ割合, 横の大きさ, 縦の大きさ] */
+  TAB_MS = 400,
+  TAB_SWITCH_MS = 170,
+  TAB_STEPS = [
+    [0, 0, 1, 1],
+    [33, 0.1, 1.04, 1.04],
+    [67, 0.27, 1.1, 1.08],
+    [100, 0.5, 1.16, 1.12],
+    [133, 0.69, 1.2, 1.15],
+    [167, 0.87, 1.22, 1.17],
+    [200, 0.95, 1.21, 1.17],
+    [250, 0.99, 1.14, 1.12],
+    [300, 1, 1.07, 1.06],
+    [350, 1, 1.02, 1.02],
+    [400, 1, 1, 1],
+  ],
   SLIDE_EASE = 'cubic-bezier(.36,.66,.04,1)',
   SOFT_EASE = 'cubic-bezier(.4,0,.2,1)',
   canAnimate = () => motionEnabled && !reducedMotion.matches && !document.hidden && !!scroller.animate;
@@ -144,8 +159,8 @@ const settleMotion = () => {
   if (to && session && to != currentTab) switchTab(to);
 };
 /**
- * 下のタブを押したとき。選んでいる印を先に動かし、着いてから画面を切り替える。
- * 動いている途中で別のタブを押したら、今の位置からそちらへ向かう。
+ * 下のタブを押したとき。選んでいる印を動かし、着く直前に画面を切り替える。
+ * 切り替えるまでに別のタブを押したら、今の位置からそちらへ向かう。
  */
 function goTab(tab) {
   if (!canAnimate()) return switchTab(tab);
@@ -159,8 +174,7 @@ function goTab(tab) {
   stopAllMotion();
   stopMomentum();
   const pill = el('i', { class: 'tpill', 'aria-hidden': 'true' }),
-    dx = from.left - to.left,
-    stretch = 1 + Math.min(0.35, Math.abs(dx) / 600);
+    dx = from.left + from.width / 2 - to.left - to.width / 2;
   Object.assign(pill.style, {
     left: to.left - base.left - nav.clientLeft + 'px',
     top: to.top - base.top - nav.clientTop + 'px',
@@ -170,31 +184,31 @@ function goTab(tab) {
   nav.prepend(pill);
   nav.classList.add('tm');
   nav.querySelector(`[data-t="${tab}"]`).classList.add('tn');
-  const me = (tabMove = { to: tab, pill, timer: 0 }),
-    end = () => {
-      if (tabMove != me) return;
-      dropTabMove();
-      if (!session || tab == currentTab) return;
-      /* 中身は、そのまま切り替える。透明から出すと、後ろの白い背景が一瞬見えてしまう */
+  const me = (tabMove = { to: tab, pill, timers: [], switched: tab == currentTab });
+  pill.animate(
+    TAB_STEPS.map(([t, p, w, h]) => ({
+      offset: t / TAB_MS,
+      transform: `translateX(${dx * (1 - p)}px) scale(${w}, ${h})`,
+    })),
+    { duration: TAB_MS, fill: 'both' },
+  );
+  me.timers = [
+    setTimeout(() => {
+      if (tabMove != me || me.switched || !session) return;
+      me.switched = true;
+      /* 切り替えの処理はほかの動きを止めるので、この印だけは続きを動かせるよう外しておく */
+      tabMove = null;
       switchTab(tab);
-    };
-  pill
-    .animate(
-      [
-        { transform: `translateX(${dx}px)` },
-        { transform: `translateX(${dx * 0.42}px) scaleX(${stretch})`, offset: 0.45 },
-        { transform: 'none' },
-      ],
-      { duration: TAB_MS, easing: SOFT_EASE, fill: 'both' },
-    )
-    .finished.then(end, () => {});
-  me.timer = setTimeout(end, TAB_MS + 200);
+      tabMove = me;
+    }, TAB_SWITCH_MS),
+    setTimeout(() => tabMove == me && dropTabMove(), TAB_MS),
+  ];
 }
 function dropTabMove() {
   const m = tabMove;
   if (!m) return;
   tabMove = null;
-  clearTimeout(m.timer);
+  m.timers.forEach(clearTimeout);
   m.pill.remove();
   $('tabs').classList.remove('tm');
   $('tabs').querySelector('.tn')?.classList.remove('tn');
@@ -227,7 +241,7 @@ function watchPresses() {
   const locked = e =>
     (slide && performance.now() - slide.at < LOCK_MS) ||
     /* タブの印が動いている間は、別のタブだけ押せる */
-    (tabMove && !e.target.closest?.('#tabs [data-t]')) ||
+    (tabMove && !tabMove.switched && !e.target.closest?.('#tabs [data-t]')) ||
     /* 一番上へ動いている途中に触れたら、止めるだけにする */
     (gliding?.toTop && !e.target.closest?.('#tabs'));
   addEventListener(
@@ -272,3 +286,25 @@ function watchPresses() {
     width = innerWidth;
   });
 }
+/**
+ * 下のタブと＋を押したときの、ちょんという軽い振動。
+ * iPhoneのWebアプリには振動の命令がない。本物のスイッチ部品を指で押したときだけ振動するので、
+ * 透明なスイッチのラベルをボタンの上に重ねておく。Androidは短く振動させる。
+ */
+let hapticsEnabled = readStore('-haptic') != 'off';
+function setUpHaptics() {
+  for (const b of $('tabs').querySelectorAll('button')) {
+    b.querySelector('.tick')?.remove();
+    if (!isIOS || !hapticsEnabled) continue;
+    const sw = el('input', { type: 'checkbox', switch: '', tabindex: '-1' });
+    /* ラベルから渡される2つ目のクリックで、ボタンが2回押されたことにならないようにする */
+    sw.addEventListener('click', e => e.stopPropagation());
+    b.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, sw));
+  }
+}
+$('tabs').addEventListener('click', e => {
+  if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button'))
+    try {
+      navigator.vibrate?.(8);
+    } catch {}
+});

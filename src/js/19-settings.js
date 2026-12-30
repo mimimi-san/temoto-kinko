@@ -159,34 +159,54 @@ function showSettings() {
       ),
     );
   markTheme();
-  const markMotion = () => {
-      for (const b of motionButtons) {
-        const on = (b.dataset.v == 'on') == motionEnabled;
-        b.className = on ? 'main' : '';
-        b.setAttribute('aria-pressed', String(on));
-      }
-    },
-    motionButtons = [
-      ['on', 'つける'],
-      ['off', 'つけない'],
-    ].map(([v, label]) =>
-      el(
-        'button',
-        {
-          type: 'button',
-          id: 'mo-' + v,
-          'data-v': v,
-          onclick: () => {
-            motionEnabled = v == 'on';
-            applyMotion();
-            markMotion();
-            tryStore('-motion', v);
+  /* 「つける」「つけない」の2択。get で今の状態を、set で切り替えを受け取る */
+  const onOff = (prefix, get, set) => {
+    const mark = () => {
+        for (const b of buttons) {
+          const on = (b.dataset.v == 'on') == get();
+          b.className = on ? 'main' : '';
+          b.setAttribute('aria-pressed', String(on));
+        }
+      },
+      buttons = [
+        ['on', 'つける'],
+        ['off', 'つけない'],
+      ].map(([v, label]) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            id: prefix + v,
+            'data-v': v,
+            onclick: () => {
+              set(v == 'on', v);
+              mark();
+            },
           },
-        },
-        label,
-      ),
+          label,
+        ),
+      );
+    mark();
+    return buttons;
+  };
+  const motionButtons = onOff(
+      'mo-',
+      () => motionEnabled,
+      (on, v) => {
+        motionEnabled = on;
+        applyMotion();
+        tryStore('-motion', v);
+      },
+    ),
+    hapticButtons = onOff(
+      'ha-',
+      () => hapticsEnabled,
+      (on, v) => {
+        hapticsEnabled = on;
+        setUpHaptics();
+        tryStore('-haptic', v);
+      },
     );
-  markMotion();
   const pwf = (id, l) => {
     const i = el('input', { id, type: 'password', autocomplete: 'off', required: true, 'aria-label': l });
     return [el('label', {}, l, withClearButton(i, { what: l })), i];
@@ -318,6 +338,13 @@ function showSettings() {
     el(
       'section',
       { class: 's' },
+      el('h2', {}, 'タブを押したときの振動'),
+      el('div', { class: 'two', role: 'group', 'aria-label': 'タブを押したときの振動' }, ...hapticButtons),
+      el('p', { class: 'mut' }, 'ちょん、と軽く振動します。振動しないスマホもあります。'),
+    ),
+    el(
+      'section',
+      { class: 's' },
       el('h2', {}, 'ロックとオフライン'),
       el('label', {}, '操作しないとき自動でロックするまで', sel),
       off,
@@ -391,7 +418,7 @@ function showSettings() {
 $('tabs').onclick = e => {
   const t = e.target.closest('button')?.dataset.t;
   if (!t) return;
-  if (t != currentTab || tabMove) return goTab(t);
+  if (t != currentTab || (tabMove && !tabMove.switched)) return goTab(t);
   /* 選んでいるタブをもう一度押したら、最初の画面の一番上へ */
   if (t != 'list') return view.kind == 'trash' ? showSettings() : jumpToTop();
   if (view.kind == 'list' && !view.f && !query) return jumpToTop();
