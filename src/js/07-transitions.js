@@ -175,9 +175,8 @@ function goTab(tab) {
       if (tabMove != me) return;
       dropTabMove();
       if (!session || tab == currentTab) return;
+      /* 中身は、そのまま切り替える。透明から出すと、後ろの白い背景が一瞬見えてしまう */
       switchTab(tab);
-      for (const n of [$('view'), $('ttl')])
-        n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
     };
   pill
     .animate(

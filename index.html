@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h5cGlZJIo9Tbp/rSvxah/SLtUCZRY4NnxnWsEfDOyMo='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RpO/Mpf9gInL5qMgGUhzdgGR+eMW+Gxip1FDcfbyiUQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1757,7 +1757,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 39,
+  APP_VERSION = 40,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -3540,9 +3540,8 @@ function goTab(tab) {
       if (tabMove != me) return;
       dropTabMove();
       if (!session || tab == currentTab) return;
+      /* 中身は、そのまま切り替える。透明から出すと、後ろの白い背景が一瞬見えてしまう */
       switchTab(tab);
-      for (const n of [$('view'), $('ttl')])
-        n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
     };
   pill
     .animate(
