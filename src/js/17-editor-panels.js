@@ -66,75 +66,29 @@ const lineEditorPanel = ed => [
     el('button', { id: 'edone', class: 'main', onclick: () => ed.finishEditing() }, '決定'),
   ),
 ];
-/* 入れるフォルダを選ぶとき */
-function folderPanel(ed, close) {
-  const cardIndex = ed.folderCard,
-    card = ed.draft.cards[cardIndex],
-    newName = textBox({
-      id: 'fnew2',
-      placeholder: '新しいフォルダ（SNS > Twitter も可）',
-      'aria-label': '新しいフォルダの名前',
-    }),
-    chips = el('div', { class: 'chips' }),
-    choices = [
-      '',
-      ...[...new Set([...allFolders(), ...ed.draft.cards.map(c => cardToEntry(c).folder)])]
-        .filter(Boolean)
-        .sort(comparePaths),
-    ].filter(path => !card.fp || !path || !isUnder(path, card.fp));
-  let picked = cardToEntry(card).folder;
-  const target = () => normalizePath(newName.value) || picked,
-    drawChips = () =>
-      chips.replaceChildren(
-        ...choices.map(path =>
-          el(
-            'button',
-            {
-              class: path == picked && !newName.value ? 'main' : '',
-              onclick: () => {
-                picked = path;
-                newName.value = '';
-                drawChips();
-              },
-            },
-            path || (card.fp ? 'いちばん上' : 'なし'),
-          ),
-        ),
-      ),
-    moveCards = cards => {
-      document.activeElement?.blur?.();
-      applyEdit(ed, 'フォルダの変更', () => {
-        for (const c of cards) {
-          c.folder = target();
-          c.lines = c.lines.filter(line => line.k != 'folder');
-        }
-        ed.folderCard = null;
-      });
-      showCard(ed, cardIndex);
-    },
-    moveOne = () => {
-      if (card.fp && target() && isUnder(target(), card.fp))
-        return toast('フォルダを、その中には移せません。');
-      moveCards([card]);
-    },
-    moveAllBelow = () => {
-      const below = ed.draft.cards.slice(cardIndex).filter(c => ed.visibleCards.has(c) && !c.fp);
-      moveCards(below);
-      toast('ここから下の' + below.length + '件を、同じフォルダにしました');
-    };
-  newName.addEventListener('input', drawChips);
-  drawChips();
-  return [
-    panelHead(ed, card.fp ? '置く場所' : 'フォルダ', close),
-    chips,
-    newName,
-    el(
-      'div',
-      { class: 'two' },
-      el('button', { id: 'fone', class: 'main', onclick: moveOne }, card.fp ? 'ここに置く' : 'この1件だけ'),
-      ...(card.fp ? [] : [el('button', { id: 'fall', onclick: moveAllBelow }, 'ここから下も全部')]),
-    ),
-  ];
+/* カードを入れるフォルダを選ぶ。取り込みでは、ここから下のカードも一緒に変えられる */
+async function chooseCardFolder(ed, cardIndex) {
+  const card = ed.draft.cards[cardIndex],
+    below = () => ed.draft.cards.slice(cardIndex).filter(c => ed.visibleCards.has(c) && !c.fp),
+    picked = await pickFolder({
+      title: card.fp ? '置く場所' : '入れるフォルダ',
+      current: cardToEntry(card).folder,
+      moving: card.fp ? [card.fp] : [],
+      extraPaths: ed.draft.cards.map(c => cardToEntry(c).folder),
+      confirmText: card.fp ? 'ここに置く' : 'ここに入れる',
+      extraButton:
+        !card.fp && below().length > 1 ? 'ここから下の' + below().length + '件も同じ所に入れる' : '',
+    });
+  if (!picked || !session) return;
+  const cards = picked.isExtra ? below() : [card];
+  applyEdit(ed, 'フォルダの変更', () => {
+    for (const c of cards) {
+      c.folder = picked.path;
+      c.lines = c.lines.filter(line => line.k != 'folder');
+    }
+    ed.anchorIndex = cardIndex;
+  });
+  if (picked.isExtra) toast('ここから下の' + cards.length + '件を、同じフォルダにしました');
 }
 /* 同じ種類がもうあるとき、どうするか尋ねる */
 function kindClashPanel(ed, close) {
@@ -286,7 +240,7 @@ function renderPanel(ed) {
       {
         class: 'cls',
         onclick: () => {
-          ed.selected = ed.folderCard = null;
+          ed.selected = null;
           renderEditor(ed);
         },
       },
@@ -297,11 +251,9 @@ function renderPanel(ed) {
         ? addPanel(ed)
         : ed.editing
           ? lineEditorPanel(ed)
-          : ed.folderCard != null
-            ? folderPanel(ed, close)
-            : ed.selected
-              ? kindPanel(ed, close)
-              : null;
+          : ed.selected
+            ? kindPanel(ed, close)
+            : null;
   sheet.hidden = !content;
   document.body.classList.toggle('sh', !!content);
   sheet.replaceChildren(...(content || []));

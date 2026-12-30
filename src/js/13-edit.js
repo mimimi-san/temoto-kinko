@@ -49,52 +49,6 @@ function passwordGenerator(use) {
     ),
   );
 }
-/**
- * 入れるフォルダを選ぶ欄。その場で新しいフォルダも作れる
- * value() は選んでいる道のり。新しいフォルダの名前が足りなければ null
- */
-function folderChooser(current, onChange) {
-  const NONE = '-',
-    NEW = '+',
-    newName = textBox({
-      id: 'nf',
-      placeholder: '例: Twitter（SNS > Twitter で中に作成）',
-      hidden: true,
-      'aria-label': '新しいフォルダの名前',
-    }),
-    select = el(
-      'select',
-      {
-        id: 'fsel',
-        onchange: () => {
-          newName.hidden = select.value != NEW;
-          if (!newName.hidden) {
-            if (!newName.value && current) newName.value = current + ' > ';
-            newName.focus();
-          }
-          onChange();
-        },
-      },
-      el('option', { value: NONE }, 'なし'),
-      ...folderOptions(current),
-      el('option', { value: NEW }, '新しいフォルダを作る…'),
-    ),
-    value = () => {
-      if (select.value == NONE) return '';
-      if (select.value != NEW) return select.value;
-      const path = normalizePath(newName.value),
-        isUnfinished = current && path == current && newName.value.trim().endsWith('>');
-      return path && !isUnfinished ? path : null;
-    };
-  newName.addEventListener('input', onChange);
-  return {
-    value,
-    nodes: [
-      el('label', {}, 'フォルダ', select),
-      withClearButton(newName, { canRestore: true, what: 'フォルダの名前' }),
-    ],
-  };
-}
 /* 「ログインに使うアカウント」の囲み。選ぶたびに onChange(連携先の並び) を呼ぶ */
 function linkChooser(item, onChange) {
   const box = el('div', { class: 'lb' });
@@ -215,10 +169,15 @@ function showEditForm(item) {
     fields = Object.fromEntries(Object.keys(EDIT_FIELDS).map(k => [k, editField(k, item?.[k])])),
     input = Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.input])),
     showInheritedSite = () => {
-      const site = siteOfFolder(folder.value() || '');
+      const site = siteOfFolder(folder.value);
       input.url.placeholder = site ? '空ならフォルダの設定: ' + site : '例: https://example.com';
     },
-    folder = folderChooser(currentPlace, showInheritedSite),
+    folder = folderField(
+      'fsel',
+      'フォルダ',
+      { title: '入れるフォルダ', current: currentPlace },
+      showInheritedSite,
+    ),
     /* 空の欄には、連携先のどれが使われるかを薄く出す */
     links = linkChooser(item, linked => {
       for (const k of Object.keys(LINK_FIELDS)) {
@@ -275,8 +234,7 @@ function showEditForm(item) {
       return entry;
     },
     save = async () => {
-      const path = folder.value();
-      if (path == null) throw Error('新しいフォルダの名前を入力してください。');
+      const path = folder.value;
       const entry = readEntry(path);
       if (!entry.name) throw Error('名前を入力してください。');
       if (!(await confirmLetters(entry, item))) return;
@@ -314,7 +272,7 @@ function showEditForm(item) {
         dirty = true;
       }),
       fields.url.label,
-      ...folder.nodes,
+      el('div', { class: 'flabel' }, el('b', {}, 'フォルダ'), folder),
       fields.memo.label,
       moreFields,
       el(

@@ -132,6 +132,20 @@ function showDialog(title, message, buttons, extra) {
   };
   return new Promise(f => (dialogResolve = f));
 }
+/* 下から出る大きな画面。閉じたときの答えを返す */
+function openSheet(className, ...content) {
+  closeDialog();
+  dropDialogGhost();
+  document.activeElement?.blur?.();
+  const openedAt = Date.now();
+  $('dlg').firstElementChild.replaceChildren(...content);
+  $('dlg').className = className;
+  $('dlg').hidden = false;
+  $('dlg').onclick = e => {
+    if (e.target == $('dlg') && Date.now() - openedAt > 400) closeDialog();
+  };
+  return new Promise(resolve => (dialogResolve = resolve));
+}
 const confirmYes = (msg, sub, danger = true) =>
   showDialog(msg, sub, [
     ['いいえ', false],

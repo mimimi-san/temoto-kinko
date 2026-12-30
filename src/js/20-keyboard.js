@@ -241,15 +241,6 @@ for (const n of ['touchmove', 'wheel'])
     },
     { passive: true, capture: true },
   );
-/* 下のパネルで入力中に一覧を動かしたら、キーボードを閉じる。入力した文字は残る */
-scroller.addEventListener(
-  'touchmove',
-  () => {
-    const a = document.activeElement;
-    if (a && $('sheet').contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur();
-  },
-  { passive: true },
-);
 /* 一番上へなめらかに戻る。途中で触れば、その場で止まる
    とても長いときは画面3つ分の所まで飛んでから動かす。長い距離を一気に流すと、目が追えず酔いやすい */
 function jumpToTop() {

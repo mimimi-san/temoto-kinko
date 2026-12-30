@@ -151,13 +151,11 @@ function cardButtons(ed, cardIndex, entry) {
       ed.addingTo = cardIndex;
       renderEditor(ed);
     },
-    toggleFolderPanel = () => {
+    openFolderPicker = () => {
       if (hasUnsavedText(ed)) return;
-      const isOpen = ed.folderCard == cardIndex;
       closeEditorPanels(ed);
-      if (!isOpen) ed.folderCard = cardIndex;
       renderEditor(ed);
-      showCard(ed, cardIndex);
+      chooseCardFolder(ed, cardIndex);
     },
     /* まとめて編集では、保存するまで印を付けておくだけにする */
     toggleDelete = () => {
@@ -171,7 +169,7 @@ function cardButtons(ed, cardIndex, entry) {
     removeCard = () =>
       applyEdit(ed, quoted(entry.name) + 'の削除', () => {
         ed.anchorIndex = cardIndex;
-        ed.selected = ed.editing = ed.folderCard = null;
+        ed.selected = ed.editing = null;
         ed.draft.cards.splice(cardIndex, 1);
       });
   /* 削除の印を付けたものは、取りやめることだけができる */
@@ -185,7 +183,7 @@ function cardButtons(ed, cardIndex, entry) {
     button(
       'fob',
       card.fp ? '場所: ' + (entry.folder || 'いちばん上') : 'フォルダ: ' + (entry.folder || 'なし'),
-      toggleFolderPanel,
+      openFolderPicker,
     ),
     ...(card.fp
       ? []
@@ -218,7 +216,7 @@ function cardHead(ed, card, entry) {
 /* 絞り込みに合うか。操作している最中のカードは、合わなくなっても隠さない */
 function isCardShown(ed, cardIndex, entry, words) {
   const card = ed.draft.cards[cardIndex],
-    active = [ed.selected?.[0], ed.editing?.[0], ed.folderCard, ed.addingTo, ed.anchorIndex];
+    active = [ed.selected?.[0], ed.editing?.[0], ed.addingTo, ed.anchorIndex];
   if (active.includes(cardIndex)) return true;
   if (ed.viewFilter == 'w' && !entry.warn.length) return false;
   if (ed.viewFilter == 'c' && !entry.ch) return false;
@@ -254,7 +252,7 @@ function renderCard(ed, cardIndex, entry, words) {
   const numberThis = () => {
       if (hasUnsavedText(ed)) return;
       ed.anchorIndex = cardIndex;
-      ed.selected = ed.editing = ed.folderCard = null;
+      ed.selected = ed.editing = null;
       applyEdit(ed, quoted(entry.name) + 'に番号を付ける', () =>
         numberDuplicates(ed.draft.cards, evaluateCards(ed.draft.cards, ed.isBulk), ed.isBulk, card),
       );

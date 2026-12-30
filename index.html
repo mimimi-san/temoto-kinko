@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Vfh34rGvOmfvcp6d/3pCIqLEEZdkw0MpfC9pCAR1M0c='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aiZW06UgKfTgfp4/eLs8TbN5bxW8nta/9mCTUJARy2c='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -828,6 +828,41 @@ html.tap :is(header, #tabs) {
 .edl textarea {
   overflow: hidden;
 }
+/* フォルダを選ぶ欄。押すと、選ぶ画面が出る */
+.flabel {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+}
+.ffield {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  font-size: 16px;
+  text-align: left;
+}
+.ffield svg {
+  flex: none;
+}
+.ffield > svg:first-child {
+  color: var(--y);
+}
+.ffield > .li {
+  color: var(--mut);
+}
+.ffield span {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ffield small {
+  color: var(--mut);
+  font-size: 13px;
+}
 
 /* ==== 一覧と検索欄 ==== */
 .it {
@@ -1516,21 +1551,15 @@ main > .stack > .lk {
   margin-top: 6px;
   font-size: 15px;
 }
-.acts,
-.chips {
+.acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.acts button,
-.chips button {
+.acts button {
   flex: 1 1 auto;
   font-size: 15px;
   padding-inline: 10px;
-}
-.chips {
-  max-height: 30vh;
-  overflow: auto;
 }
 #sheet button {
   touch-action: manipulation;
@@ -1642,6 +1671,119 @@ main > .stack > .lk {
 }
 :is(#dlg, .dg) > div > :is(.two, .stack):last-child {
   gap: 10px;
+}
+/* ---- フォルダを選ぶ画面 ---- */
+:is(#dlg, .dg).fsheet {
+  padding-top: calc(env(safe-area-inset-top) + 28px);
+}
+:is(#dlg, .dg).fsheet > div {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden auto;
+}
+.fsheet .mhd span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ffind {
+  padding: 0 16px 10px;
+}
+.ftree {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 96px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--line);
+}
+.ftree > .mut {
+  padding: 16px 20px;
+}
+/* 深いフォルダほど右へ下げる。深すぎても名前が読めるよう、5段目で止める */
+.fline {
+  display: flex;
+  align-items: stretch;
+  padding-left: calc(4px + min(var(--depth), 5) * 20px);
+}
+.fline + .fline {
+  border-top: 1px solid var(--line);
+}
+.fline.on {
+  background: var(--picked);
+}
+.fopen {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 52px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mut);
+}
+.fopen .li {
+  transition: transform 0.18s;
+}
+.fopen.isopen .li {
+  transform: rotate(90deg);
+}
+.fline .row {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 0 10px;
+  min-height: 52px;
+  padding: 6px 16px 6px 0;
+}
+.fline .row i {
+  width: 34px;
+  height: 34px;
+}
+.fline .fo i svg {
+  width: 32px;
+}
+.fline .row b,
+.fline .row span {
+  grid-column: 2;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fline .single b {
+  grid-row: 1/3;
+}
+.fline .row em {
+  grid-column: 3;
+  grid-row: 1/4;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--tile);
+  color: var(--tile-ink);
+  font-style: normal;
+  font-size: 12px;
+}
+.ffoot {
+  display: grid;
+  gap: 10px;
+  padding: 10px 16px 0;
+}
+.fnewb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.fnewf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+/* キーボードが出ている間は場所が狭いので、今使わないものを隠して枝を見せる */
+.fsheet:has(.fnewf:not([hidden])) .ffind,
+.kb .fsheet :is(.fnewb, #mall) {
+  display: none;
 }
 
 /* ==== 使い方の画面と図 ==== */
@@ -2025,7 +2167,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 49,
+  APP_VERSION = 50,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -2447,6 +2589,20 @@ function showDialog(title, message, buttons, extra) {
     if (e.target == $('dlg') && Date.now() - openedAt > 400) closeDialog();
   };
   return new Promise(f => (dialogResolve = f));
+}
+/* 下から出る大きな画面。閉じたときの答えを返す */
+function openSheet(className, ...content) {
+  closeDialog();
+  dropDialogGhost();
+  document.activeElement?.blur?.();
+  const openedAt = Date.now();
+  $('dlg').firstElementChild.replaceChildren(...content);
+  $('dlg').className = className;
+  $('dlg').hidden = false;
+  $('dlg').onclick = e => {
+    if (e.target == $('dlg') && Date.now() - openedAt > 400) closeDialog();
+  };
+  return new Promise(resolve => (dialogResolve = resolve));
 }
 const confirmYes = (msg, sub, danger = true) =>
   showDialog(msg, sub, [
@@ -4309,13 +4465,6 @@ const siteOfFolder = f => {
     return '';
   },
   effectiveSite = x => x.url || siteOfFolder(x.folder);
-const folderOptions = (sel, skip) =>
-  allFolders()
-    .filter(p => !skip || !isUnder(p, skip))
-    .map(p => {
-      const d = p.split(PATH_SEPARATOR).length - 1;
-      return el('option', { value: p, selected: p == sel }, '　'.repeat(d) + (d ? '└ ' : '') + leafName(p));
-    });
 const markChanged = () => {
   tryStore('-ch', Date.now());
   revision++;
@@ -4669,6 +4818,248 @@ scroller.addEventListener(
   },
   { passive: true },
 );
+
+/* ===== 08-folderpicker.js ===== */
+/**
+ * フォルダを選ぶ画面。下から出て、枝を開きながら選ぶ。
+ * 一番上から探さなくて済むように、今の場所まで枝を開き、そこを真ん中に出す。
+ * すぐ上に親、並びに同じ所のフォルダ、すぐ下に中のフォルダが見える。
+ *
+ * @param options.title 題名
+ * @param options.current 今の場所（いちばん上は ''）
+ * @param options.moving 運んでいるフォルダ。自分の中には入れられないので、選べなくする
+ * @param options.extraPaths まだ保存していないフォルダ
+ * @param options.confirmText 決めるボタンの文字
+ * @param options.mustChange 今と同じ場所では決められないようにする
+ * @param options.extraButton もう1つの決めるボタンの文字
+ * @returns {path, isExtra}。やめたら null
+ */
+const FILTER_FROM = 8;
+function pickFolder({
+  title,
+  current,
+  moving = [],
+  extraPaths = [],
+  confirmText = 'ここに入れる',
+  mustChange = false,
+  extraButton,
+}) {
+  const paths = new Set(),
+    addPath = path => {
+      for (let p = path; p; p = parentPath(p)) paths.add(p);
+    },
+    opened = new Set(['']),
+    openUpTo = path => {
+      for (let p = path; p; p = parentPath(p)) opened.add(p);
+    },
+    isMoving = path => moving.some(p => isUnder(path, p));
+  [...allFolders(), ...extraPaths, current].forEach(addPath);
+  openUpTo(current);
+  let selected = current;
+
+  const tree = el('div', { class: 'ftree' }),
+    pathText = el('span', { id: 'fpath' }),
+    filter = el('input', {
+      id: 'fq',
+      type: 'search',
+      placeholder: 'フォルダの名前で絞り込む',
+      autocomplete: 'off',
+      autocapitalize: 'off',
+      'aria-label': 'フォルダの絞り込み',
+    }),
+    newName = textBox({ id: 'mname', placeholder: '例: Twitter', 'aria-label': '新しいフォルダの名前' }),
+    confirmButton = el('button', { type: 'button', id: 'mgo', class: 'main' }, confirmText),
+    newButton = el(
+      'button',
+      { type: 'button', id: 'mnew', class: 'fnewb' },
+      lineIcon('folder', 22),
+      'この中に新しいフォルダを作る',
+    ),
+    newForm = el(
+      'div',
+      { class: 'fnewf', hidden: true },
+      withClearButton(newName, { canRestore: true, what: 'フォルダの名前' }),
+      el('button', { type: 'button', id: 'mmake', class: 'main', onclick: () => makeFolder() }, '作る'),
+    );
+
+  const childrenOf = path => [...paths].filter(p => parentPath(p) == path).sort(comparePaths),
+    select = path => {
+      selected = path;
+      opened.add(path);
+      draw();
+    },
+    toggle = path => {
+      opened.has(path) ? opened.delete(path) : opened.add(path);
+      draw();
+    },
+    /* 1行。detail は、絞り込んだときに出す場所 */
+    row = (path, depth, detail) => {
+      const hasChildren = path && !detail && childrenOf(path).length,
+        isOpen = opened.has(path),
+        line = el(
+          'div',
+          { class: 'fline' + (path == selected ? ' on' : '') },
+          hasChildren
+            ? el(
+                'button',
+                {
+                  type: 'button',
+                  class: 'fopen' + (isOpen ? ' isopen' : ''),
+                  'aria-expanded': String(isOpen),
+                  'aria-label': leafName(path) + 'の中を' + (isOpen ? '閉じる' : '開く'),
+                  onclick: () => toggle(path),
+                },
+                lineIcon('open', 20),
+              )
+            : el('span', { class: 'fopen' }),
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'row fo' + (detail ? '' : ' single'),
+              'data-p': path,
+              'aria-pressed': String(path == selected),
+              disabled: isMoving(path),
+              onclick: () => select(path),
+            },
+            el('i', { 'aria-hidden': 'true' }, folderIcon()),
+            el('b', {}, path ? leafName(path) : 'いちばん上'),
+            ...(detail ? [el('span', {}, detail)] : []),
+            ...(path == current ? [el('em', {}, '今ここ')] : []),
+          ),
+        );
+      line.style.setProperty('--depth', depth);
+      return line;
+    },
+    branch = (path, depth) => [
+      row(path, depth),
+      ...(opened.has(path) && !isMoving(path) ? childrenOf(path).flatMap(p => branch(p, depth + 1)) : []),
+    ],
+    found = words =>
+      [...paths]
+        .filter(p => matchesQuery({ name: leafName(p), folder: '' }, words))
+        .sort(comparePaths)
+        .map(p => row(p, 0, parentPath(p) || 'いちばん上')),
+    /* 新しいフォルダの名前が入っていれば、今と違う場所になるので決められる */
+    updateConfirm = () => {
+      const isNew = !newForm.hidden && !!newName.value.trim();
+      confirmButton.disabled = mustChange && selected == current && !isNew;
+    },
+    draw = () => {
+      const words = filter.value.trim(),
+        rows = words ? found(words) : branch('', 0);
+      tree.replaceChildren(...(rows.length ? rows : [mutedText('見つかりません。')]));
+      pathText.textContent = selected || 'いちばん上（フォルダなし）';
+      updateConfirm();
+    },
+    /* 選んでいる行を、枝の真ん中に出す */
+    showSelected = () => {
+      const line = tree.querySelector('.fline.on');
+      if (line) tree.scrollTop = line.offsetTop - (tree.clientHeight - line.offsetHeight) / 2;
+    },
+    /* 名前を入れた新しいフォルダを枝に加える。実際に作るのは、決めたあと */
+    makeFolder = () => {
+      const name = normalizePath(newName.value);
+      if (!name) {
+        toast('フォルダの名前を入力してください。');
+        return false;
+      }
+      const path = joinPath(selected, name);
+      if (paths.has(path)) {
+        toast('同じ名前のフォルダがあります。');
+        return false;
+      }
+      addPath(path);
+      openUpTo(path);
+      newName.value = filter.value = '';
+      newForm.hidden = true;
+      newButton.hidden = false;
+      document.activeElement?.blur?.();
+      select(path);
+      showSelected();
+      return true;
+    },
+    finish = isExtra => {
+      /* 名前を入れたまま「作る」を押し忘れていたら、作ってから決める */
+      if (!newForm.hidden && newName.value.trim() && !makeFolder()) return;
+      closeDialog({ path: selected, isExtra });
+    };
+  filter.oninput = () => {
+    if (!filter.value.trim()) openUpTo(selected);
+    draw();
+    filter.value.trim() ? (tree.scrollTop = 0) : showSelected();
+  };
+  filter.onkeydown = e => {
+    if (e.key == 'Enter' && !e.isComposing) filter.blur();
+  };
+  newButton.onclick = () => {
+    newButton.hidden = true;
+    newForm.hidden = false;
+    newName.focus({ preventScroll: true });
+  };
+  newName.addEventListener('input', updateConfirm);
+  confirmButton.onclick = () => finish(false);
+
+  const answer = openSheet(
+    'menu fsheet',
+    el('div', { class: 'mhd' }, el('b', { id: 'dmsg' }, title), pathText),
+    ...(paths.size >= FILTER_FROM
+      ? [
+          el(
+            'div',
+            { class: 'ffind' },
+            withClearButton(filter, { focus: false, cls: 'cx sx', what: '絞り込みの文字' }),
+          ),
+        ]
+      : []),
+    tree,
+    el(
+      'div',
+      { class: 'ffoot' },
+      newButton,
+      newForm,
+      ...(extraButton
+        ? [el('button', { type: 'button', id: 'mall', onclick: () => finish(true) }, extraButton)]
+        : []),
+      el(
+        'div',
+        { class: 'two' },
+        el('button', { type: 'button', id: 'mno', onclick: () => closeDialog() }, 'やめる'),
+        confirmButton,
+      ),
+    ),
+  );
+  draw();
+  showSelected();
+  return answer;
+}
+/* 入力の画面に置く、フォルダを選ぶ欄。押すと pickFolder を開く。value が今選んでいる道のり */
+function folderField(id, label, options, onChange) {
+  const field = el('button', {
+      type: 'button',
+      id,
+      class: 'ffield',
+      onclick: async () => {
+        const picked = await pickFolder({ ...options, current: field.value });
+        if (!picked || !session || picked.path == field.value) return;
+        dirty = true;
+        show(picked.path);
+        onChange?.();
+      },
+    }),
+    show = path => {
+      field.value = path;
+      field.replaceChildren(
+        folderIcon(),
+        el('span', {}, path || options.noneText || 'なし'),
+        ...(path && !folderMap.has(path) ? [el('small', {}, '新しく作る')] : []),
+        lineIcon('open', 20),
+      );
+      field.setAttribute('aria-label', label + ': ' + (path || options.noneText || 'なし'));
+    };
+  show(options.current);
+  return field;
+}
 
 /* ===== 08-lift.js ===== */
 /**
@@ -5755,98 +6146,16 @@ async function deleteSelection(folderPaths, itemIds) {
   toast('削除しました');
   return true;
 }
-/* 移動先を選ぶ。フォルダを開きながら場所を決める。newFolders はここで作ったばかりで、まだ保存していないフォルダ */
-function showMovePicker(folderPaths, itemIds, source, current = source, newFolders = []) {
-  const exists = path => folderMap.has(path) || newFolders.includes(path),
-    open = path => showMovePicker(folderPaths, itemIds, source, path, newFolders),
-    goBack = () => {
-      if (current) return open(parentPath(current));
-      currentFolder = source || null;
-      backToList();
-    },
-    children = [...folderMap.keys(), ...newFolders].filter(p => parentPath(p) == current).sort(comparePaths),
-    destinationRow = path => {
-      const isMoving = folderPaths.some(p => isUnder(path, p));
-      return el(
-        'li',
-        { class: 'it' },
-        el(
-          'button',
-          { type: 'button', class: 'row fo', disabled: isMoving, onclick: () => open(path) },
-          el('i', { 'aria-hidden': 'true' }, folderIcon()),
-          el('b', {}, leafName(path)),
-          el(
-            'span',
-            {},
-            isMoving ? '移動するフォルダ' : folderMap.has(path) ? folderSummary(path) : '新しいフォルダ',
-          ),
-        ),
-      );
-    },
-    makeFolder = async () => {
-      const input = textBox({ id: 'mname', placeholder: '例: Twitter' }),
-        name = await showDialog(
-          '新しいフォルダを作る',
-          current ? '「' + current + '」の中に作ります。' : '',
-          [
-            ['作って開く', () => normalizePath(input.value), 'main'],
-            ['やめる', null],
-          ],
-          [
-            el(
-              'label',
-              {},
-              'フォルダの名前',
-              withClearButton(input, { canRestore: true, what: 'フォルダの名前' }),
-            ),
-          ],
-        );
-      if (!name || !session) return;
-      const path = joinPath(current, name);
-      if (exists(path)) throw Error('同じ名前のフォルダがあります。');
-      showMovePicker(folderPaths, itemIds, source, path, [...newFolders, path]);
-    };
-  renderPage(
-    '移動先を選ぶ',
-    goBack,
-    'list',
-    el(
-      'p',
-      {},
-      folderPaths.length +
-        itemIds.length +
-        '個を移動します。移動先のフォルダを開いて「ここに移動」を押してください。',
-    ),
-    breadcrumb(current, open),
-    el(
-      'ul',
-      {},
-      ...children.map(destinationRow),
-      ...(children.length ? [] : [mutedText('この中にフォルダはありません。')]),
-    ),
-    el(
-      'button',
-      { type: 'button', id: 'mnew', class: 'wide', onclick: guard(makeFolder) },
-      'ここに新しいフォルダを作る',
-    ),
-    el(
-      'div',
-      { class: 'two bar solo' },
-      el('button', { type: 'button', onclick: () => showList(source || null) }, 'やめる'),
-      el(
-        'button',
-        {
-          type: 'button',
-          id: 'mgo',
-          class: 'main',
-          disabled: current == source,
-          onclick: guard(() => moveSelection(folderPaths, itemIds, current, source)),
-        },
-        current == source ? '移動先を開いてください' : 'ここに移動',
-      ),
-    ),
-  );
-  view = { kind: 'move', re: () => showList() };
+/* 移動先を選んで移す。source は今の場所 */
+async function showMovePicker(folderPaths, itemIds, source) {
+  const picked = await pickFolder({
+    title: folderPaths.length + itemIds.length + '個の移動先',
+    current: source || '',
+    moving: folderPaths,
+    confirmText: 'ここに移動',
+    mustChange: true,
+  });
+  if (picked && session) await guard(() => moveSelection(folderPaths, itemIds, picked.path, source))();
 }
 /* 名前が重なったときに尋ねる。残りがあれば、まとめて同じ答えにできる */
 async function askNameClash(incoming, existing, clashState, remaining) {
@@ -6024,28 +6333,25 @@ const daysLeft = d => Math.max(1, Math.ceil(TRASH_DAYS - (Date.now() - d.at) / D
 async function restoreOne(d) {
   let x = { ...d.x };
   if (x.folder && !folderMap.has(x.folder)) {
-    const sel = el(
-        'select',
-        { id: 'rsel', 'aria-label': '戻す場所' },
-        el('option', { value: '' }, 'フォルダなし'),
-        ...folderOptions(''),
-      ),
-      v = await showDialog(
-        '元のフォルダがありません',
-        '「' +
-          x.name +
-          '」は「' +
-          x.folder +
-          '」に入っていましたが、今はそのフォルダがありません。どこに戻しますか？',
-        [
-          ['選んだ場所に戻す', () => ({ to: sel.value }), 'main'],
-          ['元のフォルダを作り直して戻す', { to: x.folder }],
-          ['やめる', null],
-        ],
-        [el('label', {}, '戻す場所', sel)],
-      );
-    if (!v || !session) return;
-    x.folder = v.to;
+    const answer = await showDialog(
+      '元のフォルダがありません',
+      '「' +
+        x.name +
+        '」は「' +
+        x.folder +
+        '」に入っていましたが、今はそのフォルダがありません。どこに戻しますか？',
+      [
+        ['元のフォルダを作り直して戻す', 'remake', 'main'],
+        ['戻す場所を選ぶ', 'pick'],
+        ['やめる', null],
+      ],
+    );
+    if (!answer || !session) return;
+    if (answer == 'pick') {
+      const picked = await pickFolder({ title: '戻す場所', current: '', confirmText: 'ここに戻す' });
+      if (!picked || !session) return;
+      x.folder = picked.path;
+    }
   }
   const res = await restoreEntries([[d, x]], {});
   if (!res) return;
@@ -6366,11 +6672,21 @@ function showFolderForm(path, parent = '') {
       required: true,
       placeholder: '例: Twitter',
     }),
-    parentSelect = el(
-      'select',
-      { id: 'fpar' },
-      el('option', { value: '' }, 'いちばん上'),
-      ...folderOptions(initialParent, path),
+    placeLabel = path ? '置く場所' : '作る場所',
+    placeField = folderField(
+      'fpar',
+      placeLabel,
+      {
+        title: placeLabel,
+        current: initialParent,
+        noneText: 'いちばん上',
+        moving: path ? [path] : [],
+        confirmText: 'ここにする',
+      },
+      () => {
+        showSiteHints();
+        if (!path) showContents();
+      },
     ),
     siteInput = el('input', {
       id: 'fsite',
@@ -6385,7 +6701,7 @@ function showFolderForm(path, parent = '') {
     contentsBox = el('div', {}),
     /* 受け継ぐサイトを薄く出し、名前に合うサイトの候補があれば勧める */
     showSiteHints = () => {
-      const inherited = siteOfFolder(parentSelect.value),
+      const inherited = siteOfFolder(placeField.value),
         suggestion = SITE_SUGGESTIONS[yomiByName.get(normalizeName(nameInput.value))];
       siteInput.placeholder = inherited ? '空なら上のフォルダの設定: ' + inherited : '例: https://x.com/';
       suggestButton.hidden = !suggestion || !!siteInput.value;
@@ -6398,22 +6714,18 @@ function showFolderForm(path, parent = '') {
     },
     showContents = () => {
       selectedKeys.clear();
-      contentsBox.replaceChildren(...contentsChooser(parentSelect.value, selectedKeys));
+      contentsBox.replaceChildren(...contentsChooser(placeField.value, selectedKeys));
     };
   nameInput.addEventListener('input', showSiteHints);
   siteInput.addEventListener('input', showSiteHints);
-  parentSelect.addEventListener('change', showSiteHints);
   showSiteHints();
-  if (!path) {
-    parentSelect.addEventListener('change', showContents);
-    showContents();
-  }
+  if (!path) showContents();
   const save = async () => {
     const name = normalizePath(nameInput.value);
     if (!name) throw Error('フォルダの名前を入力してください。');
     await saveFolder(
       path,
-      joinPath(parentSelect.value, name),
+      joinPath(placeField.value, name),
       fitValue('url', siteInput.value.trim()),
       selectedKeys,
     );
@@ -6436,7 +6748,7 @@ function showFolderForm(path, parent = '') {
         'フォルダの名前',
         withClearButton(nameInput, { canRestore: true, what: 'フォルダの名前' }),
       ),
-      el('label', {}, path ? '置く場所' : '作る場所', parentSelect),
+      el('div', { class: 'flabel' }, el('b', {}, placeLabel), placeField),
       el(
         'label',
         {},
@@ -6694,52 +7006,6 @@ function passwordGenerator(use) {
     ),
   );
 }
-/**
- * 入れるフォルダを選ぶ欄。その場で新しいフォルダも作れる
- * value() は選んでいる道のり。新しいフォルダの名前が足りなければ null
- */
-function folderChooser(current, onChange) {
-  const NONE = '-',
-    NEW = '+',
-    newName = textBox({
-      id: 'nf',
-      placeholder: '例: Twitter（SNS > Twitter で中に作成）',
-      hidden: true,
-      'aria-label': '新しいフォルダの名前',
-    }),
-    select = el(
-      'select',
-      {
-        id: 'fsel',
-        onchange: () => {
-          newName.hidden = select.value != NEW;
-          if (!newName.hidden) {
-            if (!newName.value && current) newName.value = current + ' > ';
-            newName.focus();
-          }
-          onChange();
-        },
-      },
-      el('option', { value: NONE }, 'なし'),
-      ...folderOptions(current),
-      el('option', { value: NEW }, '新しいフォルダを作る…'),
-    ),
-    value = () => {
-      if (select.value == NONE) return '';
-      if (select.value != NEW) return select.value;
-      const path = normalizePath(newName.value),
-        isUnfinished = current && path == current && newName.value.trim().endsWith('>');
-      return path && !isUnfinished ? path : null;
-    };
-  newName.addEventListener('input', onChange);
-  return {
-    value,
-    nodes: [
-      el('label', {}, 'フォルダ', select),
-      withClearButton(newName, { canRestore: true, what: 'フォルダの名前' }),
-    ],
-  };
-}
 /* 「ログインに使うアカウント」の囲み。選ぶたびに onChange(連携先の並び) を呼ぶ */
 function linkChooser(item, onChange) {
   const box = el('div', { class: 'lb' });
@@ -6860,10 +7126,15 @@ function showEditForm(item) {
     fields = Object.fromEntries(Object.keys(EDIT_FIELDS).map(k => [k, editField(k, item?.[k])])),
     input = Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.input])),
     showInheritedSite = () => {
-      const site = siteOfFolder(folder.value() || '');
+      const site = siteOfFolder(folder.value);
       input.url.placeholder = site ? '空ならフォルダの設定: ' + site : '例: https://example.com';
     },
-    folder = folderChooser(currentPlace, showInheritedSite),
+    folder = folderField(
+      'fsel',
+      'フォルダ',
+      { title: '入れるフォルダ', current: currentPlace },
+      showInheritedSite,
+    ),
     /* 空の欄には、連携先のどれが使われるかを薄く出す */
     links = linkChooser(item, linked => {
       for (const k of Object.keys(LINK_FIELDS)) {
@@ -6920,8 +7191,7 @@ function showEditForm(item) {
       return entry;
     },
     save = async () => {
-      const path = folder.value();
-      if (path == null) throw Error('新しいフォルダの名前を入力してください。');
+      const path = folder.value;
       const entry = readEntry(path);
       if (!entry.name) throw Error('名前を入力してください。');
       if (!(await confirmLetters(entry, item))) return;
@@ -6959,7 +7229,7 @@ function showEditForm(item) {
         dirty = true;
       }),
       fields.url.label,
-      ...folder.nodes,
+      el('div', { class: 'flabel' }, el('b', {}, 'フォルダ'), folder),
       fields.memo.label,
       moreFields,
       el(
@@ -7637,13 +7907,11 @@ function cardButtons(ed, cardIndex, entry) {
       ed.addingTo = cardIndex;
       renderEditor(ed);
     },
-    toggleFolderPanel = () => {
+    openFolderPicker = () => {
       if (hasUnsavedText(ed)) return;
-      const isOpen = ed.folderCard == cardIndex;
       closeEditorPanels(ed);
-      if (!isOpen) ed.folderCard = cardIndex;
       renderEditor(ed);
-      showCard(ed, cardIndex);
+      chooseCardFolder(ed, cardIndex);
     },
     /* まとめて編集では、保存するまで印を付けておくだけにする */
     toggleDelete = () => {
@@ -7657,7 +7925,7 @@ function cardButtons(ed, cardIndex, entry) {
     removeCard = () =>
       applyEdit(ed, quoted(entry.name) + 'の削除', () => {
         ed.anchorIndex = cardIndex;
-        ed.selected = ed.editing = ed.folderCard = null;
+        ed.selected = ed.editing = null;
         ed.draft.cards.splice(cardIndex, 1);
       });
   /* 削除の印を付けたものは、取りやめることだけができる */
@@ -7671,7 +7939,7 @@ function cardButtons(ed, cardIndex, entry) {
     button(
       'fob',
       card.fp ? '場所: ' + (entry.folder || 'いちばん上') : 'フォルダ: ' + (entry.folder || 'なし'),
-      toggleFolderPanel,
+      openFolderPicker,
     ),
     ...(card.fp
       ? []
@@ -7704,7 +7972,7 @@ function cardHead(ed, card, entry) {
 /* 絞り込みに合うか。操作している最中のカードは、合わなくなっても隠さない */
 function isCardShown(ed, cardIndex, entry, words) {
   const card = ed.draft.cards[cardIndex],
-    active = [ed.selected?.[0], ed.editing?.[0], ed.folderCard, ed.addingTo, ed.anchorIndex];
+    active = [ed.selected?.[0], ed.editing?.[0], ed.addingTo, ed.anchorIndex];
   if (active.includes(cardIndex)) return true;
   if (ed.viewFilter == 'w' && !entry.warn.length) return false;
   if (ed.viewFilter == 'c' && !entry.ch) return false;
@@ -7740,7 +8008,7 @@ function renderCard(ed, cardIndex, entry, words) {
   const numberThis = () => {
       if (hasUnsavedText(ed)) return;
       ed.anchorIndex = cardIndex;
-      ed.selected = ed.editing = ed.folderCard = null;
+      ed.selected = ed.editing = null;
       applyEdit(ed, quoted(entry.name) + 'に番号を付ける', () =>
         numberDuplicates(ed.draft.cards, evaluateCards(ed.draft.cards, ed.isBulk), ed.isBulk, card),
       );
@@ -7786,8 +8054,7 @@ function createEditor(isBulk) {
     /* 選んでいる行と、文字を直している行。[カードの番号, 行の番号] */
     selected: null,
     editing: null,
-    /* フォルダを選んでいるカードと、項目を足しているカードの番号 */
-    folderCard: null,
+    /* 項目を足しているカードの番号 */
     addingTo: null,
     /* 位置を保つ目印にするカードの番号 */
     anchorIndex: -1,
@@ -7834,7 +8101,7 @@ const shorten = text => (text.length > 14 ? text.slice(0, 14) + '…' : text),
   };
 /* 選んでいるものと、開いているパネルを全部閉じる */
 function closeEditorPanels(ed) {
-  ed.selected = ed.editing = ed.folderCard = ed.addingTo = ed.kindClash = null;
+  ed.selected = ed.editing = ed.addingTo = ed.kindClash = null;
 }
 function saveEditorDraft(ed) {
   if (!ed.isBulk) return saveImportDraft();
@@ -8069,75 +8336,29 @@ const lineEditorPanel = ed => [
     el('button', { id: 'edone', class: 'main', onclick: () => ed.finishEditing() }, '決定'),
   ),
 ];
-/* 入れるフォルダを選ぶとき */
-function folderPanel(ed, close) {
-  const cardIndex = ed.folderCard,
-    card = ed.draft.cards[cardIndex],
-    newName = textBox({
-      id: 'fnew2',
-      placeholder: '新しいフォルダ（SNS > Twitter も可）',
-      'aria-label': '新しいフォルダの名前',
-    }),
-    chips = el('div', { class: 'chips' }),
-    choices = [
-      '',
-      ...[...new Set([...allFolders(), ...ed.draft.cards.map(c => cardToEntry(c).folder)])]
-        .filter(Boolean)
-        .sort(comparePaths),
-    ].filter(path => !card.fp || !path || !isUnder(path, card.fp));
-  let picked = cardToEntry(card).folder;
-  const target = () => normalizePath(newName.value) || picked,
-    drawChips = () =>
-      chips.replaceChildren(
-        ...choices.map(path =>
-          el(
-            'button',
-            {
-              class: path == picked && !newName.value ? 'main' : '',
-              onclick: () => {
-                picked = path;
-                newName.value = '';
-                drawChips();
-              },
-            },
-            path || (card.fp ? 'いちばん上' : 'なし'),
-          ),
-        ),
-      ),
-    moveCards = cards => {
-      document.activeElement?.blur?.();
-      applyEdit(ed, 'フォルダの変更', () => {
-        for (const c of cards) {
-          c.folder = target();
-          c.lines = c.lines.filter(line => line.k != 'folder');
-        }
-        ed.folderCard = null;
-      });
-      showCard(ed, cardIndex);
-    },
-    moveOne = () => {
-      if (card.fp && target() && isUnder(target(), card.fp))
-        return toast('フォルダを、その中には移せません。');
-      moveCards([card]);
-    },
-    moveAllBelow = () => {
-      const below = ed.draft.cards.slice(cardIndex).filter(c => ed.visibleCards.has(c) && !c.fp);
-      moveCards(below);
-      toast('ここから下の' + below.length + '件を、同じフォルダにしました');
-    };
-  newName.addEventListener('input', drawChips);
-  drawChips();
-  return [
-    panelHead(ed, card.fp ? '置く場所' : 'フォルダ', close),
-    chips,
-    newName,
-    el(
-      'div',
-      { class: 'two' },
-      el('button', { id: 'fone', class: 'main', onclick: moveOne }, card.fp ? 'ここに置く' : 'この1件だけ'),
-      ...(card.fp ? [] : [el('button', { id: 'fall', onclick: moveAllBelow }, 'ここから下も全部')]),
-    ),
-  ];
+/* カードを入れるフォルダを選ぶ。取り込みでは、ここから下のカードも一緒に変えられる */
+async function chooseCardFolder(ed, cardIndex) {
+  const card = ed.draft.cards[cardIndex],
+    below = () => ed.draft.cards.slice(cardIndex).filter(c => ed.visibleCards.has(c) && !c.fp),
+    picked = await pickFolder({
+      title: card.fp ? '置く場所' : '入れるフォルダ',
+      current: cardToEntry(card).folder,
+      moving: card.fp ? [card.fp] : [],
+      extraPaths: ed.draft.cards.map(c => cardToEntry(c).folder),
+      confirmText: card.fp ? 'ここに置く' : 'ここに入れる',
+      extraButton:
+        !card.fp && below().length > 1 ? 'ここから下の' + below().length + '件も同じ所に入れる' : '',
+    });
+  if (!picked || !session) return;
+  const cards = picked.isExtra ? below() : [card];
+  applyEdit(ed, 'フォルダの変更', () => {
+    for (const c of cards) {
+      c.folder = picked.path;
+      c.lines = c.lines.filter(line => line.k != 'folder');
+    }
+    ed.anchorIndex = cardIndex;
+  });
+  if (picked.isExtra) toast('ここから下の' + cards.length + '件を、同じフォルダにしました');
 }
 /* 同じ種類がもうあるとき、どうするか尋ねる */
 function kindClashPanel(ed, close) {
@@ -8289,7 +8510,7 @@ function renderPanel(ed) {
       {
         class: 'cls',
         onclick: () => {
-          ed.selected = ed.folderCard = null;
+          ed.selected = null;
           renderEditor(ed);
         },
       },
@@ -8300,11 +8521,9 @@ function renderPanel(ed) {
         ? addPanel(ed)
         : ed.editing
           ? lineEditorPanel(ed)
-          : ed.folderCard != null
-            ? folderPanel(ed, close)
-            : ed.selected
-              ? kindPanel(ed, close)
-              : null;
+          : ed.selected
+            ? kindPanel(ed, close)
+            : null;
   sheet.hidden = !content;
   document.body.classList.toggle('sh', !!content);
   sheet.replaceChildren(...(content || []));
@@ -8413,7 +8632,7 @@ function renderImportSummary(ed, { entries }) {
   ed.deleteUncheckedButton.textContent = 'チェックのない' + unchecked + '件を削除';
   ed.deleteUncheckedButton.onclick = () => {
     applyEdit(ed, 'チェックのない' + unchecked + '件の削除', () => {
-      ed.selected = ed.editing = ed.folderCard = null;
+      ed.selected = ed.editing = null;
       ed.anchorIndex = -1;
       ed.draft.cards = ed.draft.cards.filter((_, i) => entries[i].on);
     });
@@ -8428,7 +8647,7 @@ function renderEditor(ed) {
   if (isTextField(focused) && ed.host.contains(focused)) focused.blur();
   if (ed.wasTyping) fitToKeyboard();
 
-  ed.anchorIndex = ed.selected?.[0] ?? ed.folderCard ?? ed.editing?.[0] ?? ed.addingTo ?? ed.anchorIndex;
+  ed.anchorIndex = ed.selected?.[0] ?? ed.editing?.[0] ?? ed.addingTo ?? ed.anchorIndex;
   const anchor = ed.draft.cards[ed.anchorIndex],
     anchorTop = () =>
       (cardElement(ed, anchor) || ed.host.children[ed.anchorIndex])?.getBoundingClientRect().top,
@@ -8999,7 +9218,10 @@ function showHelp() {
             '下の「移動」を押します。消すときは「削除」を押します。',
             el('div', { class: 'three eq' }, mk(bt('移動', 'main')), bt('連携'), bt('削除', 'del')),
           ],
-          ['入れたいフォルダを開いて、「ここに移動」を押します。', mk(bt('ここに移動', 'main'))],
+          [
+            '入れたいフォルダを選んで、「ここに移動」を押します。今いる場所のまわりが、はじめから開いています。左の「›」を押すと、中のフォルダも出ます。',
+            mk(bt('ここに移動', 'main')),
+          ],
         ],
         ...toList,
         [
@@ -9916,15 +10138,6 @@ for (const n of ['touchmove', 'wheel'])
     },
     { passive: true, capture: true },
   );
-/* 下のパネルで入力中に一覧を動かしたら、キーボードを閉じる。入力した文字は残る */
-scroller.addEventListener(
-  'touchmove',
-  () => {
-    const a = document.activeElement;
-    if (a && $('sheet').contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur();
-  },
-  { passive: true },
-);
 /* 一番上へなめらかに戻る。途中で触れば、その場で止まる
    とても長いときは画面3つ分の所まで飛んでから動かす。長い距離を一気に流すと、目が追えず酔いやすい */
 function jumpToTop() {

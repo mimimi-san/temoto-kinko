@@ -98,7 +98,7 @@ function renderImportSummary(ed, { entries }) {
   ed.deleteUncheckedButton.textContent = 'チェックのない' + unchecked + '件を削除';
   ed.deleteUncheckedButton.onclick = () => {
     applyEdit(ed, 'チェックのない' + unchecked + '件の削除', () => {
-      ed.selected = ed.editing = ed.folderCard = null;
+      ed.selected = ed.editing = null;
       ed.anchorIndex = -1;
       ed.draft.cards = ed.draft.cards.filter((_, i) => entries[i].on);
     });
@@ -113,7 +113,7 @@ function renderEditor(ed) {
   if (isTextField(focused) && ed.host.contains(focused)) focused.blur();
   if (ed.wasTyping) fitToKeyboard();
 
-  ed.anchorIndex = ed.selected?.[0] ?? ed.folderCard ?? ed.editing?.[0] ?? ed.addingTo ?? ed.anchorIndex;
+  ed.anchorIndex = ed.selected?.[0] ?? ed.editing?.[0] ?? ed.addingTo ?? ed.anchorIndex;
   const anchor = ed.draft.cards[ed.anchorIndex],
     anchorTop = () =>
       (cardElement(ed, anchor) || ed.host.children[ed.anchorIndex])?.getBoundingClientRect().top,

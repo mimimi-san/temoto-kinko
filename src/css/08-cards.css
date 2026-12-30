@@ -215,21 +215,15 @@
   margin-top: 6px;
   font-size: 15px;
 }
-.acts,
-.chips {
+.acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.acts button,
-.chips button {
+.acts button {
   flex: 1 1 auto;
   font-size: 15px;
   padding-inline: 10px;
-}
-.chips {
-  max-height: 30vh;
-  overflow: auto;
 }
 #sheet button {
   touch-action: manipulation;

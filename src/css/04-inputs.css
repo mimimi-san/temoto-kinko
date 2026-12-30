@@ -82,3 +82,38 @@
 .edl textarea {
   overflow: hidden;
 }
+/* フォルダを選ぶ欄。押すと、選ぶ画面が出る */
+.flabel {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+}
+.ffield {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  font-size: 16px;
+  text-align: left;
+}
+.ffield svg {
+  flex: none;
+}
+.ffield > svg:first-child {
+  color: var(--y);
+}
+.ffield > .li {
+  color: var(--mut);
+}
+.ffield span {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ffield small {
+  color: var(--mut);
+  font-size: 13px;
+}

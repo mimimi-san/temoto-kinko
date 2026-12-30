@@ -170,98 +170,16 @@ async function deleteSelection(folderPaths, itemIds) {
   toast('削除しました');
   return true;
 }
-/* 移動先を選ぶ。フォルダを開きながら場所を決める。newFolders はここで作ったばかりで、まだ保存していないフォルダ */
-function showMovePicker(folderPaths, itemIds, source, current = source, newFolders = []) {
-  const exists = path => folderMap.has(path) || newFolders.includes(path),
-    open = path => showMovePicker(folderPaths, itemIds, source, path, newFolders),
-    goBack = () => {
-      if (current) return open(parentPath(current));
-      currentFolder = source || null;
-      backToList();
-    },
-    children = [...folderMap.keys(), ...newFolders].filter(p => parentPath(p) == current).sort(comparePaths),
-    destinationRow = path => {
-      const isMoving = folderPaths.some(p => isUnder(path, p));
-      return el(
-        'li',
-        { class: 'it' },
-        el(
-          'button',
-          { type: 'button', class: 'row fo', disabled: isMoving, onclick: () => open(path) },
-          el('i', { 'aria-hidden': 'true' }, folderIcon()),
-          el('b', {}, leafName(path)),
-          el(
-            'span',
-            {},
-            isMoving ? '移動するフォルダ' : folderMap.has(path) ? folderSummary(path) : '新しいフォルダ',
-          ),
-        ),
-      );
-    },
-    makeFolder = async () => {
-      const input = textBox({ id: 'mname', placeholder: '例: Twitter' }),
-        name = await showDialog(
-          '新しいフォルダを作る',
-          current ? '「' + current + '」の中に作ります。' : '',
-          [
-            ['作って開く', () => normalizePath(input.value), 'main'],
-            ['やめる', null],
-          ],
-          [
-            el(
-              'label',
-              {},
-              'フォルダの名前',
-              withClearButton(input, { canRestore: true, what: 'フォルダの名前' }),
-            ),
-          ],
-        );
-      if (!name || !session) return;
-      const path = joinPath(current, name);
-      if (exists(path)) throw Error('同じ名前のフォルダがあります。');
-      showMovePicker(folderPaths, itemIds, source, path, [...newFolders, path]);
-    };
-  renderPage(
-    '移動先を選ぶ',
-    goBack,
-    'list',
-    el(
-      'p',
-      {},
-      folderPaths.length +
-        itemIds.length +
-        '個を移動します。移動先のフォルダを開いて「ここに移動」を押してください。',
-    ),
-    breadcrumb(current, open),
-    el(
-      'ul',
-      {},
-      ...children.map(destinationRow),
-      ...(children.length ? [] : [mutedText('この中にフォルダはありません。')]),
-    ),
-    el(
-      'button',
-      { type: 'button', id: 'mnew', class: 'wide', onclick: guard(makeFolder) },
-      'ここに新しいフォルダを作る',
-    ),
-    el(
-      'div',
-      { class: 'two bar solo' },
-      el('button', { type: 'button', onclick: () => showList(source || null) }, 'やめる'),
-      el(
-        'button',
-        {
-          type: 'button',
-          id: 'mgo',
-          class: 'main',
-          disabled: current == source,
-          onclick: guard(() => moveSelection(folderPaths, itemIds, current, source)),
-        },
-        current == source ? '移動先を開いてください' : 'ここに移動',
-      ),
-    ),
-  );
-  view = { kind: 'move', re: () => showList() };
+/* 移動先を選んで移す。source は今の場所 */
+async function showMovePicker(folderPaths, itemIds, source) {
+  const picked = await pickFolder({
+    title: folderPaths.length + itemIds.length + '個の移動先',
+    current: source || '',
+    moving: folderPaths,
+    confirmText: 'ここに移動',
+    mustChange: true,
+  });
+  if (picked && session) await guard(() => moveSelection(folderPaths, itemIds, picked.path, source))();
 }
 /* 名前が重なったときに尋ねる。残りがあれば、まとめて同じ答えにできる */
 async function askNameClash(incoming, existing, clashState, remaining) {

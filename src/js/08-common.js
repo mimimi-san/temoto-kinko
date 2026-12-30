@@ -57,13 +57,6 @@ const siteOfFolder = f => {
     return '';
   },
   effectiveSite = x => x.url || siteOfFolder(x.folder);
-const folderOptions = (sel, skip) =>
-  allFolders()
-    .filter(p => !skip || !isUnder(p, skip))
-    .map(p => {
-      const d = p.split(PATH_SEPARATOR).length - 1;
-      return el('option', { value: p, selected: p == sel }, '　'.repeat(d) + (d ? '└ ' : '') + leafName(p));
-    });
 const markChanged = () => {
   tryStore('-ch', Date.now());
   revision++;

@@ -13,8 +13,7 @@ function createEditor(isBulk) {
     /* 選んでいる行と、文字を直している行。[カードの番号, 行の番号] */
     selected: null,
     editing: null,
-    /* フォルダを選んでいるカードと、項目を足しているカードの番号 */
-    folderCard: null,
+    /* 項目を足しているカードの番号 */
     addingTo: null,
     /* 位置を保つ目印にするカードの番号 */
     anchorIndex: -1,
@@ -61,7 +60,7 @@ const shorten = text => (text.length > 14 ? text.slice(0, 14) + '…' : text),
   };
 /* 選んでいるものと、開いているパネルを全部閉じる */
 function closeEditorPanels(ed) {
-  ed.selected = ed.editing = ed.folderCard = ed.addingTo = ed.kindClash = null;
+  ed.selected = ed.editing = ed.addingTo = ed.kindClash = null;
 }
 function saveEditorDraft(ed) {
   if (!ed.isBulk) return saveImportDraft();

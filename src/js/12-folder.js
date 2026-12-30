@@ -122,11 +122,21 @@ function showFolderForm(path, parent = '') {
       required: true,
       placeholder: '例: Twitter',
     }),
-    parentSelect = el(
-      'select',
-      { id: 'fpar' },
-      el('option', { value: '' }, 'いちばん上'),
-      ...folderOptions(initialParent, path),
+    placeLabel = path ? '置く場所' : '作る場所',
+    placeField = folderField(
+      'fpar',
+      placeLabel,
+      {
+        title: placeLabel,
+        current: initialParent,
+        noneText: 'いちばん上',
+        moving: path ? [path] : [],
+        confirmText: 'ここにする',
+      },
+      () => {
+        showSiteHints();
+        if (!path) showContents();
+      },
     ),
     siteInput = el('input', {
       id: 'fsite',
@@ -141,7 +151,7 @@ function showFolderForm(path, parent = '') {
     contentsBox = el('div', {}),
     /* 受け継ぐサイトを薄く出し、名前に合うサイトの候補があれば勧める */
     showSiteHints = () => {
-      const inherited = siteOfFolder(parentSelect.value),
+      const inherited = siteOfFolder(placeField.value),
         suggestion = SITE_SUGGESTIONS[yomiByName.get(normalizeName(nameInput.value))];
       siteInput.placeholder = inherited ? '空なら上のフォルダの設定: ' + inherited : '例: https://x.com/';
       suggestButton.hidden = !suggestion || !!siteInput.value;
@@ -154,22 +164,18 @@ function showFolderForm(path, parent = '') {
     },
     showContents = () => {
       selectedKeys.clear();
-      contentsBox.replaceChildren(...contentsChooser(parentSelect.value, selectedKeys));
+      contentsBox.replaceChildren(...contentsChooser(placeField.value, selectedKeys));
     };
   nameInput.addEventListener('input', showSiteHints);
   siteInput.addEventListener('input', showSiteHints);
-  parentSelect.addEventListener('change', showSiteHints);
   showSiteHints();
-  if (!path) {
-    parentSelect.addEventListener('change', showContents);
-    showContents();
-  }
+  if (!path) showContents();
   const save = async () => {
     const name = normalizePath(nameInput.value);
     if (!name) throw Error('フォルダの名前を入力してください。');
     await saveFolder(
       path,
-      joinPath(parentSelect.value, name),
+      joinPath(placeField.value, name),
       fitValue('url', siteInput.value.trim()),
       selectedKeys,
     );
@@ -192,7 +198,7 @@ function showFolderForm(path, parent = '') {
         'フォルダの名前',
         withClearButton(nameInput, { canRestore: true, what: 'フォルダの名前' }),
       ),
-      el('label', {}, path ? '置く場所' : '作る場所', parentSelect),
+      el('div', { class: 'flabel' }, el('b', {}, placeLabel), placeField),
       el(
         'label',
         {},

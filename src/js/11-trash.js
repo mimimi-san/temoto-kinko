@@ -2,28 +2,25 @@ const daysLeft = d => Math.max(1, Math.ceil(TRASH_DAYS - (Date.now() - d.at) / D
 async function restoreOne(d) {
   let x = { ...d.x };
   if (x.folder && !folderMap.has(x.folder)) {
-    const sel = el(
-        'select',
-        { id: 'rsel', 'aria-label': '戻す場所' },
-        el('option', { value: '' }, 'フォルダなし'),
-        ...folderOptions(''),
-      ),
-      v = await showDialog(
-        '元のフォルダがありません',
-        '「' +
-          x.name +
-          '」は「' +
-          x.folder +
-          '」に入っていましたが、今はそのフォルダがありません。どこに戻しますか？',
-        [
-          ['選んだ場所に戻す', () => ({ to: sel.value }), 'main'],
-          ['元のフォルダを作り直して戻す', { to: x.folder }],
-          ['やめる', null],
-        ],
-        [el('label', {}, '戻す場所', sel)],
-      );
-    if (!v || !session) return;
-    x.folder = v.to;
+    const answer = await showDialog(
+      '元のフォルダがありません',
+      '「' +
+        x.name +
+        '」は「' +
+        x.folder +
+        '」に入っていましたが、今はそのフォルダがありません。どこに戻しますか？',
+      [
+        ['元のフォルダを作り直して戻す', 'remake', 'main'],
+        ['戻す場所を選ぶ', 'pick'],
+        ['やめる', null],
+      ],
+    );
+    if (!answer || !session) return;
+    if (answer == 'pick') {
+      const picked = await pickFolder({ title: '戻す場所', current: '', confirmText: 'ここに戻す' });
+      if (!picked || !session) return;
+      x.folder = picked.path;
+    }
   }
   const res = await restoreEntries([[d, x]], {});
   if (!res) return;
