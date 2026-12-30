@@ -202,7 +202,7 @@ function goTab(tab) {
   if (!canAnimate()) return switchTab(tab);
   if (tabMove?.to == tab || (!tabMove && tab == currentTab)) return;
   const nav = $('tabs'),
-    markOf = t => nav.querySelector(`[data-t="${t}"] .li`),
+    markOf = t => nav.querySelector(`[data-t="${t}"] .tp`),
     base = nav.getBoundingClientRect(),
     from = (tabMove ? tabMove.pill : markOf(currentTab))?.getBoundingClientRect(),
     to = markOf(tab).getBoundingClientRect();
@@ -240,20 +240,11 @@ function goTab(tab) {
     setTimeout(() => tabMove == me && dropTabMove(), TAB_MS),
   ];
 }
-/* 動く印は1つを使い回す。押すたびに作り直すと、作りたての一瞬だけ角が丸くならないことがある。
-   形も、角を丸める指定ではなく、丸い絵そのものにする */
+/* 動く印は1つを使い回す。押すたびに作り直すと、作りたての一瞬だけ形が崩れることがある */
 function tabPill() {
-  let s = $('tabs').querySelector('.tpill');
-  if (s) return s;
-  s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('class', 'tpill');
-  s.setAttribute('viewBox', '0 0 56 27');
-  s.setAttribute('aria-hidden', 'true');
-  const r = document.createElementNS(s.namespaceURI, 'rect');
-  for (const [k, v] of Object.entries({ width: 56, height: 27, rx: 13.5 })) r.setAttribute(k, v);
-  s.append(r);
-  $('tabs').prepend(s);
-  return s;
+  let pill = $('tabs').querySelector('.tpill');
+  if (!pill) $('tabs').prepend((pill = el('i', { class: 'tpill', 'aria-hidden': 'true' })));
+  return pill;
 }
 function dropTabMove() {
   const m = tabMove;

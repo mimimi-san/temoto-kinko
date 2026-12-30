@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Tgve+7FS/+75XDXw7Xgin1pIUvU4vj6ZkIrKQbZ7Q7A='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xZQ0oQUG9Z7vC/ZFC12z+C66zgsFFimpBDvhozbrQH0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1027,7 +1027,7 @@ pre {
 .gen > * + * {
   margin-top: 8px;
 }
-.gen button {
+.gen button:not(.cx) {
   background: var(--bg);
 }
 .chk {
@@ -1170,13 +1170,22 @@ header button {
   background: none;
   color: var(--ink);
 }
-#tabs .li {
+/* 選んでいる印の黄色は、絵(svg)ではなく外側の箱に付ける。
+   svgに付けると、iPhoneが絵のある所だけを描き直して、四角く欠けて見えることがある */
+.tp {
+  display: grid;
+  place-items: center;
+}
+#tabs .tp {
   width: 56px;
   height: 27px;
-  padding: 2px;
   border-radius: 14px;
 }
-#tabs [aria-current] .li {
+#tabs .tp .li {
+  width: 52px;
+  height: 23px;
+}
+#tabs [aria-current] .tp {
   background: var(--y);
   color: var(--k);
 }
@@ -1725,7 +1734,8 @@ html.tap :is(header, #tabs) {
   top: 0;
   width: 56px;
   height: 27px;
-  fill: var(--y);
+  border-radius: 14px;
+  background: var(--y);
   opacity: 0;
   pointer-events: none;
   will-change: transform;
@@ -1733,11 +1743,11 @@ html.tap :is(header, #tabs) {
 #tabs.tm .tpill {
   opacity: 1;
 }
-#tabs.tm [aria-current] .li {
+#tabs.tm [aria-current] .tp {
   background: none;
   color: inherit;
 }
-#tabs.tm .tn .li {
+#tabs.tm .tn .tp {
   color: var(--k);
 }
 /* 押したときに少し沈み、離すとゆっくり戻る */
@@ -1902,7 +1912,7 @@ textarea.one {
 <form id="gform"><label>マスターパスワード<input id="mp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label id="l2">もう一度入力<input id="mp2" type="password" autocomplete="off" autocapitalize="off"></label><p id="gerr" class="err" role="alert" hidden></p><button id="gbtn" class="main"></button></form>
 <button id="restore">バックアップから復元</button><button id="forgot">マスターパスワードを忘れた</button><div id="wipe" class="stack" hidden><p><b>この端末の金庫を消して、最初からやり直します。</b>中身は戻せません。バックアップがあれば、消したあとに復元できます。</p><label>「消去」と入力<input id="wt" autocomplete="off"></label><button id="wgo" class="main">金庫を消す</button></div><p id="gnote" class="mut">忘れると誰にも復元できません。紙に書いて、安全な場所に保管してください。</p>
 </div></div>
-<div id="app" hidden><header><div class="pad"><button id="back" aria-label="戻る" hidden><svg class="li" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="ttl"></h2><button id="lock" aria-label="ロック"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5.500 11h13v9.500h-13zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/></svg></button><span id="hd"></span></div></header><div id="scr"><main class="pad" id="view"></main></div><div id="sheet" hidden></div><div id="snack" role="status" hidden></div><nav id="tabs"><button data-t="list"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>一覧</button><button data-t="imp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v10M8 10.500l4 4 4-4M4.500 19.500h15"/></svg>取り込み</button><button id="plus" aria-label="追加"><svg class="li" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-t="help"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 9.500a3 3 0 1 1 4 2.800c-.700.300-1 .800-1 1.700M12 17.500v.100M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/></svg>使い方</button><button data-t="set"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg>設定</button></nav></div>
+<div id="app" hidden><header><div class="pad"><button id="back" aria-label="戻る" hidden><svg class="li" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="ttl"></h2><button id="lock" aria-label="ロック"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5.500 11h13v9.500h-13zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/></svg></button><span id="hd"></span></div></header><div id="scr"><main class="pad" id="view"></main></div><div id="sheet" hidden></div><div id="snack" role="status" hidden></div><nav id="tabs"><button data-t="list"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>一覧</button><button data-t="imp"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v10M8 10.500l4 4 4-4M4.500 19.500h15"/></svg></span>取り込み</button><button id="plus" aria-label="追加"><svg class="li" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-t="help"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 9.500a3 3 0 1 1 4 2.800c-.700.300-1 .800-1 1.700M12 17.500v.100M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/></svg></span>使い方</button><button data-t="set"><span class="tp"><svg class="li" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg></span>設定</button></nav></div>
 <input id="file" type="file" hidden><div id="dlg" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="dmsg"></div></div><div id="toast" role="status" hidden></div><div id="cover" hidden></div>
 <script>
 'use strict';
@@ -1913,7 +1923,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 46,
+  APP_VERSION = 47,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -3784,7 +3794,7 @@ function goTab(tab) {
   if (!canAnimate()) return switchTab(tab);
   if (tabMove?.to == tab || (!tabMove && tab == currentTab)) return;
   const nav = $('tabs'),
-    markOf = t => nav.querySelector(`[data-t="${t}"] .li`),
+    markOf = t => nav.querySelector(`[data-t="${t}"] .tp`),
     base = nav.getBoundingClientRect(),
     from = (tabMove ? tabMove.pill : markOf(currentTab))?.getBoundingClientRect(),
     to = markOf(tab).getBoundingClientRect();
@@ -3822,20 +3832,11 @@ function goTab(tab) {
     setTimeout(() => tabMove == me && dropTabMove(), TAB_MS),
   ];
 }
-/* 動く印は1つを使い回す。押すたびに作り直すと、作りたての一瞬だけ角が丸くならないことがある。
-   形も、角を丸める指定ではなく、丸い絵そのものにする */
+/* 動く印は1つを使い回す。押すたびに作り直すと、作りたての一瞬だけ形が崩れることがある */
 function tabPill() {
-  let s = $('tabs').querySelector('.tpill');
-  if (s) return s;
-  s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('class', 'tpill');
-  s.setAttribute('viewBox', '0 0 56 27');
-  s.setAttribute('aria-hidden', 'true');
-  const r = document.createElementNS(s.namespaceURI, 'rect');
-  for (const [k, v] of Object.entries({ width: 56, height: 27, rx: 13.5 })) r.setAttribute(k, v);
-  s.append(r);
-  $('tabs').prepend(s);
-  return s;
+  let pill = $('tabs').querySelector('.tpill');
+  if (!pill) $('tabs').prepend((pill = el('i', { class: 'tpill', 'aria-hidden': 'true' })));
+  return pill;
 }
 function dropTabMove() {
   const m = tabMove;
