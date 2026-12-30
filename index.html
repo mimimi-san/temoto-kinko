@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ynjJZVT/aJh07E1XuU4E2dBGKvY5LS1BvmTgyYurjO0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AU2/GgcHikK/FcE3k3YCR93UiDXlvhUrMC59d8ylkPw='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1468,10 +1468,17 @@ body:has(#gate:not([hidden])) {
 .tr .row.sl[aria-checked='true'] {
   background: none;
 }
-.tr:has(.sl[aria-checked='true']) {
-  background: color-mix(in srgb, var(--y) 18%, var(--bg));
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--y) 18%, var(--bg));
-  clip-path: inset(0 -100vmax);
+.tr.on {
+  --w: color-mix(in srgb, var(--y) 18%, var(--bg));
+}
+/* 行の色を、画面の左右の端まで広げる。影は余白の分だけにする。
+   大きな影を行の数だけ作ると、iPhoneのメモリーが足りなくなって落ちる */
+.on,
+.it.drop {
+  background: var(--w);
+  box-shadow:
+    calc(-1 * max(18px, env(safe-area-inset-left))) 0 var(--w),
+    max(18px, env(safe-area-inset-right)) 0 var(--w);
 }
 /* 使い方の図。本物と同じ大きさで、画面の幅いっぱいに出す */
 .step > .pic {
@@ -1776,11 +1783,9 @@ html.tap :is(header, #tabs) {
 .sl span {
   grid-column: 3;
 }
-/* 選んだ行の色は、画面の横いっぱいに広げる */
-#view > ul > .it:has(> .sl[aria-checked='true']) {
-  background: var(--field);
-  box-shadow: 0 0 0 100vmax var(--field);
-  clip-path: inset(0 -100vmax);
+/* 選んだ行の色 */
+.it.on {
+  --w: var(--field);
 }
 /* 長押しで持ち上げたカード */
 .lift {
@@ -1846,14 +1851,13 @@ html.tap :is(header, #tabs) {
 .lifted {
   opacity: 0.28;
 }
-.an .it {
-  transition: opacity 0.18s;
+/* 何十行も同時に変わるので、1行ずつの動きは付けない */
+.an .sl {
+  transition: transform 0.25s;
 }
 /* 受け取れる行 */
-#view > ul > .it.drop {
-  background: color-mix(in srgb, var(--y) 26%, var(--bg));
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--y) 26%, var(--bg));
-  clip-path: inset(0 -100vmax);
+.it.drop {
+  --w: color-mix(in srgb, var(--y) 26%, var(--bg));
 }
 .drop > .row {
   background: none !important;
@@ -1887,7 +1891,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 44,
+  APP_VERSION = 45,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -4421,13 +4425,22 @@ function animateChecksIn(list) {
   for (const row of list.querySelectorAll('.sl')) {
     const r = row.getBoundingClientRect();
     if (r.bottom < box.top || r.top > box.bottom) continue;
-    for (const c of row.children)
-      c.animate(
-        c.tagName == 'EM'
-          ? [{ opacity: 0, transform: 'translateX(-36px)' }, { opacity: 1 }]
-          : [{ transform: 'translateX(-38px)' }, { transform: 'none' }],
-        { duration: 300, easing: SLIDE_EASE },
-      );
+    row.animate([{ transform: 'translateX(-38px)' }, { transform: 'none' }], {
+      duration: 300,
+      easing: SLIDE_EASE,
+    });
+  }
+}
+/**
+ * 選んだ印を付け直す。変わった行だけに触る
+ * @param rows [行, 押すところ, キー] の並び
+ */
+function markSelected(rows, selected) {
+  for (const [li, button, key] of rows) {
+    const on = selected.has(key);
+    if (button.getAttribute('aria-checked') === String(on)) continue;
+    button.setAttribute('aria-checked', String(on));
+    li.classList.toggle('on', on);
   }
 }
 
@@ -4499,6 +4512,7 @@ function enableLift(list, folder, carriedWith) {
       layer.prepend(card);
       return {
         card,
+        width,
         n,
         home: e,
         /* 指とカードの左上との差。小さくなっても、指の下に来るようにする */
@@ -4581,7 +4595,7 @@ function enableLift(list, folder, carriedWith) {
         }
         if (badge) {
           const c = cards[0];
-          badge.style.transform = `translate(${c.x + c.card.offsetWidth * c.s - 14}px, ${c.y - 12}px)`;
+          badge.style.transform = `translate(${c.x + c.width * c.s - 14}px, ${c.y - 12}px)`;
         }
         me.id = requestAnimationFrame(step);
       },
@@ -5249,11 +5263,11 @@ function showSelection(folder) {
     ...folderPaths.map(p => selectableRow('f:' + p, folderIcon(), leafName(p), folderSummary(p))),
     ...itemList.map(x => selectableRow('i:' + x.id, [...x.name][0] || '?', x.name, itemSubtitle(x))),
   );
+  const rows = [...listEl.children].map(li => [li, li.firstChild, li.firstChild.dataset.k]);
   const selectedFolders = () => folderPaths.filter(p => selectedKeys.has('f:' + p)),
     selectedItems = () => itemList.filter(x => selectedKeys.has('i:' + x.id)),
     refresh = () => {
-      for (const b of listEl.querySelectorAll('.sl'))
-        b.setAttribute('aria-checked', String(selectedKeys.has(b.dataset.k)));
+      markSelected(rows, selectedKeys);
       $('ttl').textContent = selectedKeys.size ? selectedKeys.size + '個を選択中' : '選択';
       allButton.textContent = selectedKeys.size == keys.length ? '全部外す' : '全部選ぶ';
       moveButton.disabled = deleteButton.disabled = !selectedKeys.size;
@@ -5692,8 +5706,7 @@ function showTrash(tab = view.tab || 'list') {
     refresh = () => {
       const n = selectedKeys.size,
         what = n ? n + '件を' : 'すべて';
-      for (const li of listEl.querySelectorAll('.tr'))
-        li.querySelector('.sl')?.setAttribute('aria-checked', String(selectedKeys.has(li.dataset.k)));
+      markSelected(rows, selectedKeys);
       $('ttl').textContent = n ? n + '件を選択中' : '最近削除した項目';
       allButton.textContent = n == a.length ? '全部外す' : '全部選ぶ';
       restoreButton.textContent = what + '復元';
@@ -5803,6 +5816,7 @@ function showTrash(tab = view.tab || 'list') {
       ),
     ),
   );
+  const rows = many ? [...listEl.children].map(li => [li, li.querySelector('.sl'), li.dataset.k]) : [];
   renderPage(
     '最近削除した項目',
     tab == 'set'

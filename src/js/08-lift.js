@@ -65,6 +65,7 @@ function enableLift(list, folder, carriedWith) {
       layer.prepend(card);
       return {
         card,
+        width,
         n,
         home: e,
         /* 指とカードの左上との差。小さくなっても、指の下に来るようにする */
@@ -147,7 +148,7 @@ function enableLift(list, folder, carriedWith) {
         }
         if (badge) {
           const c = cards[0];
-          badge.style.transform = `translate(${c.x + c.card.offsetWidth * c.s - 14}px, ${c.y - 12}px)`;
+          badge.style.transform = `translate(${c.x + c.width * c.s - 14}px, ${c.y - 12}px)`;
         }
         me.id = requestAnimationFrame(step);
       },

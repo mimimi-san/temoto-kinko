@@ -1459,10 +1459,17 @@ body:has(#gate:not([hidden])) {
 .tr .row.sl[aria-checked='true'] {
   background: none;
 }
-.tr:has(.sl[aria-checked='true']) {
-  background: color-mix(in srgb, var(--y) 18%, var(--bg));
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--y) 18%, var(--bg));
-  clip-path: inset(0 -100vmax);
+.tr.on {
+  --w: color-mix(in srgb, var(--y) 18%, var(--bg));
+}
+/* 行の色を、画面の左右の端まで広げる。影は余白の分だけにする。
+   大きな影を行の数だけ作ると、iPhoneのメモリーが足りなくなって落ちる */
+.on,
+.it.drop {
+  background: var(--w);
+  box-shadow:
+    calc(-1 * max(18px, env(safe-area-inset-left))) 0 var(--w),
+    max(18px, env(safe-area-inset-right)) 0 var(--w);
 }
 /* 使い方の図。本物と同じ大きさで、画面の幅いっぱいに出す */
 .step > .pic {
@@ -1767,11 +1774,9 @@ html.tap :is(header, #tabs) {
 .sl span {
   grid-column: 3;
 }
-/* 選んだ行の色は、画面の横いっぱいに広げる */
-#view > ul > .it:has(> .sl[aria-checked='true']) {
-  background: var(--field);
-  box-shadow: 0 0 0 100vmax var(--field);
-  clip-path: inset(0 -100vmax);
+/* 選んだ行の色 */
+.it.on {
+  --w: var(--field);
 }
 /* 長押しで持ち上げたカード */
 .lift {
@@ -1837,14 +1842,13 @@ html.tap :is(header, #tabs) {
 .lifted {
   opacity: 0.28;
 }
-.an .it {
-  transition: opacity 0.18s;
+/* 何十行も同時に変わるので、1行ずつの動きは付けない */
+.an .sl {
+  transition: transform 0.25s;
 }
 /* 受け取れる行 */
-#view > ul > .it.drop {
-  background: color-mix(in srgb, var(--y) 26%, var(--bg));
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--y) 26%, var(--bg));
-  clip-path: inset(0 -100vmax);
+.it.drop {
+  --w: color-mix(in srgb, var(--y) 26%, var(--bg));
 }
 .drop > .row {
   background: none !important;

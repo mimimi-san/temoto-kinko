@@ -35,11 +35,11 @@ function showSelection(folder) {
     ...folderPaths.map(p => selectableRow('f:' + p, folderIcon(), leafName(p), folderSummary(p))),
     ...itemList.map(x => selectableRow('i:' + x.id, [...x.name][0] || '?', x.name, itemSubtitle(x))),
   );
+  const rows = [...listEl.children].map(li => [li, li.firstChild, li.firstChild.dataset.k]);
   const selectedFolders = () => folderPaths.filter(p => selectedKeys.has('f:' + p)),
     selectedItems = () => itemList.filter(x => selectedKeys.has('i:' + x.id)),
     refresh = () => {
-      for (const b of listEl.querySelectorAll('.sl'))
-        b.setAttribute('aria-checked', String(selectedKeys.has(b.dataset.k)));
+      markSelected(rows, selectedKeys);
       $('ttl').textContent = selectedKeys.size ? selectedKeys.size + '個を選択中' : '選択';
       allButton.textContent = selectedKeys.size == keys.length ? '全部外す' : '全部選ぶ';
       moveButton.disabled = deleteButton.disabled = !selectedKeys.size;

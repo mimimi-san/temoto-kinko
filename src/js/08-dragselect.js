@@ -158,12 +158,21 @@ function animateChecksIn(list) {
   for (const row of list.querySelectorAll('.sl')) {
     const r = row.getBoundingClientRect();
     if (r.bottom < box.top || r.top > box.bottom) continue;
-    for (const c of row.children)
-      c.animate(
-        c.tagName == 'EM'
-          ? [{ opacity: 0, transform: 'translateX(-36px)' }, { opacity: 1 }]
-          : [{ transform: 'translateX(-38px)' }, { transform: 'none' }],
-        { duration: 300, easing: SLIDE_EASE },
-      );
+    row.animate([{ transform: 'translateX(-38px)' }, { transform: 'none' }], {
+      duration: 300,
+      easing: SLIDE_EASE,
+    });
+  }
+}
+/**
+ * 選んだ印を付け直す。変わった行だけに触る
+ * @param rows [行, 押すところ, キー] の並び
+ */
+function markSelected(rows, selected) {
+  for (const [li, button, key] of rows) {
+    const on = selected.has(key);
+    if (button.getAttribute('aria-checked') === String(on)) continue;
+    button.setAttribute('aria-checked', String(on));
+    li.classList.toggle('on', on);
   }
 }

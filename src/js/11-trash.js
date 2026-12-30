@@ -83,8 +83,7 @@ function showTrash(tab = view.tab || 'list') {
     refresh = () => {
       const n = selectedKeys.size,
         what = n ? n + '件を' : 'すべて';
-      for (const li of listEl.querySelectorAll('.tr'))
-        li.querySelector('.sl')?.setAttribute('aria-checked', String(selectedKeys.has(li.dataset.k)));
+      markSelected(rows, selectedKeys);
       $('ttl').textContent = n ? n + '件を選択中' : '最近削除した項目';
       allButton.textContent = n == a.length ? '全部外す' : '全部選ぶ';
       restoreButton.textContent = what + '復元';
@@ -194,6 +193,7 @@ function showTrash(tab = view.tab || 'list') {
       ),
     ),
   );
+  const rows = many ? [...listEl.children].map(li => [li, li.querySelector('.sl'), li.dataset.k]) : [];
   renderPage(
     '最近削除した項目',
     tab == 'set'
