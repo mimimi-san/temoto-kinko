@@ -147,6 +147,7 @@ function dropDialogGhost() {
 const applyMotion = () =>
   document.documentElement.classList.toggle('an', motionEnabled && !reducedMotion.matches);
 const stopAllMotion = () => {
+  activeLift?.cancel(true);
   pendingSlide = null;
   finishSlide();
   dropDialogGhost();
@@ -310,7 +311,7 @@ function setUpHaptics() {
   }
 }
 $('tabs').addEventListener('click', e => {
-  if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button'))
+  if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button:not([aria-current])'))
     try {
       navigator.vibrate?.(8);
     } catch {}

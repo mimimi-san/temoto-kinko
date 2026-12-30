@@ -165,6 +165,7 @@ function showList(f = currentFolder) {
   $('hd').append(headerButton('tm', 'この場所のメニュー', 'more', () => showPlaceMenu(f)));
   showUndoSnack();
   hold?.();
+  enableLift(ul, f || '', k => [k]);
 }
 const breadcrumb = (f, go) => {
   const t = [];

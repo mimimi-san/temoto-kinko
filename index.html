@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x9R2TyW2r7jr+RhwGefoXuPq//QnrWOgSU7eyEe0lh8='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ynjJZVT/aJh07E1XuU4E2dBGKvY5LS1BvmTgyYurjO0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -79,9 +79,9 @@ body {
   color: var(--ink);
   font:
     16px/1.55 -apple-system,
-    "Hiragino Sans",
-    "Yu Gothic UI",
-    "Noto Sans JP",
+    'Hiragino Sans',
+    'Yu Gothic UI',
+    'Noto Sans JP',
     sans-serif;
   overflow-wrap: anywhere;
   -webkit-text-size-adjust: 100%;
@@ -140,12 +140,12 @@ select {
   border-radius: 10px;
   background: var(--field);
 }
-input[type="checkbox"] {
+input[type='checkbox'] {
   width: 24px;
   min-height: 24px;
   accent-color: #a87900;
 }
-input[type="range"] {
+input[type='range'] {
   padding: 0;
   border: 0;
   background: none;
@@ -253,8 +253,8 @@ main {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--bg);
   border-top: 1px solid var(--line);
-  padding: 6px max(10px, env(safe-area-inset-right))
-    calc(env(safe-area-inset-bottom) + 6px) max(10px, env(safe-area-inset-left));
+  padding: 6px max(10px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px)
+    max(10px, env(safe-area-inset-left));
 }
 #tabs button {
   background: none;
@@ -531,12 +531,12 @@ li + li {
   position: absolute;
   inset: -22px -10px -22px -20px;
 }
-.sl[aria-checked="true"] em {
+.sl[aria-checked='true'] em {
   border-color: #a87900;
   background: #a87900 center/16px no-repeat
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500' fill='none' stroke='%23fff' stroke-width='2.500'/%3E%3C/svg%3E");
 }
-.sl[aria-checked="true"] {
+.sl[aria-checked='true'] {
   background: var(--field);
 }
 #sall {
@@ -785,8 +785,7 @@ main > .bar {
   overscroll-behavior: contain;
   background: var(--bg);
   border-top: 3px solid var(--y);
-  padding: 10px max(14px, env(safe-area-inset-right)) 12px
-    max(14px, env(safe-area-inset-left));
+  padding: 10px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
   display: grid;
   gap: 8px;
   max-height: 68%;
@@ -939,7 +938,7 @@ summary::-webkit-details-marker {
   display: none;
 }
 summary::before {
-  content: "";
+  content: '';
   width: 9px;
   height: 9px;
   border: solid;
@@ -1188,10 +1187,7 @@ header button {
   padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
 }
 #tabs {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 72px repeat(
-      2,
-      minmax(0, 1fr)
-    );
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 72px repeat(2, minmax(0, 1fr));
 }
 #tabs #plus {
   align-self: center;
@@ -1263,7 +1259,7 @@ header button {
   color: var(--mut);
 }
 .warn.slim::before {
-  content: "";
+  content: '';
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -1469,10 +1465,10 @@ body:has(#gate:not([hidden])) {
   grid-row: 1/4;
 }
 /* 選んだ行は薄い黄色。中のボタンと同じ色にすると、境目が分からなくなる */
-.tr .row.sl[aria-checked="true"] {
+.tr .row.sl[aria-checked='true'] {
   background: none;
 }
-.tr:has(.sl[aria-checked="true"]) {
+.tr:has(.sl[aria-checked='true']) {
   background: color-mix(in srgb, var(--y) 18%, var(--bg));
   box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--y) 18%, var(--bg));
   clip-path: inset(0 -100vmax);
@@ -1772,29 +1768,6 @@ html.tap :is(header, #tabs) {
   opacity: 0;
   pointer-events: none;
 }
-.ht {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 52px;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  font-weight: 700;
-}
-.ht .htp {
-  all: revert;
-}
-.ht .tickd {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-}
 /* 選ぶときの行: 四角・頭文字・中身の順 */
 .sl i {
   grid-column: 2;
@@ -1804,10 +1777,97 @@ html.tap :is(header, #tabs) {
   grid-column: 3;
 }
 /* 選んだ行の色は、画面の横いっぱいに広げる */
-#view > ul > .it:has(> .sl[aria-checked="true"]) {
+#view > ul > .it:has(> .sl[aria-checked='true']) {
   background: var(--field);
   box-shadow: 0 0 0 100vmax var(--field);
   clip-path: inset(0 -100vmax);
+}
+/* 長押しで持ち上げたカード */
+.lift {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+.card2 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 24px #0004;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.card2 i {
+  grid-row: 1/3;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--tile);
+  color: var(--tile-ink);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 20px;
+}
+.card2 :is(b, span) {
+  grid-column: 2;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.card2 span {
+  font-size: 14px;
+  color: var(--mut);
+}
+.lift .cnt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 13px;
+  background: #b3261e;
+  color: #fff;
+  font-size: 14px;
+  line-height: 26px;
+  text-align: center;
+}
+.lifted {
+  opacity: 0.28;
+}
+.an .it {
+  transition: opacity 0.18s;
+}
+/* 受け取れる行 */
+#view > ul > .it.drop {
+  background: color-mix(in srgb, var(--y) 26%, var(--bg));
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--y) 26%, var(--bg));
+  clip-path: inset(0 -100vmax);
+}
+.drop > .row {
+  background: none !important;
+}
+/* 今いるタブを押しても振動させない */
+#tabs [aria-current] .tick {
+  pointer-events: none;
+}
+/* 運んでいる間は、下の行が隠れないように案内を引っこめる */
+#snack {
+  transition: opacity 0.18s;
+}
+.lifting #snack {
+  opacity: 0;
 }
 </style></head><body>
 <div id="gate" hidden><div class="pad">
@@ -1827,7 +1887,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 43,
+  APP_VERSION = 44,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -3582,6 +3642,7 @@ function dropDialogGhost() {
 const applyMotion = () =>
   document.documentElement.classList.toggle('an', motionEnabled && !reducedMotion.matches);
 const stopAllMotion = () => {
+  activeLift?.cancel(true);
   pendingSlide = null;
   finishSlide();
   dropDialogGhost();
@@ -3745,7 +3806,7 @@ function setUpHaptics() {
   }
 }
 $('tabs').addEventListener('click', e => {
-  if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button'))
+  if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button:not([aria-current])'))
     try {
       navigator.vibrate?.(8);
     } catch {}
@@ -4210,9 +4271,6 @@ const itemRow = (x, where) =>
  */
 const dragSelect = { active: false };
 function enableDragSelect(list, keys, selected, refresh) {
-  const EDGE = 84,
-    MIN_SPEED = 90,
-    MAX_SPEED = 620;
   let drag = null;
   const boxOf = e => e.closest('.sl')?.querySelector('em'),
     /* 丸の右どなりまでを、なぞり始められる場所にする */
@@ -4253,19 +4311,15 @@ function enableDragSelect(list, keys, selected, refresh) {
       if (!d) return;
       if (!list.isConnected || !session) return finish();
       const dt = Math.min(32, now - d.last) / 1000,
-        box = scroller.getBoundingClientRect(),
-        bar = $('view').querySelector(':scope > .bar'),
-        bottom = Math.min(box.bottom, bar?.getBoundingClientRect().top ?? box.bottom),
-        near = d.y < box.top + EDGE ? d.y - box.top - EDGE : d.y > bottom - EDGE ? d.y - bottom + EDGE : 0;
+        area = edgeScrollSpeed(d.y);
       d.last = now;
       /* 端の近くから始めたときに、いきなり流れないようにする */
-      if (near && d.moved) {
-        const speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * Math.min(1, Math.abs(near) / EDGE) ** 1.5,
-          max = scroller.scrollHeight - scroller.clientHeight;
-        d.scroll = Math.max(0, Math.min(max, d.scroll + Math.sign(near) * speed * dt));
+      if (area.speed && d.moved) {
+        const max = scroller.scrollHeight - scroller.clientHeight;
+        d.scroll = Math.max(0, Math.min(max, d.scroll + area.speed * dt));
         scroller.scrollTop = d.scroll;
       } else d.scroll = scroller.scrollTop;
-      apply(rowAt(Math.max(box.top, Math.min(bottom - 1, d.y))));
+      apply(rowAt(Math.max(area.top, Math.min(area.bottom - 1, d.y))));
       d.id = requestAnimationFrame(step);
     },
     begin = (target, x, y) => {
@@ -4374,6 +4428,351 @@ function animateChecksIn(list) {
           : [{ transform: 'translateX(-38px)' }, { transform: 'none' }],
         { duration: 300, easing: SLIDE_EASE },
       );
+  }
+}
+
+/* ===== 08-lift.js ===== */
+/**
+ * 長押しで持ち上げて運ぶ。フォルダに重ねて離すと中へ入り、ファイルに重ねて離すと、
+ * 重ねた相手と一緒に新しいフォルダになる。パソコンでは、マウスで引っぱると持ち上がる。
+ */
+const LIFT_HOLD_MS = 420,
+  LIFT_SCALE = 0.72,
+  /* 重ねてから、受け取れる印が出るまで。通りすぎただけで反応しないようにする */
+  LIFT_DWELL = { f: 110, i: 320 };
+let activeLift = null;
+/* 画面の端に近いほど速く流す。上は負、下は正、端から遠ければ0（1秒あたりのpx） */
+function edgeScrollSpeed(y) {
+  const EDGE = 84,
+    MIN = 90,
+    MAX = 620,
+    box = scroller.getBoundingClientRect(),
+    bar = $('view').querySelector(':scope > .bar'),
+    bottom = Math.min(box.bottom, bar?.getBoundingClientRect().top ?? box.bottom),
+    near = y < box.top + EDGE ? y - box.top - EDGE : y > bottom - EDGE ? y - bottom + EDGE : 0;
+  return {
+    top: box.top,
+    bottom,
+    speed: near && Math.sign(near) * (MIN + (MAX - MIN) * Math.min(1, Math.abs(near) / EDGE) ** 1.5),
+  };
+}
+/**
+ * @param list 行の並び（ul）
+ * @param folder 今いるフォルダ
+ * @param carriedWith 押した行のキーから、一緒に運ぶキーの並びを返す
+ */
+function enableLift(list, folder, carriedWith) {
+  const rowOf = li => li.querySelector('.row[data-k]'),
+    keyOf = li => rowOf(li)?.dataset.k,
+    /* 運べるのは、フォルダとパスワードの行だけ。検索の結果は場所がばらばらなので運ばない */
+    canLift = li => !!li && /^[fi]:/.test(keyOf(li) || '') && !(view.kind == 'list' && query.trim());
+
+  function lift(li, x, y) {
+    const key = keyOf(li),
+      keys = carriedWith(key),
+      rows = [...list.children].filter(e => rowOf(e)),
+      carried = rows.filter(e => keys.includes(keyOf(e))),
+      view0 = scroller.getBoundingClientRect(),
+      /* 見えている行だけカードにする。4枚まで。押した行がいちばん上 */
+      shown = [li, ...carried.filter(e => e != li)].filter(e => {
+        const r = e.getBoundingClientRect();
+        return e == li || (r.bottom > view0.top && r.top < view0.bottom);
+      }),
+      layer = el('div', { class: 'lift', 'aria-hidden': 'true' }),
+      offset = scroller.scrollTop - view0.top,
+      places = rows.map(e => {
+        const r = e.getBoundingClientRect();
+        return { li: e, key: keyOf(e), top: r.top + offset, bottom: r.bottom + offset };
+      }),
+      ease = canAnimate() ? 0.28 : 1,
+      TILT = [-2.5, 3, -5, 6];
+    const cards = shown.slice(0, 4).map((e, n) => {
+      const r = rowOf(e).getBoundingClientRect(),
+        width = Math.min(250, r.width),
+        card = el(
+          'div',
+          { class: 'card2' },
+          ...[...rowOf(e).children].filter(c => c.tagName != 'EM').map(c => c.cloneNode(true)),
+        );
+      card.classList.toggle('fo', rowOf(e).classList.contains('fo'));
+      card.style.width = width + 'px';
+      layer.prepend(card);
+      return {
+        card,
+        n,
+        home: e,
+        /* 指とカードの左上との差。小さくなっても、指の下に来るようにする */
+        dx: Math.min(x - r.left, width * 0.6),
+        dy: n ? r.height / 2 : y - r.top,
+        x: r.left,
+        y: r.top,
+        s: 1,
+        r: 0,
+      };
+    });
+    const badge = keys.length > 1 ? el('b', { class: 'cnt' }, String(keys.length)) : null;
+    if (badge) layer.append(badge);
+    document.body.append(layer);
+    document.body.classList.add('lifting');
+    for (const e of carried) e.classList.add('lifted');
+
+    const me = {
+      x,
+      y,
+      moved: false,
+      target: null,
+      ready: false,
+      since: 0,
+      id: 0,
+      last: performance.now(),
+      scroll: scroller.scrollTop,
+    };
+    const paint = c =>
+        (c.card.style.transform = `translate(${c.x}px, ${c.y}px) rotate(${c.r}deg) scale(${c.s})`),
+      markTarget = on => {
+        const p = me.target;
+        if (!p || me.ready == on) return;
+        me.ready = on;
+        p.li.classList.toggle('drop', on);
+        if (p.key[0] != 'i') return;
+        /* ファイルに重ねたら、フォルダになることを見せる */
+        const icon = rowOf(p.li).querySelector('i');
+        if (on) {
+          p.icon = icon.textContent;
+          icon.replaceChildren(folderIcon());
+        } else icon.textContent = p.icon;
+        rowOf(p.li).classList.toggle('fo', on);
+      },
+      findTarget = area => {
+        if (me.y < area.top || me.y > area.bottom) return null;
+        const at = me.y - scroller.getBoundingClientRect().top + scroller.scrollTop,
+          p = places.find(q => at >= q.top && at < q.bottom);
+        return p && !keys.includes(p.key) ? p : null;
+      },
+      step = now => {
+        if (activeLift != handle) return;
+        if (!list.isConnected || !session) return end();
+        const dt = Math.min(32, now - me.last) / 1000,
+          area = edgeScrollSpeed(me.y);
+        me.last = now;
+        if (area.speed && me.moved) {
+          const max = scroller.scrollHeight - scroller.clientHeight;
+          me.scroll = Math.max(0, Math.min(max, me.scroll + area.speed * dt));
+          scroller.scrollTop = me.scroll;
+        } else me.scroll = scroller.scrollTop;
+        const p = findTarget(area);
+        if (p != me.target) {
+          markTarget(false);
+          me.target = p;
+          me.since = now;
+        } else if (p && !me.ready && now - me.since > LIFT_DWELL[p.key[0]]) markTarget(true);
+        const k = ease == 1 ? 1 : 1 - (1 - ease) ** (dt * 60);
+        for (const c of cards) {
+          /* 動かすまでは、その場で少し浮かせるだけ */
+          const s = me.moved ? LIFT_SCALE : 1.03,
+            tx = me.moved ? me.x - c.dx * s + c.n * 3 : c.x,
+            ty = me.moved ? me.y - (c.n ? cards[0].dy : c.dy) * s - 14 + c.n * 3 : c.y,
+            speed = c.n ? k * 0.75 : ease == 1 ? 1 : Math.min(1, k * 2);
+          c.x += (tx - c.x) * speed;
+          c.y += (ty - c.y) * speed;
+          c.s += (s - c.s) * k;
+          c.r += ((me.moved && cards.length > 1 ? TILT[c.n] : 0) - c.r) * k;
+          paint(c);
+        }
+        if (badge) {
+          const c = cards[0];
+          badge.style.transform = `translate(${c.x + c.card.offsetWidth * c.s - 14}px, ${c.y - 12}px)`;
+        }
+        me.id = requestAnimationFrame(step);
+      },
+      /* 片付ける。to があれば、そこへ吸い込まれるように、なければ元の場所へ戻るように消す */
+      end = (to = null, quick = false) => {
+        if (activeLift != handle) return;
+        cancelAnimationFrame(me.id);
+        markTarget(false);
+        activeLift = null;
+        document.body.classList.remove('lifting');
+        for (const e of carried) e.classList.remove('lifted');
+        setTimeout(() => (dragSelect.active = false));
+        if (quick || !canAnimate() || !session) return layer.remove();
+        badge?.remove();
+        const goal = to && rowOf(to).querySelector('i').getBoundingClientRect();
+        for (const c of cards) {
+          const r = c.home.isConnected ? rowOf(c.home).getBoundingClientRect() : null,
+            back = r && !goal;
+          c.card.animate(
+            {
+              transform: goal
+                ? `translate(${goal.left}px, ${goal.top}px) scale(.15)`
+                : `translate(${r ? r.left : c.x}px, ${r ? r.top : c.y}px)`,
+              opacity: back ? 0.4 : 0,
+            },
+            { duration: goal ? 200 : 260, easing: SLIDE_EASE, fill: 'both' },
+          );
+        }
+        setTimeout(() => layer.remove(), goal ? 200 : 260);
+      };
+    const handle = (activeLift = {
+      move(nx, ny) {
+        if (Math.hypot(nx - x, ny - y) > 6) me.moved = true;
+        me.x = nx;
+        me.y = ny;
+      },
+      drop() {
+        const p = me.ready && me.moved ? me.target : null;
+        end(p?.li);
+        if (p) dropOn(p.key, keys, folder);
+      },
+      cancel: quick => end(null, quick),
+    });
+    dragSelect.active = true;
+    me.id = requestAnimationFrame(step);
+  }
+
+  /* 指 */
+  let timer = 0,
+    finger = null,
+    start = null;
+  const stopWaiting = () => {
+      clearTimeout(timer);
+      timer = 0;
+    },
+    touchOf = e => [...e.changedTouches].find(t => t.identifier === finger);
+  list.addEventListener(
+    'touchstart',
+    e => {
+      stopWaiting();
+      if (e.touches.length > 1 || e.defaultPrevented || pressBlocked || activeLift) return;
+      const li = e.target.closest('.row') && e.target.closest('li'),
+        t = e.touches[0];
+      if (!canLift(li)) return;
+      finger = t.identifier;
+      start = { x: t.clientX, y: t.clientY, top: scroller.scrollTop };
+      timer = setTimeout(() => {
+        timer = 0;
+        if (!li.isConnected || !session || slide || !$('dlg').hidden || scroller.scrollTop != start.top)
+          return;
+        lift(li, start.x, start.y);
+      }, LIFT_HOLD_MS);
+    },
+    { passive: true },
+  );
+  list.addEventListener(
+    'touchmove',
+    e => {
+      const t = touchOf(e);
+      if (activeLift) {
+        if (e.cancelable) e.preventDefault();
+        if (t) activeLift.move(t.clientX, t.clientY);
+      } else if (timer && t && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 9) stopWaiting();
+    },
+    { passive: false },
+  );
+  list.addEventListener(
+    'touchend',
+    e => {
+      stopWaiting();
+      if (!activeLift || !touchOf(e)) return;
+      /* 離したときに、行を押したことにならないようにする */
+      if (e.cancelable) e.preventDefault();
+      finger = null;
+      activeLift.drop();
+    },
+    { passive: false },
+  );
+  list.addEventListener('touchcancel', () => {
+    stopWaiting();
+    finger = null;
+    activeLift?.cancel();
+  });
+  /* 長押しで、ブラウザのメニューを出さない */
+  list.addEventListener('contextmenu', e => {
+    if (finger != null || activeLift) e.preventDefault();
+  });
+
+  /* マウス */
+  let skipClick = false;
+  list.addEventListener('mousedown', e => {
+    if (e.button || e.defaultPrevented || activeLift) return;
+    const li = e.target.closest('.row') && e.target.closest('li'),
+      sx = e.clientX,
+      sy = e.clientY;
+    if (!canLift(li)) return;
+    const onMove = m => {
+        if (!m.buttons) return onUp();
+        if (!activeLift) {
+          if (Math.hypot(m.clientX - sx, m.clientY - sy) < 7) return;
+          skipClick = true;
+          lift(li, sx, sy);
+        }
+        activeLift?.move(m.clientX, m.clientY);
+      },
+      onUp = () => {
+        removeEventListener('mousemove', onMove);
+        removeEventListener('mouseup', onUp);
+        if (skipClick) activeLift?.drop();
+        setTimeout(() => (skipClick = false));
+      };
+    addEventListener('mousemove', onMove);
+    addEventListener('mouseup', onUp);
+  });
+  list.addEventListener(
+    'click',
+    e => {
+      if (!skipClick) return;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true,
+  );
+}
+const splitKeys = keys => ({
+  folders: keys.filter(k => k[0] == 'f').map(k => k.slice(2)),
+  ids: keys.filter(k => k[0] == 'i').map(k => k.slice(2)),
+});
+/* 運んだものを離したとき */
+const dropOn = (targetKey, keys, folder) =>
+  guard(async () => {
+    const { folders, ids } = splitKeys(keys);
+    if (targetKey[0] == 'f') return moveSelection(folders, ids, targetKey.slice(2), folder);
+    const path = await askNewFolder(folder, keys.length + 1);
+    if (!path || !session) return;
+    await moveSelection(folders, [...ids, targetKey.slice(2)], path, folder, {
+      label: 'フォルダ「' + path + '」の作成',
+      done: 'フォルダ「' + leafName(path) + '」を作って、' + (keys.length + 1) + '個を入れました',
+    });
+  })();
+/* 新しいフォルダの名前を聞く。空のままなら「名称未設定フォルダ」にする */
+async function askNewFolder(folder, count) {
+  const DEFAULT_NAME = '名称未設定フォルダ';
+  let name = '',
+    problem = '';
+  for (;;) {
+    const i = el('input', { id: 'gname', autocomplete: 'off', placeholder: DEFAULT_NAME, value: name }),
+      answer = showDialog(
+        'フォルダの名前',
+        problem || count + '個を、新しいフォルダに入れます。',
+        [
+          ['作る', () => i.value.trim() || ' ', 'main'],
+          ['やめる', null],
+        ],
+        [withClearButton(i, { canRestore: true, what: 'フォルダの名前' })],
+      );
+    i.enterKeyHint = 'done';
+    i.onkeydown = e => {
+      if (e.key == 'Enter' && !e.isComposing) i.blur();
+    };
+    /* 指を離した流れの中で選ばないと、iPhoneはキーボードを出さない */
+    i.focus({ preventScroll: true });
+    const v = await answer;
+    if (v == null || !session) return null;
+    name = normalizePath(v);
+    if (!name) {
+      name = DEFAULT_NAME;
+      for (let n = 2; folderMap.has(joinPath(folder, name)); n++) name = DEFAULT_NAME + ' ' + n;
+    }
+    if (!folderMap.has(joinPath(folder, name))) return joinPath(folder, name);
+    problem = '「' + name + '」は、もうあります。別の名前にしてください。';
   }
 }
 
@@ -4784,6 +5183,7 @@ function showList(f = currentFolder) {
   $('hd').append(headerButton('tm', 'この場所のメニュー', 'more', () => showPlaceMenu(f)));
   showUndoSnack();
   hold?.();
+  enableLift(ul, f || '', k => [k]);
 }
 const breadcrumb = (f, go) => {
   const t = [];
@@ -4936,6 +5336,8 @@ function showSelection(folder) {
   /* 一覧で見ていた位置のまま、選択に入る */
   hold();
   enableDragSelect(listEl, keys, selectedKeys, refresh);
+  /* 選んだ行を長押ししたら、選んだもの全部。選んでいない行なら、その1つだけを運ぶ */
+  enableLift(listEl, folder || '', k => (selectedKeys.has(k) ? keys.filter(q => selectedKeys.has(q)) : [k]));
   animateChecksIn(listEl);
 }
 /* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら true */
@@ -5137,7 +5539,7 @@ async function planFolderMoves(folderPaths, destination, itemCount) {
   }
   return moves;
 }
-async function moveSelection(folderPaths, itemIds, destination, source) {
+async function moveSelection(folderPaths, itemIds, destination, source, { label, done } = {}) {
   const up = Date.now(),
     moves = await planFolderMoves(folderPaths, destination, itemIds.length);
   if (!moves) return;
@@ -5186,11 +5588,13 @@ async function moveSelection(folderPaths, itemIds, destination, source) {
   const isSingle = moved + moves.size == 1,
     singleName = moving[0]?.name || leafName([...moves.keys()][0] || '');
   await commit(target.items, {
-    label: isSingle
-      ? '「' + singleName + '」の移動'
-      : folderPaths.length
-        ? 'フォルダを含む移動'
-        : moved + '件の移動',
+    label:
+      label ||
+      (isSingle
+        ? '「' + singleName + '」の移動'
+        : folderPaths.length
+          ? 'フォルダを含む移動'
+          : moved + '件の移動'),
     folders,
     trash: [
       ...target.overwritten,
@@ -5199,7 +5603,7 @@ async function moveSelection(folderPaths, itemIds, destination, source) {
   });
   markChanged();
   showList(source || null);
-  toast((destination ? '「' + destination + '」' : '一覧（フォルダなし）') + 'に移動しました');
+  toast(done || (destination ? '「' + destination + '」' : '一覧（フォルダなし）') + 'に移動しました');
 }
 
 /* ===== 11-trash.js ===== */
@@ -8098,6 +8502,7 @@ function showHelp() {
         'フォルダを作る',
         () => openInTab('list', 'folder', () => showFolderForm(null)),
         [
+          '一覧の行を長押しすると持ち上がります。別の行に重ねて離すと、2つを入れた新しいフォルダができます。フォルダに重ねると、その中へ入ります。',
           'フォルダの中に作るときは、そのフォルダを開いてから「＋」を押します。',
           '名前や場所を変えるときは、フォルダの「…」から「フォルダ設定」を開きます。',
           'フォルダをなくすときも「フォルダ設定」です。中身を残すか、中身ごと消すかを選べます。',
@@ -8124,6 +8529,7 @@ function showHelp() {
         [
           '左の四角を上下になぞると、なぞったところを続けて選べます。画面の端までなぞると、一覧が自動で動きます。',
           'なぞりすぎたら、指を離さずに戻ると、その分が外れます。',
+          '選んだ行のどれかを長押しすると、選んだもの全部をまとめて運べます。フォルダに重ねると中へ入り、別の行に重ねると、その行も一緒に新しいフォルダになります。',
           '移動先に同じ名前のものがあるときは、どうするか聞きます。',
         ],
       ),
@@ -8454,31 +8860,6 @@ const exportBackup = guard(async () => {
       : '書き出しました。保存先にあるか確認してください。',
   );
 });
-/* 振動は手元のiPhoneでしか確かめられないので、作り方の違うボタンを並べて、どれが振動するか試せるようにする */
-function hapticTest() {
-  const a = el('button', { class: 'ht' }),
-    b = el('div', { class: 'ht' }),
-    c = el('button', { class: 'ht' }),
-    plain = makeSwitch();
-  a.type = c.type = 'button';
-  a.append('1 タブと同じ作り', el('label', { class: 'tick' }, makeSwitch()));
-  b.append('2 外からかぶせる', el('label', { class: 'tick' }, makeSwitch()));
-  c.append('3 スイッチを直接押す', Object.assign(makeSwitch(), { className: 'tickd' }));
-  plain.className = 'htp';
-  return el(
-    'details',
-    { class: 'gen', id: 'hapt' },
-    el('summary', {}, '振動しないときの確認'),
-    el('p', {}, '1〜4を順に押して、ちょんと来た番号を教えてください。押しても画面は変わりません。'),
-    el('div', { class: 'stack' }, a, b, c, el('label', { class: 'ht htl' }, '4 ふつうのスイッチ', plain)),
-    el(
-      'p',
-      { class: 'mut' },
-      'スイッチ部品: ' +
-        ('switch' in plain ? (plain.switch ? '使える' : '印が付かない') : 'このスマホにはない'),
-    ),
-  );
-}
 function showSettings() {
   const sel = el(
     'select',
@@ -8702,7 +9083,6 @@ function showSettings() {
       el('h2', {}, 'タブを押したときの振動'),
       el('div', { class: 'two', role: 'group', 'aria-label': 'タブを押したときの振動' }, ...hapticButtons),
       el('p', { class: 'mut' }, 'ちょん、と軽く振動します。振動しないスマホもあります。'),
-      ...(isIOS ? [hapticTest()] : []),
     ),
     el(
       'section',
@@ -9189,7 +9569,7 @@ if (statusTap.allowed) {
       const t = e.changedTouches[0],
         ok = from && t.clientX - from.x > 80 && Math.abs(t.clientY - from.y) < 60;
       from = null;
-      if (ok && session && $('dlg').hidden && !$('back').hidden) $('back').click();
+      if (ok && !dragSelect.active && session && $('dlg').hidden && !$('back').hidden) $('back').click();
     },
     { passive: true },
   );

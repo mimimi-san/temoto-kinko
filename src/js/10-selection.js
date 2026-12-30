@@ -122,6 +122,8 @@ function showSelection(folder) {
   /* 一覧で見ていた位置のまま、選択に入る */
   hold();
   enableDragSelect(listEl, keys, selectedKeys, refresh);
+  /* 選んだ行を長押ししたら、選んだもの全部。選んでいない行なら、その1つだけを運ぶ */
+  enableLift(listEl, folder || '', k => (selectedKeys.has(k) ? keys.filter(q => selectedKeys.has(q)) : [k]));
   animateChecksIn(listEl);
 }
 /* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら true */
@@ -323,7 +325,7 @@ async function planFolderMoves(folderPaths, destination, itemCount) {
   }
   return moves;
 }
-async function moveSelection(folderPaths, itemIds, destination, source) {
+async function moveSelection(folderPaths, itemIds, destination, source, { label, done } = {}) {
   const up = Date.now(),
     moves = await planFolderMoves(folderPaths, destination, itemIds.length);
   if (!moves) return;
@@ -372,11 +374,13 @@ async function moveSelection(folderPaths, itemIds, destination, source) {
   const isSingle = moved + moves.size == 1,
     singleName = moving[0]?.name || leafName([...moves.keys()][0] || '');
   await commit(target.items, {
-    label: isSingle
-      ? '「' + singleName + '」の移動'
-      : folderPaths.length
-        ? 'フォルダを含む移動'
-        : moved + '件の移動',
+    label:
+      label ||
+      (isSingle
+        ? '「' + singleName + '」の移動'
+        : folderPaths.length
+          ? 'フォルダを含む移動'
+          : moved + '件の移動'),
     folders,
     trash: [
       ...target.overwritten,
@@ -385,5 +389,5 @@ async function moveSelection(folderPaths, itemIds, destination, source) {
   });
   markChanged();
   showList(source || null);
-  toast((destination ? '「' + destination + '」' : '一覧（フォルダなし）') + 'に移動しました');
+  toast(done || (destination ? '「' + destination + '」' : '一覧（フォルダなし）') + 'に移動しました');
 }

@@ -8,9 +8,6 @@
  */
 const dragSelect = { active: false };
 function enableDragSelect(list, keys, selected, refresh) {
-  const EDGE = 84,
-    MIN_SPEED = 90,
-    MAX_SPEED = 620;
   let drag = null;
   const boxOf = e => e.closest('.sl')?.querySelector('em'),
     /* 丸の右どなりまでを、なぞり始められる場所にする */
@@ -51,19 +48,15 @@ function enableDragSelect(list, keys, selected, refresh) {
       if (!d) return;
       if (!list.isConnected || !session) return finish();
       const dt = Math.min(32, now - d.last) / 1000,
-        box = scroller.getBoundingClientRect(),
-        bar = $('view').querySelector(':scope > .bar'),
-        bottom = Math.min(box.bottom, bar?.getBoundingClientRect().top ?? box.bottom),
-        near = d.y < box.top + EDGE ? d.y - box.top - EDGE : d.y > bottom - EDGE ? d.y - bottom + EDGE : 0;
+        area = edgeScrollSpeed(d.y);
       d.last = now;
       /* 端の近くから始めたときに、いきなり流れないようにする */
-      if (near && d.moved) {
-        const speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * Math.min(1, Math.abs(near) / EDGE) ** 1.5,
-          max = scroller.scrollHeight - scroller.clientHeight;
-        d.scroll = Math.max(0, Math.min(max, d.scroll + Math.sign(near) * speed * dt));
+      if (area.speed && d.moved) {
+        const max = scroller.scrollHeight - scroller.clientHeight;
+        d.scroll = Math.max(0, Math.min(max, d.scroll + area.speed * dt));
         scroller.scrollTop = d.scroll;
       } else d.scroll = scroller.scrollTop;
-      apply(rowAt(Math.max(box.top, Math.min(bottom - 1, d.y))));
+      apply(rowAt(Math.max(area.top, Math.min(area.bottom - 1, d.y))));
       d.id = requestAnimationFrame(step);
     },
     begin = (target, x, y) => {
