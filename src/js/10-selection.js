@@ -1,7 +1,7 @@
 /* 選択: フォルダとパスワードをまとめて移動・連携・削除する */
-function showSelection(folder, firstKey) {
-  const y = scroller.scrollTop,
-    selectedKeys = new Set(firstKey ? [firstKey] : []),
+function showSelection(folder) {
+  const hold = holdPlace(),
+    selectedKeys = new Set(),
     folderPaths = childFolders(folder),
     itemList = items.filter(x => x.folder == folder).sort(compareByName),
     keys = [...folderPaths.map(p => 'f:' + p), ...itemList.map(x => 'i:' + x.id)];
@@ -19,15 +19,14 @@ function showSelection(folder, firstKey) {
         class: 'row sl' + (k[0] == 'f' ? ' fo' : ''),
         role: 'checkbox',
         onclick: () => {
-          if (longPressHeld) return;
           selectedKeys.has(k) ? selectedKeys.delete(k) : selectedKeys.add(k);
           refresh();
         },
       },
+      el('em', { 'aria-hidden': 'true' }),
       el('i', { 'aria-hidden': 'true' }, ic),
       el('b', {}, n),
       el('span', {}, t),
-      el('em', { 'aria-hidden': 'true' }),
     );
     b.dataset.k = k;
     return el('li', { class: 'it' }, b);
@@ -120,8 +119,10 @@ function showSelection(folder, firstKey) {
   view = { kind: 'sel', f: folder || '', re: () => showList() };
   $('hd').append(allButton);
   refresh();
-  scroller.scrollTop = firstKey ? y : 0;
-  glideToElement(listEl.querySelector('[aria-checked=true]'), 8, 90);
+  /* 一覧で見ていた位置のまま、選択に入る */
+  hold();
+  enableDragSelect(listEl, keys, selectedKeys, refresh);
+  animateChecksIn(listEl);
 }
 /* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら true */
 async function deleteSelection(folderPaths, itemIds) {

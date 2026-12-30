@@ -37,7 +37,6 @@ function showList(f = currentFolder) {
               class: 'row fo',
               'data-k': 'f:' + n,
               onclick: () => {
-                if (longPressHeld) return;
                 listScroll[f ?? ''] = scroller.scrollTop;
                 showList(n);
               },
@@ -166,35 +165,7 @@ function showList(f = currentFolder) {
   $('hd').append(headerButton('tm', 'この場所のメニュー', 'more', () => showPlaceMenu(f)));
   showUndoSnack();
   hold?.();
-  /* 長押しで選択を始める */
-  let lp = 0;
-  const stop = () => clearTimeout(lp);
-  ul.addEventListener(
-    'touchstart',
-    e => {
-      const b = e.target.closest('.row'),
-        k = b?.dataset.k;
-      stop();
-      if (k)
-        lp = setTimeout(() => {
-          longPressHeld = true;
-          showSelection(f || '', k);
-        }, 500);
-    },
-    { passive: true },
-  );
-  ul.addEventListener('touchmove', stop, { passive: true });
-  /* 指を離すまでは、選んだ行がすぐ外れないようにする */ for (const n of ['touchend', 'touchcancel'])
-    ul.addEventListener(
-      n,
-      () => {
-        stop();
-        setTimeout(() => (longPressHeld = false), 60);
-      },
-      { passive: true },
-    );
 }
-let longPressHeld = false;
 const breadcrumb = (f, go) => {
   const t = [];
   for (let p = f; p; p = parentPath(p)) t.unshift(p);

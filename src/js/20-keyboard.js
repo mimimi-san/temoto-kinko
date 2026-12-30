@@ -310,7 +310,7 @@ const statusTap = {
   checkStuck(t) {
     const from = this.start;
     this.start = null;
-    if (!from) return;
+    if (!from || dragSelect.active) return;
     const d = from.y - t.clientY,
       room = d > 0 ? scroller.scrollHeight - scroller.clientHeight - from.top : from.top;
     if (Math.abs(d) < 80 || Math.abs(t.clientX - from.x) > 40 || room < 60) return;

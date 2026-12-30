@@ -37,10 +37,10 @@ function showHelp() {
       const row = el(
           'div',
           { class: 'row' + (folder ? ' fo' : '') + (checked == null ? '' : ' sl') },
+          ...(checked == null ? [] : [el('em', {})]),
           el('i', {}, folder ? folderIcon() : t[0]),
           el('b', {}, t),
           el('span', {}, s),
-          ...(checked == null ? [] : [el('em', {})]),
         ),
         more = el('span', { class: 'mo' }, lineIcon('more'));
       if (checked != null) row.setAttribute('aria-checked', String(checked));
@@ -317,7 +317,7 @@ function showHelp() {
         [
           'Googleのパスワードを直すと、つないだもの全部に反映されます。',
           'ユーザー名だけ違うようなときは、違うところだけ入れます。入れたほうが優先されます。',
-          'たくさんあるときは、一覧の行を長押しして選び、「連携」を押すとまとめてつなげます。',
+          'たくさんあるときは、一覧の右上の「…」から「選んで移動・連携・削除」を開くと、まとめてつなげます。',
         ],
       ),
       group('整理する'),
@@ -362,7 +362,8 @@ function showHelp() {
         ],
         ...toList,
         [
-          '一覧の行を長押ししても、選び始められます。',
+          '左の四角を上下になぞると、なぞったところを続けて選べます。画面の端までなぞると、一覧が自動で動きます。',
+          'なぞりすぎたら、指を離さずに戻ると、その分が外れます。',
           '移動先に同じ名前のものがあるときは、どうするか聞きます。',
         ],
       ),

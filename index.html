@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+ApB472resi2J9WKfWe7XTz7hSMqGjsjH3fq8cUeHro='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x9R2TyW2r7jr+RhwGefoXuPq//QnrWOgSU7eyEe0lh8='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -513,15 +513,23 @@ li + li {
   user-select: none;
 }
 .sl {
-  grid-template-columns: 44px minmax(0, 1fr) 28px;
+  grid-template-columns: 26px 44px minmax(0, 1fr);
 }
 .sl em {
-  grid-column: 3;
+  position: relative;
+  grid-column: 1;
   grid-row: 1/3;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border: 2px solid var(--mut);
-  border-radius: 50%;
+  border-radius: 7px;
+  touch-action: none;
+}
+/* 四角のまわりも、なぞり始められるように広げる */
+.sl em::before {
+  content: '';
+  position: absolute;
+  inset: -22px -10px -22px -20px;
 }
 .sl[aria-checked="true"] em {
   border-color: #a87900;
@@ -1455,7 +1463,7 @@ body:has(#gate:not([hidden])) {
 }
 .tr .row.sl {
   width: 100%;
-  grid-template-columns: 44px minmax(0, 1fr) 28px;
+  grid-template-columns: 26px 44px minmax(0, 1fr);
 }
 .tr .row.sl em {
   grid-row: 1/4;
@@ -1787,6 +1795,20 @@ html.tap :is(header, #tabs) {
   margin: 0;
   opacity: 0;
 }
+/* 選ぶときの行: 四角・頭文字・中身の順 */
+.sl i {
+  grid-column: 2;
+}
+.sl b,
+.sl span {
+  grid-column: 3;
+}
+/* 選んだ行の色は、画面の横いっぱいに広げる */
+#view > ul > .it:has(> .sl[aria-checked="true"]) {
+  background: var(--field);
+  box-shadow: 0 0 0 100vmax var(--field);
+  clip-path: inset(0 -100vmax);
+}
 </style></head><body>
 <div id="gate" hidden><div class="pad">
 <svg viewBox="0 0 200 172" aria-hidden="true"><path d="M26 160h26v12H26zM148 160h26v12h-26z" fill="#1d1a12"/><rect x="10" y="4" width="180" height="158" rx="14" fill="#1d1a12"/><rect x="22" y="16" width="156" height="134" rx="7" fill="#fff7e0"/><path d="M178 16v134H29L178 16z" fill="#ead9a4"/><path d="M16 38h9v26h-9zM16 102h9v26h-9z" fill="#b07f00"/><circle cx="104" cy="86" r="46" fill="#b58a14"/><circle cx="100" cy="82" r="46" fill="#1d1a12"/><circle cx="100" cy="82" r="38" fill="none" stroke="#f4bd1a" stroke-width="7" stroke-dasharray="2 9.94"/><circle cx="100" cy="82" r="23" fill="#f4bd1a"/><path d="M97 44h6v34h-6z" fill="#fff7e0"/><circle cx="100" cy="82" r="8" fill="#1d1a12"/></svg>
@@ -1805,7 +1827,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 42,
+  APP_VERSION = 43,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -4166,7 +4188,6 @@ const itemRow = (x, where) =>
         class: 'row',
         'data-k': 'i:' + x.id,
         onclick: () => {
-          if (longPressHeld) return;
           listScroll[currentFolder ?? ''] = scroller.scrollTop;
           showDetail(x.id);
         },
@@ -4177,6 +4198,184 @@ const itemRow = (x, where) =>
     ),
     moreButton(x.name, () => showItemMenu(x)),
   );
+
+/* ===== 08-dragselect.js ===== */
+/**
+ * チェックの丸をなぞって、続けて選ぶ（最近のファイルアプリと同じ動き）。
+ * なぞり始めた行から、今の指の行までが対象。戻ると、その分は元に戻る。
+ * なぞり始めた行を選んだなら「選ぶ」、外したなら「外す」。画面の上下の端に近づくと、自動で流れる。
+ * @param list 行の並び（ul）。行は keys と同じ順
+ * @param selected 選んだもの（Set）。その場で書き換える
+ * @param refresh 選んだものが変わったときに、見た目を直す関数
+ */
+const dragSelect = { active: false };
+function enableDragSelect(list, keys, selected, refresh) {
+  const EDGE = 84,
+    MIN_SPEED = 90,
+    MAX_SPEED = 620;
+  let drag = null;
+  const boxOf = e => e.closest('.sl')?.querySelector('em'),
+    /* 丸の右どなりまでを、なぞり始められる場所にする */
+    inZone = (e, x) => {
+      const b = boxOf(e);
+      return !!b && x <= b.getBoundingClientRect().right + 8;
+    },
+    apply = to => {
+      const d = drag;
+      if (to == d.to) return;
+      d.to = to;
+      const [a, b] = d.from < to ? [d.from, to] : [to, d.from];
+      selected.clear();
+      for (const k of d.base) selected.add(k);
+      for (let i = a; i <= b; i++) d.add ? selected.add(keys[i]) : selected.delete(keys[i]);
+      refresh();
+    },
+    /* 指の高さにある行。行の位置は、なぞっている間は変わらないので、始めに1回だけ測る */
+    rowAt = y => {
+      const at = y - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      let lo = 0,
+        hi = drag.tops.length - 1;
+      while (lo < hi) {
+        const m = (lo + hi + 1) >> 1;
+        drag.tops[m] <= at ? (lo = m) : (hi = m - 1);
+      }
+      return lo;
+    },
+    finish = () => {
+      if (!drag) return;
+      cancelAnimationFrame(drag.id);
+      drag = null;
+      dragSelect.active = false;
+      list.classList.remove('dragging');
+    },
+    step = now => {
+      const d = drag;
+      if (!d) return;
+      if (!list.isConnected || !session) return finish();
+      const dt = Math.min(32, now - d.last) / 1000,
+        box = scroller.getBoundingClientRect(),
+        bar = $('view').querySelector(':scope > .bar'),
+        bottom = Math.min(box.bottom, bar?.getBoundingClientRect().top ?? box.bottom),
+        near = d.y < box.top + EDGE ? d.y - box.top - EDGE : d.y > bottom - EDGE ? d.y - bottom + EDGE : 0;
+      d.last = now;
+      /* 端の近くから始めたときに、いきなり流れないようにする */
+      if (near && d.moved) {
+        const speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * Math.min(1, Math.abs(near) / EDGE) ** 1.5,
+          max = scroller.scrollHeight - scroller.clientHeight;
+        d.scroll = Math.max(0, Math.min(max, d.scroll + Math.sign(near) * speed * dt));
+        scroller.scrollTop = d.scroll;
+      } else d.scroll = scroller.scrollTop;
+      apply(rowAt(Math.max(box.top, Math.min(bottom - 1, d.y))));
+      d.id = requestAnimationFrame(step);
+    },
+    begin = (target, x, y) => {
+      const li = target.closest?.('li'),
+        from = [...list.children].indexOf(li);
+      if (drag || from < 0 || !keys[from] || pressBlocked || !inZone(target, x)) return false;
+      const offset = scroller.scrollTop - scroller.getBoundingClientRect().top;
+      drag = {
+        from,
+        to: -1,
+        base: [...selected],
+        add: !selected.has(keys[from]),
+        tops: [...list.children].map(e => e.getBoundingClientRect().top + offset),
+        x,
+        y,
+        y0: y,
+        moved: false,
+        scroll: scroller.scrollTop,
+        last: performance.now(),
+        id: 0,
+      };
+      dragSelect.active = true;
+      list.classList.add('dragging');
+      apply(from);
+      drag.id = requestAnimationFrame(step);
+      return true;
+    },
+    move = (x, y) => {
+      /* 画面の左端から横に払ったときは「戻る」の操作なので、選んだことにしない */
+      if (!drag.moved && drag.x < 24 && x - drag.x > 14 && x - drag.x > Math.abs(y - drag.y0) * 1.5) {
+        selected.clear();
+        for (const k of drag.base) selected.add(k);
+        refresh();
+        return finish();
+      }
+      drag.y = y;
+      if (Math.abs(y - drag.y0) > 8) drag.moved = true;
+    };
+
+  let finger = null;
+  const touchOf = e => [...e.changedTouches].find(t => t.identifier === finger);
+  list.addEventListener(
+    'touchstart',
+    e => {
+      if (e.touches.length > 1 || !e.cancelable) return;
+      const t = e.touches[0];
+      if (!begin(e.target, t.clientX, t.clientY)) return;
+      finger = t.identifier;
+      /* スクロールと、離したときのタップを止める */
+      e.preventDefault();
+    },
+    { passive: false },
+  );
+  list.addEventListener(
+    'touchmove',
+    e => {
+      const t = drag && touchOf(e);
+      if (t) move(t.clientX, t.clientY);
+      if (finger != null && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
+  for (const n of ['touchend', 'touchcancel'])
+    list.addEventListener(n, e => {
+      if (finger == null || !touchOf(e)) return;
+      finger = null;
+      finish();
+    });
+
+  /* パソコンのマウス */
+  let skipClick = false;
+  list.addEventListener('mousedown', e => {
+    if (e.button || !begin(e.target, e.clientX, e.clientY)) return;
+    skipClick = true;
+    e.preventDefault();
+    const onMove = m => drag && move(m.clientX, m.clientY),
+      onUp = () => {
+        removeEventListener('mousemove', onMove);
+        finish();
+        setTimeout(() => (skipClick = false));
+      };
+    addEventListener('mousemove', onMove);
+    addEventListener('mouseup', onUp, { once: true });
+  });
+  list.addEventListener(
+    'click',
+    e => {
+      if (!skipClick) return;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true,
+  );
+}
+/* 選択に入るとき、チェックの四角を左から出し、行の中身を右へよける */
+function animateChecksIn(list) {
+  if (!canAnimate()) return;
+  const box = scroller.getBoundingClientRect();
+  for (const row of list.querySelectorAll('.sl')) {
+    const r = row.getBoundingClientRect();
+    if (r.bottom < box.top || r.top > box.bottom) continue;
+    for (const c of row.children)
+      c.animate(
+        c.tagName == 'EM'
+          ? [{ opacity: 0, transform: 'translateX(-36px)' }, { opacity: 1 }]
+          : [{ transform: 'translateX(-38px)' }, { transform: 'none' }],
+        { duration: 300, easing: SLIDE_EASE },
+      );
+  }
+}
 
 /* ===== 08-menus.js ===== */
 /* 下から出るメニュー、追加の＋、コピーの流れ。よく押すものを、親指の届く画面の下に集める */
@@ -4457,7 +4656,6 @@ function showList(f = currentFolder) {
               class: 'row fo',
               'data-k': 'f:' + n,
               onclick: () => {
-                if (longPressHeld) return;
                 listScroll[f ?? ''] = scroller.scrollTop;
                 showList(n);
               },
@@ -4586,35 +4784,7 @@ function showList(f = currentFolder) {
   $('hd').append(headerButton('tm', 'この場所のメニュー', 'more', () => showPlaceMenu(f)));
   showUndoSnack();
   hold?.();
-  /* 長押しで選択を始める */
-  let lp = 0;
-  const stop = () => clearTimeout(lp);
-  ul.addEventListener(
-    'touchstart',
-    e => {
-      const b = e.target.closest('.row'),
-        k = b?.dataset.k;
-      stop();
-      if (k)
-        lp = setTimeout(() => {
-          longPressHeld = true;
-          showSelection(f || '', k);
-        }, 500);
-    },
-    { passive: true },
-  );
-  ul.addEventListener('touchmove', stop, { passive: true });
-  /* 指を離すまでは、選んだ行がすぐ外れないようにする */ for (const n of ['touchend', 'touchcancel'])
-    ul.addEventListener(
-      n,
-      () => {
-        stop();
-        setTimeout(() => (longPressHeld = false), 60);
-      },
-      { passive: true },
-    );
 }
-let longPressHeld = false;
 const breadcrumb = (f, go) => {
   const t = [];
   for (let p = f; p; p = parentPath(p)) t.unshift(p);
@@ -4643,9 +4813,9 @@ const itemSubtitle = x =>
 
 /* ===== 10-selection.js ===== */
 /* 選択: フォルダとパスワードをまとめて移動・連携・削除する */
-function showSelection(folder, firstKey) {
-  const y = scroller.scrollTop,
-    selectedKeys = new Set(firstKey ? [firstKey] : []),
+function showSelection(folder) {
+  const hold = holdPlace(),
+    selectedKeys = new Set(),
     folderPaths = childFolders(folder),
     itemList = items.filter(x => x.folder == folder).sort(compareByName),
     keys = [...folderPaths.map(p => 'f:' + p), ...itemList.map(x => 'i:' + x.id)];
@@ -4663,15 +4833,14 @@ function showSelection(folder, firstKey) {
         class: 'row sl' + (k[0] == 'f' ? ' fo' : ''),
         role: 'checkbox',
         onclick: () => {
-          if (longPressHeld) return;
           selectedKeys.has(k) ? selectedKeys.delete(k) : selectedKeys.add(k);
           refresh();
         },
       },
+      el('em', { 'aria-hidden': 'true' }),
       el('i', { 'aria-hidden': 'true' }, ic),
       el('b', {}, n),
       el('span', {}, t),
-      el('em', { 'aria-hidden': 'true' }),
     );
     b.dataset.k = k;
     return el('li', { class: 'it' }, b);
@@ -4764,8 +4933,10 @@ function showSelection(folder, firstKey) {
   view = { kind: 'sel', f: folder || '', re: () => showList() };
   $('hd').append(allButton);
   refresh();
-  scroller.scrollTop = firstKey ? y : 0;
-  glideToElement(listEl.querySelector('[aria-checked=true]'), 8, 90);
+  /* 一覧で見ていた位置のまま、選択に入る */
+  hold();
+  enableDragSelect(listEl, keys, selectedKeys, refresh);
+  animateChecksIn(listEl);
 }
 /* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら true */
 async function deleteSelection(folderPaths, itemIds) {
@@ -5193,8 +5364,8 @@ function showTrash(tab = view.tab || 'list') {
           refresh();
         },
       },
-      ...inner,
       el('em', { 'aria-hidden': 'true' }),
+      ...inner,
     );
   };
   listEl.append(
@@ -5246,7 +5417,7 @@ function showTrash(tab = view.tab || 'list') {
       '削除してから' +
         TRASH_DAYS +
         '日たつと、自動で完全に消えます。' +
-        (many ? '名前を押すと選べます。' : ''),
+        (many ? '名前を押すか、左の四角をなぞると選べます。' : ''),
     ),
     listEl,
     ...(many ? [el('div', { class: 'two bar' }, restoreButton, purgeButton)] : []),
@@ -5254,6 +5425,7 @@ function showTrash(tab = view.tab || 'list') {
   );
   if (many) {
     $('hd').append(allButton);
+    enableDragSelect(listEl, keys, selectedKeys, refresh);
     refresh();
   }
   view = { kind: 'trash', tab, y: settingsY, sel: selectedKeys, re: () => showTrash(tab) };
@@ -7625,10 +7797,10 @@ function showHelp() {
       const row = el(
           'div',
           { class: 'row' + (folder ? ' fo' : '') + (checked == null ? '' : ' sl') },
+          ...(checked == null ? [] : [el('em', {})]),
           el('i', {}, folder ? folderIcon() : t[0]),
           el('b', {}, t),
           el('span', {}, s),
-          ...(checked == null ? [] : [el('em', {})]),
         ),
         more = el('span', { class: 'mo' }, lineIcon('more'));
       if (checked != null) row.setAttribute('aria-checked', String(checked));
@@ -7905,7 +8077,7 @@ function showHelp() {
         [
           'Googleのパスワードを直すと、つないだもの全部に反映されます。',
           'ユーザー名だけ違うようなときは、違うところだけ入れます。入れたほうが優先されます。',
-          'たくさんあるときは、一覧の行を長押しして選び、「連携」を押すとまとめてつなげます。',
+          'たくさんあるときは、一覧の右上の「…」から「選んで移動・連携・削除」を開くと、まとめてつなげます。',
         ],
       ),
       group('整理する'),
@@ -7950,7 +8122,8 @@ function showHelp() {
         ],
         ...toList,
         [
-          '一覧の行を長押ししても、選び始められます。',
+          '左の四角を上下になぞると、なぞったところを続けて選べます。画面の端までなぞると、一覧が自動で動きます。',
+          'なぞりすぎたら、指を離さずに戻ると、その分が外れます。',
           '移動先に同じ名前のものがあるときは、どうするか聞きます。',
         ],
       ),
@@ -8942,7 +9115,7 @@ const statusTap = {
   checkStuck(t) {
     const from = this.start;
     this.start = null;
-    if (!from) return;
+    if (!from || dragSelect.active) return;
     const d = from.y - t.clientY,
       room = d > 0 ? scroller.scrollHeight - scroller.clientHeight - from.top : from.top;
     if (Math.abs(d) < 80 || Math.abs(t.clientX - from.x) > 40 || room < 60) return;

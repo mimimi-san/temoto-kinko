@@ -434,7 +434,6 @@ const itemRow = (x, where) =>
         class: 'row',
         'data-k': 'i:' + x.id,
         onclick: () => {
-          if (longPressHeld) return;
           listScroll[currentFolder ?? ''] = scroller.scrollTop;
           showDetail(x.id);
         },

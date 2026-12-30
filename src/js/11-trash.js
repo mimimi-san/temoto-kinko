@@ -159,8 +159,8 @@ function showTrash(tab = view.tab || 'list') {
           refresh();
         },
       },
-      ...inner,
       el('em', { 'aria-hidden': 'true' }),
+      ...inner,
     );
   };
   listEl.append(
@@ -212,7 +212,7 @@ function showTrash(tab = view.tab || 'list') {
       '削除してから' +
         TRASH_DAYS +
         '日たつと、自動で完全に消えます。' +
-        (many ? '名前を押すと選べます。' : ''),
+        (many ? '名前を押すか、左の四角をなぞると選べます。' : ''),
     ),
     listEl,
     ...(many ? [el('div', { class: 'two bar' }, restoreButton, purgeButton)] : []),
@@ -220,6 +220,7 @@ function showTrash(tab = view.tab || 'list') {
   );
   if (many) {
     $('hd').append(allButton);
+    enableDragSelect(listEl, keys, selectedKeys, refresh);
     refresh();
   }
   view = { kind: 'trash', tab, y: settingsY, sel: selectedKeys, re: () => showTrash(tab) };
