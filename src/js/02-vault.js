@@ -84,14 +84,19 @@ let session = null,
  */
 async function commit(next, { label, newSession = session, undoDraft, folders = folderMap, trash } = {}) {
   if (!newSession) throw Error('ロックされています。');
+  const before = session;
   folders = registerFolders(next, folders);
   const nextIds = new Set(next.map(x => x.id));
   trash ??= [...toTrash(items.filter(x => !nextIds.has(x.id))), ...trashItems];
   trash = dropExpired(trash).filter(d => !nextIds.has(d.x.id));
 
   const text = await encryptVerified(newSession, packVault(next, folders, trash));
-  if (!session) throw Error('ロックされたため保存していません。');
-  saveVault(text);
+  if (!session || session != before) throw Error('ロックされたため保存していません。');
+  /* ほかの画面が先に保存していたら、上書きして消さない */
+  const stored = readStore('');
+  if (stored !== null && stored !== knownText)
+    throw Error('別の画面で変更されたため、保存していません。開け直してください。');
+  saveVault(text, newSession != session);
 
   session = newSession;
   if (label) {

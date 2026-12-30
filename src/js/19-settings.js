@@ -45,8 +45,16 @@ async function updateApp(btn) {
 
 /* 設定 */
 const exportBackup = guard(async () => {
-  const t = readStore(''),
-    d = new Date(),
+  const t = readStore('');
+  /* 壊れたものを控えとして渡さないよう、開けることを確かめてから書き出す */
+  try {
+    await openEnvelope(JSON.parse(t), session.key);
+  } catch {
+    throw Error(
+      '保存されている中身を確認できなかったため、書き出していません。前のバックアップは消さないでください。',
+    );
+  }
+  const d = new Date(),
     z = v => String(v).padStart(2, '0'),
     name = `temoto-kinko-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.json`,
     f = new File([t], name, { type: 'application/json' });
@@ -65,7 +73,7 @@ const exportBackup = guard(async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 6e4);
   }
-  writeStore('-bk', Date.now());
+  tryStore('-bk', Date.now());
   revision++;
   toast('書き出しました。保存先にあるか確認してください。');
 });
@@ -198,7 +206,7 @@ function showSettings() {
                       const nf = new Map(folderMap);
                       for (const [p, v] of z.F) if (!nf.has(p) || nf.get(p).up < v.up) nf.set(p, v);
                       await commit([...m.values()], { label: 'バックアップの読み込み', folders: nf });
-                      writeStore('-ch', Date.now());
+                      tryStore('-ch', Date.now());
                       view.old = true;
                       returnToList();
                       toast(
@@ -268,17 +276,22 @@ function showSettings() {
             if (w) throw Error(w);
             await decryptVault(readStore(''), o.value);
             const salt = toBase64(randomBytes(16));
-            await commit(items, {
-              newSession: {
+            const newSession = {
                 key: await deriveKey(n.value, fromBase64(salt), KDF_ITERATIONS),
                 salt,
                 iter: KDF_ITERATIONS,
               },
-            });
+              content = packVault(items, folderMap, trashItems),
+              shape = v => JSON.stringify(packVault(v.items, v.F, v.T));
+            /* 本番の前に、新しいパスワードを一から使って開けることと、中身が同じことを確かめる */
+            const trial = await decryptVault(await encryptVault(newSession, content), n.value);
+            if (shape(trial) != shape(unpackVault(content)))
+              throw Error('確認に失敗したため、変更していません。今までのマスターパスワードで開きます。');
+            await commit(items, { newSession });
             saveImportDraft();
             if (bulkDraft?.dirty) saveBulkDraft();
             else bulkDraft = null;
-            writeStore('-ch', Date.now());
+            tryStore('-ch', Date.now());
             view.old = true;
             returnToList();
             toast('変更しました。バックアップも取り直してください。');

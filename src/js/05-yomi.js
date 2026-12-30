@@ -556,6 +556,11 @@ function predictYomi(name) {
   yomiCache.set(name, r);
   return r;
 }
+/* 並び替えに使うよみがな。一部しか読めなかった自動のよみがなは使わない */
+const sortYomi = (name, y = '') => {
+  const r = predictYomi(name);
+  return y && y != r.y ? y : r.ok ? r.y : '';
+};
 const effectiveYomi = x => x.yomi || predictYomi(x.name).y;
 /* 手で付けたよみがなか。予測と同じなら自動とみなし、名前と一緒に変える */
 const isManualYomi = (name, y) => !!y && y != predictYomi(name).y;

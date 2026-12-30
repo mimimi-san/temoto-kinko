@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aTsrdWG90e4o7v9XESR/StD7SiXnS67hEaG45+2Fte0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fkZxMvKfzlLYqBAqeUj+ufp2cgqxPGEirHMnivjpvdE='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1614,6 +1614,15 @@ body:has(#gate:not([hidden])) {
   border: 0;
   padding: 0;
 }
+.pg {
+  margin: 0;
+  padding: 14px 0 6px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.pg + .pick {
+  border-top: 0;
+}
 </style></head><body>
 <div id="gate" hidden><div class="pad">
 <svg viewBox="0 0 200 172" aria-hidden="true"><path d="M26 160h26v12H26zM148 160h26v12h-26z" fill="#1d1a12"/><rect x="10" y="4" width="180" height="158" rx="14" fill="#1d1a12"/><rect x="22" y="16" width="156" height="134" rx="7" fill="#fff7e0"/><path d="M178 16v134H29L178 16z" fill="#ead9a4"/><path d="M16 38h9v26h-9zM16 102h9v26h-9z" fill="#b07f00"/><circle cx="104" cy="86" r="46" fill="#b58a14"/><circle cx="100" cy="82" r="46" fill="#1d1a12"/><circle cx="100" cy="82" r="38" fill="none" stroke="#f4bd1a" stroke-width="7" stroke-dasharray="2 9.94"/><circle cx="100" cy="82" r="23" fill="#f4bd1a"/><path d="M97 44h6v34h-6z" fill="#fff7e0"/><circle cx="100" cy="82" r="8" fill="#1d1a12"/></svg>
@@ -1632,7 +1641,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 34,
+  APP_VERSION = 35,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -1713,17 +1722,25 @@ async function decryptVault(text, pw) {
   )
     throw Error('このアプリのバックアップではありません。');
   try {
-    const key = await deriveKey(pw, fromBase64(o.salt), o.iter),
-      d = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: fromBase64(o.iv), additionalData: authData(o) },
-        key,
-        fromBase64(o.data),
-      );
-    return { s: { key, salt: o.salt, iter: o.iter }, ...unpackVault(JSON.parse(textDecoder.decode(d))) };
+    const key = await deriveKey(pw, fromBase64(o.salt), o.iter);
+    return { s: { key, salt: o.salt, iter: o.iter }, ...(await openEnvelope(o, key)) };
   } catch {
     throw Error('開けませんでした。パスワードを確認してください。');
   }
 }
+/* 鍵が手元にあるときに中身を開く。書き換わっていたら失敗する */
+const openEnvelope = async (o, key) =>
+  unpackVault(
+    JSON.parse(
+      textDecoder.decode(
+        await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: fromBase64(o.iv), additionalData: authData(o) },
+          key,
+          fromBase64(o.data),
+        ),
+      ),
+    ),
+  );
 /* 保存前に復号して一致を確かめ、書いた後に読み戻す。だめなら元に戻す */
 async function encryptVerified(s, a) {
   const t = await encryptVault(s, a),
@@ -1737,12 +1754,62 @@ async function encryptVerified(s, a) {
     throw Error('暗号化の確認に失敗したため、保存していません。');
   return t;
 }
-function saveVault(t) {
+/**
+ * 金庫を書き込む。書く前に、今の中身を1つ前の控え（-prev）として残す。
+ * 途中で止まっても、新しいものか1つ前のもののどちらかは無傷で残る。
+ * @param replacePrevious マスターパスワードを変えたとき。前のパスワードで開ける控えを残さない
+ */
+/* この画面が最後に読み書きした中身。別の画面が先に保存したことに気づくため */
+let knownText = null;
+function saveVault(t, replacePrevious) {
   const old = readStore('');
-  writeStore('', t);
-  if (readStore('') !== t) {
-    if (old !== null) writeStore('', old);
-    throw Error('保存できませんでした。');
+  if (old !== null)
+    try {
+      writeStore('-prev', old);
+    } catch {
+      /* 控えの場所が足りないだけなら、本体の保存は続ける */
+      removeStore('-prev');
+    }
+  let ok = false;
+  try {
+    writeStore('', t);
+    ok = readStore('') === t;
+  } finally {
+    if (!ok && old !== null && readStore('') !== old) writeStore('', old);
+  }
+  if (!ok) throw Error('保存できませんでした。中身は元のままです。');
+  knownText = t;
+  if (replacePrevious) tryStore('-prev', t);
+}
+/* 日付などの、なくても困らない記録。失敗しても、済んだ保存まで失敗に見せない */
+const tryStore = (k, v) => {
+  try {
+    writeStore(k, v);
+  } catch {
+    try {
+      removeStore(k);
+    } catch {}
+  }
+};
+/* 金庫を開ける。本体が壊れていて、同じマスターパスワードで1つ前の控えが開けたら、控えから戻す */
+async function openStoredVault(pw) {
+  const main = readStore(''),
+    previous = readStore('-prev');
+  try {
+    const r = await decryptVault(main, pw);
+    knownText = main;
+    return r;
+  } catch (error) {
+    if (!previous || previous === main) throw error;
+    let r;
+    try {
+      r = await decryptVault(previous, pw);
+    } catch {
+      throw error;
+    }
+    writeStore('', previous);
+    knownText = previous;
+    return { ...r, recovered: true };
   }
 }
 
@@ -1833,14 +1900,19 @@ let session = null,
  */
 async function commit(next, { label, newSession = session, undoDraft, folders = folderMap, trash } = {}) {
   if (!newSession) throw Error('ロックされています。');
+  const before = session;
   folders = registerFolders(next, folders);
   const nextIds = new Set(next.map(x => x.id));
   trash ??= [...toTrash(items.filter(x => !nextIds.has(x.id))), ...trashItems];
   trash = dropExpired(trash).filter(d => !nextIds.has(d.x.id));
 
   const text = await encryptVerified(newSession, packVault(next, folders, trash));
-  if (!session) throw Error('ロックされたため保存していません。');
-  saveVault(text);
+  if (!session || session != before) throw Error('ロックされたため保存していません。');
+  /* ほかの画面が先に保存していたら、上書きして消さない */
+  const stored = readStore('');
+  if (stored !== null && stored !== knownText)
+    throw Error('別の画面で変更されたため、保存していません。開け直してください。');
+  saveVault(text, newSession != session);
 
   session = newSession;
   if (label) {
@@ -2044,18 +2116,20 @@ $('gform').onsubmit = async e => {
     if (w) return showGateError(w);
   }
   busy = true;
+  let recovered = false;
   const lb = $('gbtn').textContent;
   $('gbtn').disabled = true;
   $('gbtn').textContent = '処理中…';
   try {
     if (pendingRestore || readStore('')) {
       const src = pendingRestore || readStore(''),
-        r = await decryptVault(src, pw);
+        r = pendingRestore ? await decryptVault(src, pw) : await openStoredVault(pw);
       if (pendingRestore) {
         if (readStore('')) throw Error('別の画面ですでに金庫が作られています。開き直してください。');
         saveVault(src);
         pendingRestore = null;
       }
+      recovered = r.recovered;
       session = r.s;
       items = r.items;
       folderMap = r.F;
@@ -2084,6 +2158,12 @@ $('gform').onsubmit = async e => {
     $('app').hidden = false;
     lastActive = Date.now();
     showList();
+    if (recovered)
+      await showDialog(
+        '1つ前の状態で開きました',
+        '最後に保存した中身が壊れていたため、その1つ前の控えから戻しました。直前の変更が入っているか確かめて、バックアップを取り直してください。',
+        [['わかりました', true, 'main']],
+      );
   } catch (x) {
     $('gbtn').textContent = lb;
     showGateError(x.message || '失敗しました。');
@@ -2109,7 +2189,9 @@ $('wgo').onclick = () => {
   if (busy) return;
   if ($('wt').value.trim() != '消去') return toast('「消去」と入力してください。');
   if (isVolatile) memoryStore = {};
-  else for (const k of ['', '-bk', '-ch', '-draft', '-edit']) localStorage.removeItem(STORAGE_KEY + k);
+  else
+    for (const k of ['-prev', '', '-bk', '-ch', '-draft', '-edit', '-recent'])
+      localStorage.removeItem(STORAGE_KEY + k);
   lockVault();
   toast('金庫を消しました');
 };
@@ -2693,6 +2775,11 @@ function predictYomi(name) {
   yomiCache.set(name, r);
   return r;
 }
+/* 並び替えに使うよみがな。一部しか読めなかった自動のよみがなは使わない */
+const sortYomi = (name, y = '') => {
+  const r = predictYomi(name);
+  return y && y != r.y ? y : r.ok ? r.y : '';
+};
 const effectiveYomi = x => x.yomi || predictYomi(x.name).y;
 /* 手で付けたよみがなか。予測と同じなら自動とみなし、名前と一緒に変える */
 const isManualYomi = (name, y) => !!y && y != predictYomi(name).y;
@@ -3141,12 +3228,18 @@ function renderPage(t, back, tab, ...c) {
 
 /* ===== 08-common.js ===== */
 const normalizeText = s => s.normalize('NFKC').toLowerCase(),
-  compareByName = (a, b) => a.name.localeCompare(b.name, 'ja') || a.user.localeCompare(b.user, 'ja');
+  collator = new Intl.Collator('ja', { numeric: true }),
+  /* 英字や数字で始まる名前はそのまま、日本語の名前はよみがなで並べる。数字は大きさの順 */
+  sortKey = (name, yomi) => (/^[\x20-\x7e]/.test(name.normalize('NFKC')) ? name : yomi || name),
+  compareNames = (a, ya, b, yb) => collator.compare(sortKey(a, ya), sortKey(b, yb)) || collator.compare(a, b),
+  compareByName = (a, b) =>
+    compareNames(a.name, sortYomi(a.name, a.yomi), b.name, sortYomi(b.name, b.yomi)) ||
+    collator.compare(a.user, b.user);
 const comparePaths = (a, b) => {
     const x = a.split(PATH_SEPARATOR),
       y = b.split(PATH_SEPARATOR);
     for (let i = 0; i < x.length && i < y.length; i++) {
-      const c = x[i].localeCompare(y[i], 'ja');
+      const c = compareNames(x[i], sortYomi(x[i]), y[i], sortYomi(y[i]));
       if (c) return c;
     }
     return x.length - y.length;
@@ -3347,7 +3440,7 @@ const SITE_SUGGESTIONS = {
   こなすて: 'https://p.eagate.573.jp/',
 };
 const markChanged = () => {
-  writeStore('-ch', Date.now());
+  tryStore('-ch', Date.now());
   revision++;
 };
 const trashIcon = () => {
@@ -3376,19 +3469,46 @@ const linkIds = x => (x.links || '').split(',').filter(Boolean),
     );
 /* アカウントを選ぶ画面。よく連携に使われるものを上に出す */
 const COMMON_LOGIN_ACCOUNTS =
-  /google|gmail|twitter|^x$|apple|line|facebook|yahoo|ヤフー|グーグル|ツイッター|microsoft|discord|github/i;
-function pickAccounts(msg, sub, current, excluded) {
+    /(^|[^a-z])(google|gmail|twitter|apple(\s*id)?|line|facebook|yahoo|microsoft|discord|github)([^a-z]|$)|^x$|ヤフー|グーグル|ツイッター/i,
+  RECENT_LIMIT = 5;
+/* 連携先に最近選んだもの。覚えるのは中身と関係のない番号だけ */
+const recentAccounts = () => (readStore('-recent') || '').split(',').filter(Boolean),
+  rememberAccounts = ids => {
+    if (!ids.length) return;
+    tryStore('-recent', [...new Set([...ids, ...recentAccounts()])].slice(0, 20).join(','));
+  };
+async function pickAccounts(msg, sub, current, excluded) {
   const selectedIds = new Set(current),
-    used = new Set(items.flatMap(linkIds)),
-    rank = x =>
-      selectedIds.has(x.id)
-        ? 0
-        : used.has(x.id)
-          ? 1
-          : COMMON_LOGIN_ACCOUNTS.test(x.name) || COMMON_LOGIN_ACCOUNTS.test(leafName(x.folder))
-            ? 2
-            : 3,
-    all = items.filter(x => !excluded.has(x.id)).sort((a, b) => rank(a) - rank(b) || compareByName(a, b)),
+    useCount = new Map(),
+    rest = new Set(items.filter(x => !excluded.has(x.id)).sort(compareByName)),
+    /* 上の見出しに入れたものは、下の見出しには出さない */
+    take = list => {
+      list.forEach(x => rest.delete(x));
+      return list;
+    };
+  for (const id of items.flatMap(linkIds)) useCount.set(id, (useCount.get(id) || 0) + 1);
+  const chosen = take([...rest].filter(x => selectedIds.has(x.id))),
+    recent = take(
+      recentAccounts()
+        .map(id => [...rest].find(x => x.id == id))
+        .filter(Boolean)
+        .slice(0, RECENT_LIMIT),
+    ),
+    /* 多くのものが連携しているほど上。次に、ログインによく使われるサービス */
+    common = take([
+      ...take([...rest].filter(x => useCount.has(x.id))).sort(
+        (a, b) => useCount.get(b.id) - useCount.get(a.id),
+      ),
+      ...[...rest].filter(
+        x => COMMON_LOGIN_ACCOUNTS.test(x.name) || COMMON_LOGIN_ACCOUNTS.test(leafName(x.folder)),
+      ),
+    ]),
+    groups = [
+      ['選んでいるもの', chosen],
+      ['最近選んだもの', recent],
+      ['よく使われるもの', common],
+      ['そのほか', [...rest]],
+    ].filter(([, a]) => a.length),
     searchBox = el('input', {
       id: 'pq',
       type: 'search',
@@ -3399,32 +3519,41 @@ function pickAccounts(msg, sub, current, excluded) {
     }),
     listBox = el('div', { class: 'plist' }),
     draw = () => {
-      const a = all.filter(x => !searchBox.value.trim() || matchesQuery(x, searchBox.value));
+      const found = groups
+        .map(([title, a]) => [
+          title,
+          a.filter(x => !searchBox.value.trim() || matchesQuery(x, searchBox.value)),
+        ])
+        .filter(([, a]) => a.length);
+      const pickRow = x => {
+        const c = el('input', {
+          type: 'checkbox',
+          checked: selectedIds.has(x.id),
+          onchange: () => (c.checked ? selectedIds.add(x.id) : selectedIds.delete(x.id)),
+        });
+        return el(
+          'label',
+          { class: 'pick' },
+          c,
+          el(
+            'span',
+            {},
+            el('b', {}, x.name),
+            el('small', {}, [x.folder, x.user || x.lid || x.mail || x.uname].filter(Boolean).join(' / ')),
+          ),
+        );
+      };
       listBox.replaceChildren(
-        ...a.map(x => {
-          const c = el('input', {
-            type: 'checkbox',
-            checked: selectedIds.has(x.id),
-            onchange: () => (c.checked ? selectedIds.add(x.id) : selectedIds.delete(x.id)),
-          });
-          return el(
-            'label',
-            { class: 'pick' },
-            c,
-            el(
-              'span',
-              {},
-              el('b', {}, x.name),
-              el('small', {}, [x.folder, x.user || x.lid || x.mail || x.uname].filter(Boolean).join(' / ')),
-            ),
-          );
-        }),
-        ...(a.length ? [] : [el('p', { class: 'mut' }, '見つかりません。')]),
+        ...found.flatMap(([title, a]) => [
+          ...(groups.length > 1 ? [el('h3', { class: 'pg' }, title)] : []),
+          ...a.map(pickRow),
+        ]),
+        ...(found.length ? [] : [el('p', { class: 'mut' }, '見つかりません。')]),
       );
     };
   searchBox.oninput = draw;
   draw();
-  return showDialog(
+  const picked = await showDialog(
     msg,
     sub,
     [
@@ -3433,6 +3562,8 @@ function pickAccounts(msg, sub, current, excluded) {
     ],
     [searchBox, listBox],
   );
+  if (picked && session) rememberAccounts(picked.filter(id => !current.includes(id)));
+  return picked;
 }
 const askYomiChange = (name, old) => {
   const v = predictYomi(name).y;
@@ -7217,6 +7348,7 @@ function showHelp() {
         ],
         ...toList,
         [
+          '下のほうを見ているときは、画面の上の黄色い帯を押すと、一番上に戻ります。どの画面でも使えます。',
           'ひらがなでもカタカナでも見つかります。「Twitter」は「ついったー」でも出ます。',
           'ID・メールアドレス・電話番号・サイト・フォルダの名前でも探せます。',
           '読み方が違うときは、編集の「ほかの項目」で「よみがな」を直せます。',
@@ -7562,8 +7694,16 @@ async function updateApp(btn) {
 
 /* 設定 */
 const exportBackup = guard(async () => {
-  const t = readStore(''),
-    d = new Date(),
+  const t = readStore('');
+  /* 壊れたものを控えとして渡さないよう、開けることを確かめてから書き出す */
+  try {
+    await openEnvelope(JSON.parse(t), session.key);
+  } catch {
+    throw Error(
+      '保存されている中身を確認できなかったため、書き出していません。前のバックアップは消さないでください。',
+    );
+  }
+  const d = new Date(),
     z = v => String(v).padStart(2, '0'),
     name = `temoto-kinko-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.json`,
     f = new File([t], name, { type: 'application/json' });
@@ -7582,7 +7722,7 @@ const exportBackup = guard(async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 6e4);
   }
-  writeStore('-bk', Date.now());
+  tryStore('-bk', Date.now());
   revision++;
   toast('書き出しました。保存先にあるか確認してください。');
 });
@@ -7715,7 +7855,7 @@ function showSettings() {
                       const nf = new Map(folderMap);
                       for (const [p, v] of z.F) if (!nf.has(p) || nf.get(p).up < v.up) nf.set(p, v);
                       await commit([...m.values()], { label: 'バックアップの読み込み', folders: nf });
-                      writeStore('-ch', Date.now());
+                      tryStore('-ch', Date.now());
                       view.old = true;
                       returnToList();
                       toast(
@@ -7785,17 +7925,22 @@ function showSettings() {
             if (w) throw Error(w);
             await decryptVault(readStore(''), o.value);
             const salt = toBase64(randomBytes(16));
-            await commit(items, {
-              newSession: {
+            const newSession = {
                 key: await deriveKey(n.value, fromBase64(salt), KDF_ITERATIONS),
                 salt,
                 iter: KDF_ITERATIONS,
               },
-            });
+              content = packVault(items, folderMap, trashItems),
+              shape = v => JSON.stringify(packVault(v.items, v.F, v.T));
+            /* 本番の前に、新しいパスワードを一から使って開けることと、中身が同じことを確かめる */
+            const trial = await decryptVault(await encryptVault(newSession, content), n.value);
+            if (shape(trial) != shape(unpackVault(content)))
+              throw Error('確認に失敗したため、変更していません。今までのマスターパスワードで開きます。');
+            await commit(items, { newSession });
             saveImportDraft();
             if (bulkDraft?.dirty) saveBulkDraft();
             else bulkDraft = null;
-            writeStore('-ch', Date.now());
+            tryStore('-ch', Date.now());
             view.old = true;
             returnToList();
             toast('変更しました。バックアップも取り直してください。');
@@ -8090,6 +8235,31 @@ scroller.addEventListener(
   },
   { passive: true },
 );
+/* 上の黄色い帯を押すと、一番上へ戻る。時計の部分はiPhoneが受け取り、アプリには届かないので、そのすぐ下で受ける。
+   長い距離を一気に流すと酔うので、近くまで飛んでから短く動かす。入力中は、書いている欄を見失わないよう動かさない */
+{
+  const band = document.querySelector('header');
+  let press = null;
+  /* 入力中かどうかは、押した瞬間に見る。指を離すころには欄の選択が外れていることがある */
+  band.addEventListener('pointerdown', e => {
+    press =
+      e.target.closest('button') || isTextField(document.activeElement)
+        ? null
+        : { x: e.clientX, y: e.clientY, at: Date.now() };
+  });
+  band.addEventListener('pointerup', e => {
+    const p = press;
+    press = null;
+    if (!p || Date.now() - p.at > 500 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return;
+    if (scroller.scrollTop < 1) return;
+    const from = view;
+    stopMomentum();
+    scroller.scrollTop = Math.min(scroller.scrollTop, scroller.clientHeight * 0.5);
+    setTimeout(() => {
+      if (view == from) glide(scroller, 0);
+    }, 100);
+  });
+}
 /* 左端から右へ払うと、戻る。ホーム画面から開いたときだけ（Safariでは、ブラウザの戻る操作とぶつかる） */
 {
   let from = null;
@@ -8137,6 +8307,8 @@ for (const id of ['mp', 'mp2']) {
   input.replaceWith(spot);
   spot.replaceWith(withClearButton(input, { what: 'マスターパスワード' }));
 }
+/* 本体だけがなくなっていたら、1つ前の控えを使う */
+if (!readStore('') && readStore('-prev')) tryStore('', readStore('-prev'));
 /* 自動ロック */
 const isIdleTooLong = () => {
   const d = Date.now() - lastActive;

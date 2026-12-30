@@ -1,10 +1,16 @@
 const normalizeText = s => s.normalize('NFKC').toLowerCase(),
-  compareByName = (a, b) => a.name.localeCompare(b.name, 'ja') || a.user.localeCompare(b.user, 'ja');
+  collator = new Intl.Collator('ja', { numeric: true }),
+  /* 英字や数字で始まる名前はそのまま、日本語の名前はよみがなで並べる。数字は大きさの順 */
+  sortKey = (name, yomi) => (/^[\x20-\x7e]/.test(name.normalize('NFKC')) ? name : yomi || name),
+  compareNames = (a, ya, b, yb) => collator.compare(sortKey(a, ya), sortKey(b, yb)) || collator.compare(a, b),
+  compareByName = (a, b) =>
+    compareNames(a.name, sortYomi(a.name, a.yomi), b.name, sortYomi(b.name, b.yomi)) ||
+    collator.compare(a.user, b.user);
 const comparePaths = (a, b) => {
     const x = a.split(PATH_SEPARATOR),
       y = b.split(PATH_SEPARATOR);
     for (let i = 0; i < x.length && i < y.length; i++) {
-      const c = x[i].localeCompare(y[i], 'ja');
+      const c = compareNames(x[i], sortYomi(x[i]), y[i], sortYomi(y[i]));
       if (c) return c;
     }
     return x.length - y.length;
@@ -205,7 +211,7 @@ const SITE_SUGGESTIONS = {
   こなすて: 'https://p.eagate.573.jp/',
 };
 const markChanged = () => {
-  writeStore('-ch', Date.now());
+  tryStore('-ch', Date.now());
   revision++;
 };
 const trashIcon = () => {
@@ -234,19 +240,46 @@ const linkIds = x => (x.links || '').split(',').filter(Boolean),
     );
 /* アカウントを選ぶ画面。よく連携に使われるものを上に出す */
 const COMMON_LOGIN_ACCOUNTS =
-  /google|gmail|twitter|^x$|apple|line|facebook|yahoo|ヤフー|グーグル|ツイッター|microsoft|discord|github/i;
-function pickAccounts(msg, sub, current, excluded) {
+    /(^|[^a-z])(google|gmail|twitter|apple(\s*id)?|line|facebook|yahoo|microsoft|discord|github)([^a-z]|$)|^x$|ヤフー|グーグル|ツイッター/i,
+  RECENT_LIMIT = 5;
+/* 連携先に最近選んだもの。覚えるのは中身と関係のない番号だけ */
+const recentAccounts = () => (readStore('-recent') || '').split(',').filter(Boolean),
+  rememberAccounts = ids => {
+    if (!ids.length) return;
+    tryStore('-recent', [...new Set([...ids, ...recentAccounts()])].slice(0, 20).join(','));
+  };
+async function pickAccounts(msg, sub, current, excluded) {
   const selectedIds = new Set(current),
-    used = new Set(items.flatMap(linkIds)),
-    rank = x =>
-      selectedIds.has(x.id)
-        ? 0
-        : used.has(x.id)
-          ? 1
-          : COMMON_LOGIN_ACCOUNTS.test(x.name) || COMMON_LOGIN_ACCOUNTS.test(leafName(x.folder))
-            ? 2
-            : 3,
-    all = items.filter(x => !excluded.has(x.id)).sort((a, b) => rank(a) - rank(b) || compareByName(a, b)),
+    useCount = new Map(),
+    rest = new Set(items.filter(x => !excluded.has(x.id)).sort(compareByName)),
+    /* 上の見出しに入れたものは、下の見出しには出さない */
+    take = list => {
+      list.forEach(x => rest.delete(x));
+      return list;
+    };
+  for (const id of items.flatMap(linkIds)) useCount.set(id, (useCount.get(id) || 0) + 1);
+  const chosen = take([...rest].filter(x => selectedIds.has(x.id))),
+    recent = take(
+      recentAccounts()
+        .map(id => [...rest].find(x => x.id == id))
+        .filter(Boolean)
+        .slice(0, RECENT_LIMIT),
+    ),
+    /* 多くのものが連携しているほど上。次に、ログインによく使われるサービス */
+    common = take([
+      ...take([...rest].filter(x => useCount.has(x.id))).sort(
+        (a, b) => useCount.get(b.id) - useCount.get(a.id),
+      ),
+      ...[...rest].filter(
+        x => COMMON_LOGIN_ACCOUNTS.test(x.name) || COMMON_LOGIN_ACCOUNTS.test(leafName(x.folder)),
+      ),
+    ]),
+    groups = [
+      ['選んでいるもの', chosen],
+      ['最近選んだもの', recent],
+      ['よく使われるもの', common],
+      ['そのほか', [...rest]],
+    ].filter(([, a]) => a.length),
     searchBox = el('input', {
       id: 'pq',
       type: 'search',
@@ -257,32 +290,41 @@ function pickAccounts(msg, sub, current, excluded) {
     }),
     listBox = el('div', { class: 'plist' }),
     draw = () => {
-      const a = all.filter(x => !searchBox.value.trim() || matchesQuery(x, searchBox.value));
+      const found = groups
+        .map(([title, a]) => [
+          title,
+          a.filter(x => !searchBox.value.trim() || matchesQuery(x, searchBox.value)),
+        ])
+        .filter(([, a]) => a.length);
+      const pickRow = x => {
+        const c = el('input', {
+          type: 'checkbox',
+          checked: selectedIds.has(x.id),
+          onchange: () => (c.checked ? selectedIds.add(x.id) : selectedIds.delete(x.id)),
+        });
+        return el(
+          'label',
+          { class: 'pick' },
+          c,
+          el(
+            'span',
+            {},
+            el('b', {}, x.name),
+            el('small', {}, [x.folder, x.user || x.lid || x.mail || x.uname].filter(Boolean).join(' / ')),
+          ),
+        );
+      };
       listBox.replaceChildren(
-        ...a.map(x => {
-          const c = el('input', {
-            type: 'checkbox',
-            checked: selectedIds.has(x.id),
-            onchange: () => (c.checked ? selectedIds.add(x.id) : selectedIds.delete(x.id)),
-          });
-          return el(
-            'label',
-            { class: 'pick' },
-            c,
-            el(
-              'span',
-              {},
-              el('b', {}, x.name),
-              el('small', {}, [x.folder, x.user || x.lid || x.mail || x.uname].filter(Boolean).join(' / ')),
-            ),
-          );
-        }),
-        ...(a.length ? [] : [el('p', { class: 'mut' }, '見つかりません。')]),
+        ...found.flatMap(([title, a]) => [
+          ...(groups.length > 1 ? [el('h3', { class: 'pg' }, title)] : []),
+          ...a.map(pickRow),
+        ]),
+        ...(found.length ? [] : [el('p', { class: 'mut' }, '見つかりません。')]),
       );
     };
   searchBox.oninput = draw;
   draw();
-  return showDialog(
+  const picked = await showDialog(
     msg,
     sub,
     [
@@ -291,6 +333,8 @@ function pickAccounts(msg, sub, current, excluded) {
     ],
     [searchBox, listBox],
   );
+  if (picked && session) rememberAccounts(picked.filter(id => !current.includes(id)));
+  return picked;
 }
 const askYomiChange = (name, old) => {
   const v = predictYomi(name).y;

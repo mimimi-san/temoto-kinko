@@ -3,7 +3,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 34,
+  APP_VERSION = 35,
   APP_DATE = '2026年12月30日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -84,17 +84,25 @@ async function decryptVault(text, pw) {
   )
     throw Error('このアプリのバックアップではありません。');
   try {
-    const key = await deriveKey(pw, fromBase64(o.salt), o.iter),
-      d = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: fromBase64(o.iv), additionalData: authData(o) },
-        key,
-        fromBase64(o.data),
-      );
-    return { s: { key, salt: o.salt, iter: o.iter }, ...unpackVault(JSON.parse(textDecoder.decode(d))) };
+    const key = await deriveKey(pw, fromBase64(o.salt), o.iter);
+    return { s: { key, salt: o.salt, iter: o.iter }, ...(await openEnvelope(o, key)) };
   } catch {
     throw Error('開けませんでした。パスワードを確認してください。');
   }
 }
+/* 鍵が手元にあるときに中身を開く。書き換わっていたら失敗する */
+const openEnvelope = async (o, key) =>
+  unpackVault(
+    JSON.parse(
+      textDecoder.decode(
+        await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: fromBase64(o.iv), additionalData: authData(o) },
+          key,
+          fromBase64(o.data),
+        ),
+      ),
+    ),
+  );
 /* 保存前に復号して一致を確かめ、書いた後に読み戻す。だめなら元に戻す */
 async function encryptVerified(s, a) {
   const t = await encryptVault(s, a),
@@ -108,11 +116,61 @@ async function encryptVerified(s, a) {
     throw Error('暗号化の確認に失敗したため、保存していません。');
   return t;
 }
-function saveVault(t) {
+/**
+ * 金庫を書き込む。書く前に、今の中身を1つ前の控え（-prev）として残す。
+ * 途中で止まっても、新しいものか1つ前のもののどちらかは無傷で残る。
+ * @param replacePrevious マスターパスワードを変えたとき。前のパスワードで開ける控えを残さない
+ */
+/* この画面が最後に読み書きした中身。別の画面が先に保存したことに気づくため */
+let knownText = null;
+function saveVault(t, replacePrevious) {
   const old = readStore('');
-  writeStore('', t);
-  if (readStore('') !== t) {
-    if (old !== null) writeStore('', old);
-    throw Error('保存できませんでした。');
+  if (old !== null)
+    try {
+      writeStore('-prev', old);
+    } catch {
+      /* 控えの場所が足りないだけなら、本体の保存は続ける */
+      removeStore('-prev');
+    }
+  let ok = false;
+  try {
+    writeStore('', t);
+    ok = readStore('') === t;
+  } finally {
+    if (!ok && old !== null && readStore('') !== old) writeStore('', old);
+  }
+  if (!ok) throw Error('保存できませんでした。中身は元のままです。');
+  knownText = t;
+  if (replacePrevious) tryStore('-prev', t);
+}
+/* 日付などの、なくても困らない記録。失敗しても、済んだ保存まで失敗に見せない */
+const tryStore = (k, v) => {
+  try {
+    writeStore(k, v);
+  } catch {
+    try {
+      removeStore(k);
+    } catch {}
+  }
+};
+/* 金庫を開ける。本体が壊れていて、同じマスターパスワードで1つ前の控えが開けたら、控えから戻す */
+async function openStoredVault(pw) {
+  const main = readStore(''),
+    previous = readStore('-prev');
+  try {
+    const r = await decryptVault(main, pw);
+    knownText = main;
+    return r;
+  } catch (error) {
+    if (!previous || previous === main) throw error;
+    let r;
+    try {
+      r = await decryptVault(previous, pw);
+    } catch {
+      throw error;
+    }
+    writeStore('', previous);
+    knownText = previous;
+    return { ...r, recovered: true };
   }
 }

@@ -74,18 +74,20 @@ $('gform').onsubmit = async e => {
     if (w) return showGateError(w);
   }
   busy = true;
+  let recovered = false;
   const lb = $('gbtn').textContent;
   $('gbtn').disabled = true;
   $('gbtn').textContent = '処理中…';
   try {
     if (pendingRestore || readStore('')) {
       const src = pendingRestore || readStore(''),
-        r = await decryptVault(src, pw);
+        r = pendingRestore ? await decryptVault(src, pw) : await openStoredVault(pw);
       if (pendingRestore) {
         if (readStore('')) throw Error('別の画面ですでに金庫が作られています。開き直してください。');
         saveVault(src);
         pendingRestore = null;
       }
+      recovered = r.recovered;
       session = r.s;
       items = r.items;
       folderMap = r.F;
@@ -114,6 +116,12 @@ $('gform').onsubmit = async e => {
     $('app').hidden = false;
     lastActive = Date.now();
     showList();
+    if (recovered)
+      await showDialog(
+        '1つ前の状態で開きました',
+        '最後に保存した中身が壊れていたため、その1つ前の控えから戻しました。直前の変更が入っているか確かめて、バックアップを取り直してください。',
+        [['わかりました', true, 'main']],
+      );
   } catch (x) {
     $('gbtn').textContent = lb;
     showGateError(x.message || '失敗しました。');
@@ -139,7 +147,9 @@ $('wgo').onclick = () => {
   if (busy) return;
   if ($('wt').value.trim() != '消去') return toast('「消去」と入力してください。');
   if (isVolatile) memoryStore = {};
-  else for (const k of ['', '-bk', '-ch', '-draft', '-edit']) localStorage.removeItem(STORAGE_KEY + k);
+  else
+    for (const k of ['-prev', '', '-bk', '-ch', '-draft', '-edit', '-recent'])
+      localStorage.removeItem(STORAGE_KEY + k);
   lockVault();
   toast('金庫を消しました');
 };

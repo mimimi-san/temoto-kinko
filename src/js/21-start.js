@@ -5,6 +5,8 @@ for (const id of ['mp', 'mp2']) {
   input.replaceWith(spot);
   spot.replaceWith(withClearButton(input, { what: 'マスターパスワード' }));
 }
+/* 本体だけがなくなっていたら、1つ前の控えを使う */
+if (!readStore('') && readStore('-prev')) tryStore('', readStore('-prev'));
 /* 自動ロック */
 const isIdleTooLong = () => {
   const d = Date.now() - lastActive;

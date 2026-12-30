@@ -249,6 +249,31 @@ scroller.addEventListener(
   },
   { passive: true },
 );
+/* 上の黄色い帯を押すと、一番上へ戻る。時計の部分はiPhoneが受け取り、アプリには届かないので、そのすぐ下で受ける。
+   長い距離を一気に流すと酔うので、近くまで飛んでから短く動かす。入力中は、書いている欄を見失わないよう動かさない */
+{
+  const band = document.querySelector('header');
+  let press = null;
+  /* 入力中かどうかは、押した瞬間に見る。指を離すころには欄の選択が外れていることがある */
+  band.addEventListener('pointerdown', e => {
+    press =
+      e.target.closest('button') || isTextField(document.activeElement)
+        ? null
+        : { x: e.clientX, y: e.clientY, at: Date.now() };
+  });
+  band.addEventListener('pointerup', e => {
+    const p = press;
+    press = null;
+    if (!p || Date.now() - p.at > 500 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return;
+    if (scroller.scrollTop < 1) return;
+    const from = view;
+    stopMomentum();
+    scroller.scrollTop = Math.min(scroller.scrollTop, scroller.clientHeight * 0.5);
+    setTimeout(() => {
+      if (view == from) glide(scroller, 0);
+    }, 100);
+  });
+}
 /* 左端から右へ払うと、戻る。ホーム画面から開いたときだけ（Safariでは、ブラウザの戻る操作とぶつかる） */
 {
   let from = null;
