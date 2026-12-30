@@ -170,7 +170,8 @@ function fitToKeyboard() {
     fitToKeyboard.on = false;
     R.removeProperty('--vh');
     if (visualView.offsetTop < 1 || d <= 100) R.removeProperty('--vt');
-    if (d <= 100 && scrollY) scrollTo(0, 0);
+    if (d <= 100 && scrollY != (statusTap.on ? statusTap.offset : 0))
+      scrollTo(0, statusTap.on ? statusTap.offset : 0);
   }
 }
 if (visualView) {
@@ -249,8 +250,100 @@ scroller.addEventListener(
   },
   { passive: true },
 );
-/* 上の黄色い帯を押すと、一番上へ戻る。時計の部分はiPhoneが受け取り、アプリには届かないので、そのすぐ下で受ける。
-   長い距離を一気に流すと酔うので、近くまで飛んでから短く動かす。入力中は、書いている欄を見失わないよう動かさない */
+/* 一番上へ戻る。動きは付けず、すぐ切り替える */
+function jumpToTop() {
+  if (!session || !$('dlg').hidden || scroller.scrollTop < 1) return;
+  stopMomentum();
+  scroller.scrollTop = 0;
+}
+/* 時計のあたりを押すと、一番上へ戻る（ホーム画面から開いたiPhoneだけ）。
+   押したことはアプリに届かず、iPhoneはページ全体を一番上へ戻そうとするだけ。
+   そこで、ページ全体を見えない分だけ下げておき、勝手に0へ戻ったら押されたとみなす */
+const statusTap = {
+  offset: 8,
+  allowed: false,
+  on: false,
+  quietUntil: 0,
+  touching: false,
+  lastTouch: 0,
+  stuck: 0,
+  start: null,
+  /* 金庫を開けていて、入力中でないときだけ使う。入力中はキーボードの動きに影響しないよう元の形にする */
+  sync() {
+    const on = this.allowed && !!session && !document.body.classList.contains('kb');
+    if (on == this.on) return;
+    this.on = on;
+    document.documentElement.classList.toggle('tap', on);
+    this.quiet(600);
+    if (on) this.reset();
+    else scrollTo(0, 0);
+  },
+  /* 向きを変えたときなど、押していないのに位置がずれる間は見張りを休む */
+  quiet(ms) {
+    this.quietUntil = Date.now() + ms;
+    setTimeout(() => this.reset(), ms - 100);
+  },
+  disable() {
+    this.allowed = false;
+    this.sync();
+    tryStore('-tap', 'off');
+  },
+  reset() {
+    if (this.on && !this.touching && !fitToKeyboard.on && Math.abs(scrollY - this.offset) > 0.5)
+      scrollTo(0, this.offset);
+  },
+};
+statusTap.allowed = isIOS && isStandalone() && readStore('-tap') != 'off';
+if (statusTap.allowed) {
+  let settle = 0;
+  addEventListener(
+    'scroll',
+    e => {
+      if (e.target != document || !statusTap.on) return;
+      const now = Date.now(),
+        idle = !statusTap.touching && now - statusTap.lastTouch > 400 && now > statusTap.quietUntil;
+      if (idle && scrollY < 1 && !fitToKeyboard.on && !isTextField(document.activeElement)) jumpToTop();
+      clearTimeout(settle);
+      settle = setTimeout(() => statusTap.reset(), 120);
+    },
+    { passive: true, capture: true },
+  );
+  document.addEventListener(
+    'touchstart',
+    e => {
+      const t = e.touches[0];
+      statusTap.touching = true;
+      statusTap.start =
+        e.touches.length == 1 && scroller.contains(e.target) && !e.target.closest('input,textarea,select')
+          ? { y: t.clientY, x: t.clientX, top: scroller.scrollTop }
+          : null;
+    },
+    { passive: true, capture: true },
+  );
+  const end = e => {
+    if (e.touches.length) return;
+    statusTap.touching = false;
+    statusTap.lastTouch = Date.now();
+    setTimeout(() => statusTap.reset(), 500);
+    /* 念のため: 払っても一覧が動かないことが続いたら、この仕組みがじゃまをしているとみて止める */
+    const from = statusTap.start,
+      t = e.changedTouches[0];
+    if (!from || e.type != 'touchend') return;
+    const d = from.y - t.clientY,
+      room = d > 0 ? scroller.scrollHeight - scroller.clientHeight - from.top : from.top;
+    if (Math.abs(d) < 60 || Math.abs(t.clientX - from.x) > 40 || room < 30) return;
+    statusTap.stuck = Math.abs(scroller.scrollTop - from.top) < 1 ? statusTap.stuck + 1 : 0;
+    if (statusTap.stuck >= 2) statusTap.disable();
+  };
+  document.addEventListener('touchend', end, { passive: true, capture: true });
+  document.addEventListener('touchcancel', end, { passive: true, capture: true });
+  const watch = new MutationObserver(() => statusTap.sync());
+  watch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  watch.observe($('app'), { attributes: true, attributeFilter: ['hidden'] });
+  addEventListener('resize', () => statusTap.on && statusTap.quiet(600));
+  document.addEventListener('visibilitychange', () => statusTap.on && statusTap.quiet(600));
+}
+/* 時計のすぐ下の黄色い帯でも、同じように戻る */
 {
   const band = document.querySelector('header');
   let press = null;
@@ -264,14 +357,7 @@ scroller.addEventListener(
   band.addEventListener('pointerup', e => {
     const p = press;
     press = null;
-    if (!p || Date.now() - p.at > 500 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return;
-    if (scroller.scrollTop < 1) return;
-    const from = view;
-    stopMomentum();
-    scroller.scrollTop = Math.min(scroller.scrollTop, scroller.clientHeight * 0.5);
-    setTimeout(() => {
-      if (view == from) glide(scroller, 0);
-    }, 100);
+    if (p && Date.now() - p.at < 500 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) jumpToTop();
   });
 }
 /* 左端から右へ払うと、戻る。ホーム画面から開いたときだけ（Safariでは、ブラウザの戻る操作とぶつかる） */

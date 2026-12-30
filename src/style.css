@@ -1614,3 +1614,16 @@ body:has(#gate:not([hidden])) {
 .pg + .pick {
   border-top: 0;
 }
+/* 時計のあたりを押したことに気づくため、ページ全体を見えない分だけ動けるようにする。
+   見える部品は全部固定してあるので、画面は動かない */
+html.tap {
+  height: calc(100% + 8px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+html.tap::-webkit-scrollbar {
+  display: none;
+}
+html.tap :is(header, #tabs) {
+  touch-action: none;
+}
