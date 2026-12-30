@@ -115,6 +115,8 @@ $('gform').onsubmit = async e => {
     $('mp').value = $('mp2').value = '';
     $('gate').hidden = true;
     $('app').hidden = false;
+    if (canAnimate())
+      $('app').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
     lastActive = Date.now();
     showList();
     if (recovered)

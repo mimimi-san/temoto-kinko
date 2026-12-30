@@ -1654,13 +1654,13 @@ html.tap :is(header, #tabs) {
   pointer-events: none;
 }
 .an #dlg {
-  animation: fade 0.18s both;
+  animation: fade 0.24s both;
 }
 .an #dlg.menu > div {
-  animation: rise 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: rise 0.38s cubic-bezier(0.36, 0.66, 0.04, 1) both;
 }
 .an #dlg:not(.menu) > div {
-  animation: pop 0.2s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: pop 0.26s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 .an :is(#toast, #snack) {
   animation: lift 0.2s ease-out both;
@@ -1691,4 +1691,42 @@ html.tap :is(header, #tabs) {
   inset: 0;
   z-index: -1;
   background: linear-gradient(transparent, #0008 72px);
+}
+/* 選んでいるタブの印。動く間だけ、本物の印を消して代わりに動かす */
+#tabs {
+  position: relative;
+}
+#tabs > button {
+  z-index: 1;
+}
+.tpill {
+  position: absolute;
+  background: var(--y);
+  border-radius: 999px;
+}
+#tabs.tm [aria-current] .li {
+  background: none;
+  color: inherit;
+}
+#tabs.tm .tn .li {
+  color: var(--k);
+}
+/* 押したときに少し沈み、離すとゆっくり戻る */
+.an button {
+  transition:
+    transform 0.25s cubic-bezier(0.36, 0.66, 0.04, 1),
+    opacity 0.2s,
+    background-color 0.2s;
+}
+.an button:not(:disabled):active {
+  transform: scale(0.97);
+  opacity: 0.75;
+  transition-duration: 0.06s;
+}
+/* タブは、印の位置を測るので縮めない */
+.an #tabs [data-t]:active {
+  transform: none;
+}
+.an :is(.row, .mi, .fc):active {
+  transform: scale(0.985);
 }

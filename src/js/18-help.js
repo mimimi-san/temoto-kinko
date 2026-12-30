@@ -131,8 +131,8 @@ function showHelp() {
     return x;
   };
   const group = t => el('h3', { class: 'hg' }, t),
-    toList = ['一覧を開く', () => switchTab('list')],
-    toSettings = ['設定を開く', () => switchTab('set')];
+    toList = ['一覧を開く', () => goTab('list')],
+    toSettings = ['設定を開く', () => goTab('set')];
   loadHelpState();
   const y = helpState.y;
   renderPage(
@@ -213,7 +213,7 @@ function showHelp() {
           ['「追加する」を押します。', two(bt('元に戻す'), mk(bt('5件を追加する', 'main')))],
         ],
         '取り込みを開く',
-        () => switchTab('imp'),
+        () => goTab('imp'),
         [
           '決まった書き方にそろえなくても、いろいろな書き方を読み取れます。読み取れる例は、すぐ下の「取り込める書き方」にあります。',
           'いらない行は「使わない」を選びます。1件まるごといらないときは「削除」を押します。',
@@ -225,7 +225,7 @@ function showHelp() {
         'メモの書き方は、人によって違っていて大丈夫です。たとえば次の3つは、どれもそのまま読み取れます。混ざっていても構いません。',
         FORMAT_EXAMPLES.map(([title, text]) => [title, el('pre', {}, text)]),
         '取り込みを開く',
-        () => switchTab('imp'),
+        () => goTab('imp'),
         [
           '1件ごとに、空の行を1つ入れてください。空の行がないと、1件につながることがあります。',
           '1行目は、サイトやアプリの名前にしてください。',

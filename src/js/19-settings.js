@@ -187,20 +187,6 @@ function showSettings() {
       ),
     );
   markMotion();
-  /* 時計を押す機能は手元のiPhoneでしか確かめられないので、何が起きたかを見られるようにする */
-  const tapLog = el('pre', { id: 'taplog' }),
-    drawTapLog = () => {
-      tapLog.textContent = [
-        statusTap.on ? '待機中' : statusTap.allowed ? '休み中' : '使えません',
-        '位置 ' + Math.round(scrollY) + ' / 余り ' + (document.documentElement.scrollHeight - innerHeight),
-        'ホーム画面から: ' +
-          (isStandalone() ? 'はい' : 'いいえ') +
-          ' / iPhone: ' +
-          (isIOS ? 'はい' : 'いいえ'),
-        ...(statusTap.log.length ? statusTap.log : ['まだ何も起きていません']),
-      ].join('\n');
-    };
-  statusTap.onlog = drawTapLog;
   const pwf = (id, l) => {
     const i = el('input', { id, type: 'password', autocomplete: 'off', required: true, 'aria-label': l });
     return [el('label', {}, l, withClearButton(i, { what: l })), i];
@@ -361,17 +347,6 @@ function showSettings() {
       el('button', { id: 'upd', onclick: guard(e => updateApp(e.currentTarget)) }, '更新を確認する'),
     ),
     el(
-      'details',
-      { class: 'gen', id: 'tapd', ontoggle: drawTapLog },
-      el('summary', {}, '時計を押して上に戻る機能の確認'),
-      el(
-        'p',
-        {},
-        'ここを開いたまま、時計のあたりを押してください。うまくいけば、下に「上へ動いた」と出て、画面が一番上に戻ります。出ないときは、この画面の写真を送ってください。',
-      ),
-      tapLog,
-    ),
-    el(
       'section',
       { class: 's' },
       el('h2', {}, 'マスターパスワードの変更'),
@@ -416,13 +391,10 @@ function showSettings() {
 $('tabs').onclick = e => {
   const t = e.target.closest('button')?.dataset.t;
   if (!t) return;
-  if (t != currentTab) return switchTab(t);
-  if (t != 'list') {
-    stopMomentum();
-    if (view.kind == 'trash') showSettings();
-    scroller.scrollTop = 0;
-    return;
-  }
+  if (t != currentTab || tabMove) return goTab(t);
+  /* 選んでいるタブをもう一度押したら、最初の画面の一番上へ */
+  if (t != 'list') return view.kind == 'trash' ? showSettings() : jumpToTop();
+  if (view.kind == 'list' && !view.f && !query) return jumpToTop();
   if (dirty)
     return confirmYes('保存せずに一覧へ戻りますか？', '入力した内容は消えます。').then(ok => {
       if (ok && session) {

@@ -6,9 +6,15 @@ let motionEnabled = readStore('-motion') != 'off',
   pendingSlide = null,
   goingBack = false,
   pressBlocked = false,
-  dialogGhost = null;
-const SLIDE_MS = 300,
-  SLIDE_EASE = 'cubic-bezier(.32,.72,0,1)',
+  dialogGhost = null,
+  tabMove = null;
+/* 長さと緩急は、iPhone標準の画面切り替えに近いもの。はじめに大きく動き、最後はゆっくり止まる
+   LOCK_MS を過ぎれば見た目はほぼ動き終わっているので、止まりきる前でも次を押せるようにする */
+const SLIDE_MS = 480,
+  LOCK_MS = 300,
+  TAB_MS = 260,
+  SLIDE_EASE = 'cubic-bezier(.36,.66,.04,1)',
+  SOFT_EASE = 'cubic-bezier(.4,0,.2,1)',
   canAnimate = () => motionEnabled && !reducedMotion.matches && !document.hidden && !!scroller.animate;
 /* 画面の深さ。大きいほうへ移るときは「進む」、小さいほうへは「戻る」 */
 const pageDepth = v =>
@@ -62,12 +68,18 @@ function startSlide(p, dir) {
   document.body.classList.add('mv', dir > 0 ? 'mvf' : 'mvb');
   const o = { duration: SLIDE_MS, easing: SLIDE_EASE, fill: 'both' },
     x = (a, b) => [{ transform: `translateX(${a})` }, { transform: `translateX(${b})` }],
-    me = (slide = { ghost, animations: [], timer: 0 });
+    me = (slide = { ghost, animations: [], timer: 0, at: performance.now() });
   me.animations =
     dir > 0
       ? [scroller.animate(x('100%', '0'), o), ghost.animate(x('0', '-28%'), o)]
       : [scroller.animate(x('-28%', '0'), o), ghost.animate(x('0', '100%'), o)];
-  me.animations.push($('ttl').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }));
+  /* 題名も同じ向きに少しだけ動かし、どちらへ移ったかを伝える */
+  me.animations.push(
+    $('ttl').animate([{ opacity: 0, transform: `translateX(${dir * 28}px)` }, { opacity: 1 }], {
+      duration: 340,
+      easing: SLIDE_EASE,
+    }),
+  );
   const end = () => slide == me && finishSlide();
   Promise.allSettled(me.animations.map(a => a.finished)).then(end);
   /* 終わりの知らせが来なくても、必ず片付ける */
@@ -99,7 +111,7 @@ function fadeOutDialog() {
   box.scrollTop = y;
   dialogGhost = g;
   const end = () => dialogGhost == g && dropDialogGhost();
-  const fade = { duration: 200, fill: 'both' };
+  const fade = { duration: 240, fill: 'both' };
   let last;
   if (d.className.includes('menu')) {
     /* メニューは透けさせずに下げ、後ろの暗さだけを薄くする */
@@ -123,17 +135,107 @@ const stopAllMotion = () => {
   pendingSlide = null;
   finishSlide();
   dropDialogGhost();
+  dropTabMove();
 };
+/* 途中でほかのアプリへ移ったときなど。押したタブへの移動は済ませてから止める */
+const settleMotion = () => {
+  const to = tabMove?.to;
+  stopAllMotion();
+  if (to && session && to != currentTab) switchTab(to);
+};
+/**
+ * 下のタブを押したとき。選んでいる印を先に動かし、着いてから画面を切り替える。
+ * 動いている途中で別のタブを押したら、今の位置からそちらへ向かう。
+ */
+function goTab(tab) {
+  if (!canAnimate()) return switchTab(tab);
+  if (tabMove?.to == tab || (!tabMove && tab == currentTab)) return;
+  const nav = $('tabs'),
+    markOf = t => nav.querySelector(`[data-t="${t}"] .li`),
+    base = nav.getBoundingClientRect(),
+    from = (tabMove ? tabMove.pill : markOf(currentTab))?.getBoundingClientRect(),
+    to = markOf(tab).getBoundingClientRect();
+  if (!from?.width || !to.width) return switchTab(tab);
+  stopAllMotion();
+  stopMomentum();
+  const pill = el('i', { class: 'tpill', 'aria-hidden': 'true' }),
+    dx = from.left - to.left,
+    stretch = 1 + Math.min(0.35, Math.abs(dx) / 600);
+  Object.assign(pill.style, {
+    left: to.left - base.left - nav.clientLeft + 'px',
+    top: to.top - base.top - nav.clientTop + 'px',
+    width: to.width + 'px',
+    height: to.height + 'px',
+  });
+  nav.prepend(pill);
+  nav.classList.add('tm');
+  nav.querySelector(`[data-t="${tab}"]`).classList.add('tn');
+  const me = (tabMove = { to: tab, pill, timer: 0 }),
+    end = () => {
+      if (tabMove != me) return;
+      dropTabMove();
+      if (!session || tab == currentTab) return;
+      switchTab(tab);
+      for (const n of [$('view'), $('ttl')])
+        n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+    };
+  pill
+    .animate(
+      [
+        { transform: `translateX(${dx}px)` },
+        { transform: `translateX(${dx * 0.42}px) scaleX(${stretch})`, offset: 0.45 },
+        { transform: 'none' },
+      ],
+      { duration: TAB_MS, easing: SOFT_EASE, fill: 'both' },
+    )
+    .finished.then(end, () => {});
+  me.timer = setTimeout(end, TAB_MS + 200);
+}
+function dropTabMove() {
+  const m = tabMove;
+  if (!m) return;
+  tabMove = null;
+  clearTimeout(m.timer);
+  m.pill.remove();
+  $('tabs').classList.remove('tm');
+  $('tabs').querySelector('.tn')?.classList.remove('tn');
+}
+/* 一覧を作り直したあと、残った行を元の高さから今の高さへ滑らせる。増えた行は、ふわっと出す */
+function animateRows(before, now) {
+  if (!canAnimate() || !before.length) return;
+  const box = scroller.getBoundingClientRect(),
+    old = new Map(before),
+    seen = y => y > box.top - 80 && y < box.bottom,
+    moves = [];
+  for (const [k, e] of now) {
+    const y = e.getBoundingClientRect().top,
+      y0 = old.get(k);
+    if (y0 == null ? !seen(y) : Math.abs(y0 - y) < 1 || !(seen(y) || seen(y0))) continue;
+    moves.push([
+      e.closest('li') || e,
+      y0 == null || Math.abs(y0 - y) > box.height
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ transform: `translateY(${y0 - y}px)` }, { transform: 'none' }],
+    ]);
+  }
+  for (const [e, frames] of moves) e.animate(frames, { duration: 340, easing: SLIDE_EASE });
+}
 /**
  * 動いている間は、押しても反応させない。2本の指で同時に押したときも、先の1つだけが効く。
  * 動いている間に触れた指は、動きが終わってから離しても無視する。払ってスクロールするのは止めない。
  */
 function watchPresses() {
+  const locked = e =>
+    (slide && performance.now() - slide.at < LOCK_MS) ||
+    /* タブの印が動いている間は、別のタブだけ押せる */
+    (tabMove && !e.target.closest?.('#tabs [data-t]')) ||
+    /* 一番上へ動いている途中に触れたら、止めるだけにする */
+    (gliding?.toTop && !e.target.closest?.('#tabs'));
   addEventListener(
     'pointerdown',
     e => {
       if (!e.isTrusted) return;
-      pressBlocked = !!slide;
+      pressBlocked = !!locked(e);
       if (pressBlocked) e.stopImmediatePropagation();
     },
     true,
@@ -142,7 +244,7 @@ function watchPresses() {
     addEventListener(
       n,
       e => {
-        if (!e.isTrusted || !(slide || pressBlocked)) return;
+        if (!e.isTrusted || !(pressBlocked || (n == 'click' && locked(e)))) return;
         e.stopImmediatePropagation();
         if (n == 'click') e.preventDefault();
       },
@@ -151,7 +253,7 @@ function watchPresses() {
   addEventListener(
     'touchend',
     e => {
-      if (e.isTrusted && e.cancelable && (slide || pressBlocked)) e.preventDefault();
+      if (e.isTrusted && e.cancelable && pressBlocked) e.preventDefault();
     },
     { capture: true, passive: false },
   );
@@ -164,10 +266,10 @@ function watchPresses() {
     },
     true,
   );
-  document.addEventListener('visibilitychange', () => document.hidden && stopAllMotion());
+  document.addEventListener('visibilitychange', () => document.hidden && settleMotion());
   let width = innerWidth;
   addEventListener('resize', () => {
-    if (innerWidth != width) stopAllMotion();
+    if (innerWidth != width) settleMotion();
     width = innerWidth;
   });
 }

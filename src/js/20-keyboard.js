@@ -26,7 +26,7 @@ function stopGlide(jump) {
   if (jump) gliding.sc.scrollTop = gliding.to;
   gliding = null;
 }
-function glide(sc, to, from = sc.scrollTop) {
+function glide(sc, to, from = sc.scrollTop, ms = 0) {
   stopGlide();
   const d = to - from;
   if (Math.abs(d) < 3 || reducedMotion.matches) {
@@ -34,8 +34,8 @@ function glide(sc, to, from = sc.scrollTop) {
     return;
   }
   const t0 = performance.now(),
-    D = Math.min(360, 200 + Math.abs(d) * 0.35),
-    g = (gliding = { sc, to, id: 0 }),
+    D = ms || Math.min(360, 200 + Math.abs(d) * 0.35),
+    g = (gliding = { sc, to, id: 0, toTop: !!ms }),
     f = () => {
       if (gliding != g) return;
       const k = Math.min(1, (performance.now() - t0) / D);
@@ -250,11 +250,17 @@ scroller.addEventListener(
   },
   { passive: true },
 );
-/* 一番上へ戻る。動きは付けず、すぐ切り替える */
+/* 一番上へなめらかに戻る。途中で触れば、その場で止まる
+   とても長いときは画面3つ分の所まで飛んでから動かす。長い距離を一気に流すと、目が追えず酔いやすい */
 function jumpToTop() {
-  if (!session || !$('dlg').hidden || scroller.scrollTop < 1) return;
+  if (!session || !$('dlg').hidden || scroller.scrollTop < 1 || gliding?.toTop) return;
   stopMomentum();
-  scroller.scrollTop = 0;
+  if (!canAnimate()) {
+    scroller.scrollTop = 0;
+    return;
+  }
+  const from = Math.min(scroller.scrollTop, scroller.clientHeight * 3);
+  glide(scroller, 0, from, 380 + (from / scroller.clientHeight) * 60);
 }
 /* 時計のあたりを押すと、一番上へ戻る（ホーム画面から開いたiPhoneだけ）。
    押したことはアプリに届かず、iPhoneがページ全体を一番上へゆっくり動かすだけ。
@@ -270,7 +276,6 @@ const statusTap = {
   settleTimer: 0,
   stuck: 0,
   start: null,
-  log: [],
   /* 金庫を開けていて、入力中でないときだけ使う。入力中はキーボードの動きに影響しないよう元の形にする */
   sync() {
     const on = this.allowed && !!session && !document.body.classList.contains('kb');
@@ -291,11 +296,6 @@ const statusTap = {
       if (this.on && Math.abs(scrollY - this.offset) > 0.5) scrollTo(0, this.offset);
     }, wait);
   },
-  note(text) {
-    const d = new Date();
-    this.log = [d.toLocaleTimeString('ja-JP') + ' ' + text, ...this.log].slice(0, 6);
-    this.onlog?.();
-  },
   onScroll() {
     if (!this.on || scrollY > this.offset - 1) return;
     /* 見張りを休んでいる間にずれたら、落ち着いてから待つ位置へ戻すだけ */
@@ -303,13 +303,6 @@ const statusTap = {
     /* 触った知らせが途切れたままのことがあるので、古いものは数えない */
     const touching = this.fingers > 0 && Date.now() - this.lastTouch < 1500,
       typing = fitToKeyboard.on || isTextField(document.activeElement);
-    this.note(
-      '上へ動いた ' +
-        this.offset +
-        '→' +
-        Math.round(scrollY) +
-        (touching ? '（指あり）' : typing ? '（入力中）' : ''),
-    );
     if (!touching && !typing) jumpToTop();
     this.settle(700, 200);
   },
@@ -324,7 +317,6 @@ const statusTap = {
     this.stuck = Math.abs(scroller.scrollTop - from.top) < 1 ? this.stuck + 1 : 0;
     if (this.stuck < 3) return;
     this.allowed = false;
-    this.note('スクロールのじゃまになったので止めました');
     this.sync();
   },
 };

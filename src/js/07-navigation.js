@@ -84,18 +84,20 @@ function stopMomentum() {
   const me = (momentumStop = { y: null, end: performance.now() + 80 }),
     hold = () => {
       if (momentumStop != me) return;
-      const done = performance.now() >= me.end || gliding;
+      const done = performance.now() >= me.end;
       if (done) {
         scroller.style.overflowY = '';
         momentumStop = null;
       }
-      if (!gliding && scroller.scrollTop != me.y) scroller.scrollTop = me.y;
+      /* なめらかに動かし始めたら、位置はそちらに任せる */
+      if (gliding) me.y = null;
+      if (me.y != null && scroller.scrollTop != me.y) scroller.scrollTop = me.y;
       if (!done) requestAnimationFrame(hold);
     };
   scroller.style.overflowY = 'hidden';
   /* 位置は、このあと呼んだ側が決める。決まったところを覚えて、止まるまで押さえておく */
   queueMicrotask(() => {
-    me.y = scroller.scrollTop;
+    if (!gliding) me.y = scroller.scrollTop;
     requestAnimationFrame(hold);
   });
 }
@@ -110,10 +112,10 @@ function holdPlace() {
       .map(([k, r]) => [k, r.top]);
   return () => {
     scroller.scrollTop = y;
-    if (!y) return;
     const now = new Map(rowsOf().map(e => [e.dataset.k, e])),
-      kept = seen.find(([k]) => now.has(k));
+      kept = y && seen.find(([k]) => now.has(k));
     if (kept) scroller.scrollTop += now.get(kept[0]).getBoundingClientRect().top - kept[1];
+    animateRows(seen, now);
   };
 }
 function renderPage(t, back, tab, ...c) {

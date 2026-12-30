@@ -100,7 +100,7 @@ $('plus').onclick = () => {
       icon: 'folder',
       go: open('folder', () => showFolderForm(null, currentFolder || '')),
     },
-    { id: 'pimp', label: 'メモからまとめて取り込む', icon: 'paste', go: () => switchTab('imp') },
+    { id: 'pimp', label: 'メモからまとめて取り込む', icon: 'paste', go: () => goTab('imp') },
   ]);
 };
 /* 右上の「…」。今いる場所にあるもの全体への操作 */

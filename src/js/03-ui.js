@@ -33,10 +33,21 @@ async function undoVault() {
 }
 let toastTimer;
 const toast = m => {
+  $('toast')
+    .getAnimations?.()
+    .forEach(a => a.id == 'out' && a.cancel());
   $('toast').textContent = m;
   $('toast').hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => ($('toast').hidden = true), 3500);
+  toastTimer = setTimeout(() => {
+    if (!canAnimate()) return ($('toast').hidden = true);
+    $('toast')
+      .animate({ opacity: 0 }, { id: 'out', duration: 220 })
+      .finished.then(
+        () => ($('toast').hidden = true),
+        () => {},
+      );
+  }, 3500);
 };
 const el = (t, p = {}, ...c) => {
   const e = document.createElement(t);
