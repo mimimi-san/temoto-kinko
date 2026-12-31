@@ -11,6 +11,8 @@ const ICON_PATHS = {
   multi: 'M4 6h10M4 12h7M4 18h5M13 19l.700-3 5.300-5.500 2.500 2.500L16 18.300z',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
   open: 'M9 5l7 7-7 7',
+  info: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 11v5.500M12 7.800v.010',
+  name: 'M11 6H3.500v12H11M15 6h5.500v12H15M13 4v16M11 4h4M11 20h4',
   more: 'M5 12h.010M12 12h.010M19 12h.010',
 };
 const lineIcon = (name, size = 24) => {
@@ -28,9 +30,10 @@ const lineIcon = (name, size = 24) => {
 };
 /**
  * 下からメニューを出す。actions は {id, label, icon, go, danger} の並び（空の項目は飛ばす）
+ * details は、上に並べて見せる [見出し, 中身]
  * 選んだ処理は、押した操作の中でそのまま呼ぶ（コピーは、押した直後でないと断られるため）
  */
-function showMenu(title, sub, actions) {
+function showMenu(title, sub, actions, details = []) {
   closeDialog();
   dropDialogGhost();
   document.activeElement?.blur?.();
@@ -55,6 +58,15 @@ function showMenu(title, sub, actions) {
       );
   box.replaceChildren(
     el('div', { class: 'mhd' }, el('b', { id: 'dmsg' }, title), ...(sub ? [el('span', {}, sub)] : [])),
+    ...(details.length
+      ? [
+          el(
+            'dl',
+            { class: 'info' },
+            ...details.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]),
+          ),
+        ]
+      : []),
     ...actions.filter(Boolean).map(row),
     el('button', { type: 'button', class: 'mcl', onclick: () => ready() && closeDialog() }, '閉じる'),
   );
@@ -129,54 +141,66 @@ function withLinked(x) {
       }
   return { value, owner };
 }
-function showItemMenu(x) {
+function showItemMenu(x, details) {
   const { value, owner } = withLinked(x),
     id = loginId(value),
     whose = y => (y == x ? '' : y.name + 'の');
-  showMenu(x.name, itemSubtitle(x), [
-    id && {
-      id: 'mid',
-      label: whose(owner[Object.keys(value).find(k => k != 'pw' && value[k] == id)]) + 'IDをコピー',
-      icon: 'copy',
-      go: () => copyLoginId(x.name, id, value.pw),
-    },
-    value.pw && {
-      id: 'mpw',
-      label: whose(owner.pw) + 'パスワードをコピー',
-      icon: 'key',
-      go: () => copyText(value.pw, 'パスワード'),
-    },
-    { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
-    { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [x.id], x.folder) },
-    { id: 'del', label: '削除', icon: 'del', danger: 1, go: () => deleteItem(x) },
-  ]);
-}
-const showFolderMenu = p =>
-  showMenu(leafName(p), folderSummary(p), [
-    { id: 'ffed', label: 'フォルダ設定（名前・場所・サイトURL）', icon: 'gear', go: () => showFolderForm(p) },
-    {
-      id: 'fbulk',
-      label: '中をまとめて編集',
-      icon: 'multi',
-      go: () => {
-        showList(p);
-        openBulkEdit(p);
+  showMenu(
+    x.name,
+    itemSubtitle(x),
+    [
+      id && {
+        id: 'mid',
+        label: whose(owner[Object.keys(value).find(k => k != 'pw' && value[k] == id)]) + 'IDをコピー',
+        icon: 'copy',
+        go: () => copyLoginId(x.name, id, value.pw),
       },
-    },
-    { id: 'fmv', label: '移動', icon: 'move', go: () => showMovePicker([p], [], parentPath(p)) },
-    {
-      id: 'fwp',
-      label: '中身ごと削除',
-      icon: 'del',
-      danger: 1,
-      go: guard(async () => {
-        const done = await deleteSelection([p], []);
-        if (!done) return;
-        showList();
-        reportChange(done);
-      }),
-    },
-  ]);
+      value.pw && {
+        id: 'mpw',
+        label: whose(owner.pw) + 'パスワードをコピー',
+        icon: 'key',
+        go: () => copyText(value.pw, 'パスワード'),
+      },
+      { id: 'mrn', label: '名前を変える', icon: 'name', go: () => renameRow('i:' + x.id) },
+      { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
+      { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [x.id], x.folder) },
+      { id: 'del', label: '削除', icon: 'del', danger: 1, go: () => deleteItem(x) },
+    ],
+    details,
+  );
+}
+const showFolderMenu = (p, details) =>
+  showMenu(
+    leafName(p),
+    folderSummary(p),
+    [
+      { id: 'frn', label: '名前を変える', icon: 'name', go: () => renameRow('f:' + p) },
+      {
+        id: 'ffed',
+        label: 'フォルダ設定（名前・場所・サイトURL）',
+        icon: 'gear',
+        go: () => showFolderForm(p),
+      },
+      {
+        id: 'fbulk',
+        label: '中をまとめて編集',
+        icon: 'multi',
+        go: () => {
+          showList(p);
+          openBulkEdit(p);
+        },
+      },
+      { id: 'fmv', label: '移動', icon: 'move', go: () => showMovePicker([p], [], parentPath(p)) },
+      {
+        id: 'fwp',
+        label: '中身ごと削除',
+        icon: 'del',
+        danger: 1,
+        go: () => deleteFolderFromList(p),
+      },
+    ],
+    details,
+  );
 const deleteItem = guard(async x => {
   const users = linkUsers(x).length;
   if (

@@ -57,10 +57,19 @@ function lockVault(msg) {
   $('restore').textContent = pendingRestore ? '復元をやめる' : 'バックアップから復元';
   showGateError(msg);
 }
-const showGateError = m => {
+/* 間違えた欄が分かっていれば、その欄を赤い枠にして、すぐ下に理由を出す */
+const showGateError = (m, field) => {
+  clearFieldErrors();
   $('gerr').textContent = m || '';
   $('gerr').hidden = !m;
+  if (!m) return;
+  if (field) {
+    field.setAttribute('aria-invalid', 'true');
+    field.closest('.sr').after($('gerr'));
+    field.addEventListener('input', () => showGateError(), { once: true });
+  } else $('gbtn').before($('gerr'));
 };
+$('gform').noValidate = true;
 function weakPasswordReason(p) {
   return [...p].length < 12
     ? '12文字以上にしてください。'
@@ -124,10 +133,11 @@ $('gform').onsubmit = async e => {
     button = $('gbtn'),
     buttonText = button.textContent;
   showGateError();
+  if (!password) return showGateError('マスターパスワードを入力してください。', $('mp'));
   if (isNew) {
-    const problem =
-      weakPasswordReason(password) || (password != $('mp2').value && '2つの入力が一致していません。');
-    if (problem) return showGateError(problem);
+    const problem = weakPasswordReason(password);
+    if (problem) return showGateError(problem, $('mp'));
+    if (password != $('mp2').value) return showGateError('2つの入力が一致していません。', $('mp2'));
   }
   busy = true;
   button.disabled = true;
@@ -143,7 +153,7 @@ $('gform').onsubmit = async e => {
       );
   } catch (error) {
     button.textContent = buttonText;
-    showGateError(error.message || '失敗しました。');
+    showGateError(error.message || '失敗しました。', isNew ? null : $('mp'));
   } finally {
     busy = false;
     button.disabled = false;
@@ -164,7 +174,7 @@ $('forgot').onclick = () => {
 };
 $('wgo').onclick = () => {
   if (busy) return;
-  if ($('wt').value.trim() != '消去') return toast('「消去」と入力してください。');
+  if ($('wt').value.trim() != '消去') return showFieldError($('wt'), '「消去」と入力してください。');
   if (isVolatile) memoryStore = {};
   else
     for (const k of ['-prev', '', '-bk', '-ch', '-draft', '-edit', '-recent'])

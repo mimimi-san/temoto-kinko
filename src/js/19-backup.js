@@ -113,8 +113,13 @@ function backupForm(text) {
   return el(
     'form',
     {
+      noValidate: true,
       onsubmit: guard(async () => {
-        const merged = mergeBackup(await decryptVault(text, input.value));
+        requireText(input, 'バックアップのマスターパスワードを入力してください。');
+        const backup = await decryptVault(text, input.value).catch(x => {
+            throw fieldError(input, x.message);
+          }),
+          merged = mergeBackup(backup);
         await commit(merged.items, { label: 'バックアップの読み込み', folders: merged.folders });
         tryStore('-ch', Date.now());
         view.old = true;

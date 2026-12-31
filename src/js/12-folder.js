@@ -127,7 +127,6 @@ function showFolderForm(path, parent = '') {
     nameInput = textBox({
       id: 'fn',
       value: path ? leafName(path) : '',
-      required: true,
       placeholder: '例: Twitter',
     }),
     placeLabel = path ? '置く場所' : '作る場所',
@@ -180,13 +179,26 @@ function showFolderForm(path, parent = '') {
   if (!path) showContents();
   const save = async () => {
     const name = normalizePath(nameInput.value);
-    if (!name) throw Error('フォルダの名前を入力してください。');
-    await saveFolder(
-      path,
-      joinPath(placeField.value, name),
-      fitValue('url', siteInput.value.trim()),
-      selectedKeys,
-    );
+    if (!name) throw fieldError(nameInput, 'フォルダの名前を入力してください。');
+    const target = joinPath(placeField.value, name);
+    if (target != path && folderMap.has(target)) {
+      const free = numberedFolder(target, p => folderMap.has(p));
+      throw fieldError(
+        nameInput,
+        placeText(parentPath(target)) + 'には、もう「' + leafName(target) + '」があります。',
+        {
+          label: '「' + leafName(free) + '」にする',
+          go: () => {
+            nameInput.value = name + free.slice(target.length);
+            dirty = true;
+            showSiteHints();
+          },
+        },
+      );
+    }
+    if (path && target != path && isUnder(target, path))
+      throw fieldError(nameInput, 'フォルダを、その中には移せません。');
+    await saveFolder(path, target, fitValue('url', siteInput.value.trim()), selectedKeys);
   };
   const deleteWithContents = async () => {
     const done = await deleteSelection([path], []);
@@ -201,7 +213,7 @@ function showFolderForm(path, parent = '') {
     'list',
     el(
       'form',
-      { oninput: () => (dirty = true), onsubmit: guard(save) },
+      { noValidate: true, oninput: () => (dirty = true), onsubmit: guard(save) },
       el(
         'label',
         {},

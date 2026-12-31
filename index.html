@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MG5W7KhfcyexeyMx2ud29xMKOnlPN8qcETL0Ji04UZE='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bfk6iKxfQxOxU7IwjOtvau6r7n0MuqxCQB6mV3M6IzY='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -412,7 +412,7 @@ body:has(#gate:not([hidden])) {
 #app > #scr {
   flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -577,7 +577,7 @@ main:has(> .bar) > * {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  top: calc(var(--vt, 0px) + env(safe-area-inset-top) + 76px);
+  top: calc(var(--vt, 0px) + env(safe-area-inset-top) + 8px);
   background: var(--k);
   color: #fff7e0;
   border: 2px solid var(--y);
@@ -913,6 +913,26 @@ html.tap :is(header, #tabs) {
   color: var(--mut);
   font-size: 13px;
 }
+/* 入力の間違い。欄を赤い枠にして、すぐ下に理由を出す */
+:is(input, textarea, .ffield)[aria-invalid] {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
+}
+.ferr {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 2px;
+  grid-column: 1 / -1;
+}
+.ferr .err {
+  font-size: 15px;
+}
+.ferr button {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 15px;
+}
 
 /* ==== 一覧と検索欄 ==== */
 .it {
@@ -1120,6 +1140,62 @@ p + .crumb {
 }
 .lst > .mut {
   margin-top: 10px;
+}
+/* 横に払うと出るボタン */
+.lst .it {
+  touch-action: pan-y;
+}
+.it.swiping {
+  position: relative;
+}
+/* 左へは、絵が隠れるまでしかずらさない。名前が残るので、どれを変えるのか分かる */
+.it.swiping > :is(.row, .mo) {
+  transform: translateX(max(var(--sx, 0px), -56px));
+}
+.it.swiping:has(> .sw.r) > .mo {
+  visibility: hidden;
+}
+.an .it.swiping:not(.free) > :is(.row, .mo) {
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sw {
+  position: absolute;
+  inset-block: 5px;
+  display: flex;
+  gap: 6px;
+  /* ずれた分だけ見せる。長い名前の上に重なるので、下を隠す */
+  background: var(--bg);
+  overflow: hidden;
+  width: max(0px, calc(var(--sx, 0px) * var(--d)));
+}
+.sw.r {
+  --d: -1;
+  right: 0;
+  justify-content: flex-end;
+}
+.sw.l {
+  --d: 1;
+  left: 0;
+}
+.an .it.swiping:not(.free) > .sw {
+  transition: width 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sw button {
+  flex: none;
+  width: 62px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  font-size: 12px;
+  background: var(--tile);
+  color: var(--tile-ink);
+}
+.sw .del {
+  background: #b3261e;
+  color: #fff;
 }
 
 /* ==== 選択、長押しで運ぶ、最近削除した項目 ==== */
@@ -1899,10 +1975,33 @@ main > .stack > .lk {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
 }
+.fnewf .ferr {
+  order: 1;
+  margin-top: 0;
+}
 /* キーボードが出ている間は場所が狭いので、今使わないものを隠して枝を見せる */
 .fsheet:has(.fnewf:not([hidden])) .ffind,
 .kb .fsheet :is(.fnewb, #mall) {
   display: none;
+}
+/* 「詳細」に並べる中身 */
+.info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.info dt {
+  margin: 0;
+  font-weight: 400;
+  color: var(--mut);
+}
+.info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ==== 使い方の画面と図 ==== */
@@ -2176,6 +2275,12 @@ main > .stack > .lk {
 .pic .it.mark::after {
   animation: none;
 }
+.pic .swp {
+  overflow: hidden;
+}
+.pic .sw button {
+  width: 62px;
+}
 
 /* ==== 画面の動き ==== */
 .an #plus {
@@ -2290,7 +2395,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 52,
+  APP_VERSION = 53,
   APP_DATE = '2026年12月31日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -2739,18 +2844,76 @@ const confirmYes = (msg, sub, danger = true) =>
     ['いいえ', false],
     ['はい', true, danger ? 'del' : 'main'],
   ]);
+/**
+ * 入力の間違いは、間違えている欄を赤い枠にして、すぐ下に理由を出す。上に重ねて出すと、直したい欄が隠れてしまう。
+ * throw fieldError(欄, 理由, 直し方) と書けば、guard が出す。欄に触ると消える
+ * @param fix 押すだけで直せるときのボタン {label, go}
+ */
+const fieldError = (field, message, fix) => Object.assign(Error(message), { field, fix });
+/* 空のままなら、その欄を知らせて止める */
+const requireText = (input, message) => {
+  if (!input.value.trim()) throw fieldError(input, message);
+};
+function clearFieldErrors() {
+  for (const e of document.querySelectorAll('.ferr')) e.remove();
+  for (const e of document.querySelectorAll('[aria-invalid]')) e.removeAttribute('aria-invalid');
+}
+function showFieldError(input, message, fix) {
+  clearFieldErrors();
+  if (!input.isConnected) return showProblem(message);
+  const box = el(
+    'div',
+    { class: 'ferr', role: 'alert' },
+    el('p', { class: 'err' }, message),
+    ...(fix
+      ? [
+          el(
+            'button',
+            {
+              type: 'button',
+              onclick: () => {
+                clearFieldErrors();
+                fix.go();
+              },
+            },
+            fix.label,
+          ),
+        ]
+      : []),
+  );
+  input.setAttribute('aria-invalid', 'true');
+  (input.closest('.sr') || input).after(box);
+  input.addEventListener('input', clearFieldErrors, { once: true });
+  /* 欄と理由の両方が見えていなければ、見える所まで送る */
+  const area = input.closest('#view') ? scroller.getBoundingClientRect() : { top: 0, bottom: innerHeight },
+    bar = $('view').querySelector('.bar')?.getBoundingClientRect().top || Infinity;
+  if (
+    input.getBoundingClientRect().top < area.top + 30 ||
+    box.getBoundingClientRect().bottom > Math.min(area.bottom, bar)
+  )
+    input.scrollIntoView({ block: 'center' });
+}
+/* 欄に関係のない失敗。すぐ消えると読めないので、押すまで残す */
+function showProblem(message) {
+  if (!session) return toast(message);
+  $('toast').hidden = true;
+  showDialog('できませんでした', message, [['わかりました', 'ok', 'main']]);
+}
 const guard = f => async e => {
   e?.preventDefault?.();
   if (busy) return;
   busy = true;
+  clearFieldErrors();
   try {
     await f(e);
   } catch (x) {
-    toast(
-      x.name == 'QuotaExceededError'
-        ? '保存できませんでした。端末の空き容量を確認してください。'
-        : x.message || '失敗しました。',
-    );
+    if (x.field) showFieldError(x.field, x.message, x.fix);
+    else
+      showProblem(
+        x.name == 'QuotaExceededError'
+          ? '保存できませんでした。端末の空き容量を確認してください。'
+          : x.message || '失敗しました。',
+      );
   } finally {
     busy = false;
   }
@@ -2816,10 +2979,19 @@ function lockVault(msg) {
   $('restore').textContent = pendingRestore ? '復元をやめる' : 'バックアップから復元';
   showGateError(msg);
 }
-const showGateError = m => {
+/* 間違えた欄が分かっていれば、その欄を赤い枠にして、すぐ下に理由を出す */
+const showGateError = (m, field) => {
+  clearFieldErrors();
   $('gerr').textContent = m || '';
   $('gerr').hidden = !m;
+  if (!m) return;
+  if (field) {
+    field.setAttribute('aria-invalid', 'true');
+    field.closest('.sr').after($('gerr'));
+    field.addEventListener('input', () => showGateError(), { once: true });
+  } else $('gbtn').before($('gerr'));
 };
+$('gform').noValidate = true;
 function weakPasswordReason(p) {
   return [...p].length < 12
     ? '12文字以上にしてください。'
@@ -2883,10 +3055,11 @@ $('gform').onsubmit = async e => {
     button = $('gbtn'),
     buttonText = button.textContent;
   showGateError();
+  if (!password) return showGateError('マスターパスワードを入力してください。', $('mp'));
   if (isNew) {
-    const problem =
-      weakPasswordReason(password) || (password != $('mp2').value && '2つの入力が一致していません。');
-    if (problem) return showGateError(problem);
+    const problem = weakPasswordReason(password);
+    if (problem) return showGateError(problem, $('mp'));
+    if (password != $('mp2').value) return showGateError('2つの入力が一致していません。', $('mp2'));
   }
   busy = true;
   button.disabled = true;
@@ -2902,7 +3075,7 @@ $('gform').onsubmit = async e => {
       );
   } catch (error) {
     button.textContent = buttonText;
-    showGateError(error.message || '失敗しました。');
+    showGateError(error.message || '失敗しました。', isNew ? null : $('mp'));
   } finally {
     busy = false;
     button.disabled = false;
@@ -2923,7 +3096,7 @@ $('forgot').onclick = () => {
 };
 $('wgo').onclick = () => {
   if (busy) return;
-  if ($('wt').value.trim() != '消去') return toast('「消去」と入力してください。');
+  if ($('wt').value.trim() != '消去') return showFieldError($('wt'), '「消去」と入力してください。');
   if (isVolatile) memoryStore = {};
   else
     for (const k of ['-prev', '', '-bk', '-ch', '-draft', '-edit', '-recent'])
@@ -4499,7 +4672,8 @@ function sendRowsAway(destination = null) {
   Object.assign(layer.style, { top: scroller.offsetTop + 'px', height: scroller.offsetHeight + 'px' });
   /* 位置は、画面に付けて親が変わる前に測ったものを使う */
   gone.forEach(({ li, top, bottom, left, width }) => {
-    li.classList.remove('hl', 'mark', 'lifted', 'drop');
+    li.classList.remove('hl', 'mark', 'lifted', 'drop', 'swiping');
+    li.querySelector('.sw')?.remove();
     li.style.cssText = `top:${top - box.top}px;left:${left - box.left}px;width:${width}px;height:${bottom - top}px`;
     list.append(li);
   });
@@ -5159,12 +5333,23 @@ function pickFolder({
     makeFolder = () => {
       const name = normalizePath(newName.value);
       if (!name) {
-        toast('フォルダの名前を入力してください。');
+        showFieldError(newName, 'フォルダの名前を入力してください。');
         return false;
       }
       const path = joinPath(selected, name);
       if (paths.has(path)) {
-        toast('同じ名前のフォルダがあります。');
+        const free = numberedFolder(path, p => paths.has(p));
+        showFieldError(
+          newName,
+          placeText(parentPath(path)) + 'には、もう「' + leafName(path) + '」があります。',
+          {
+            label: '「' + leafName(free) + '」にする',
+            go: () => {
+              newName.value = name + free.slice(path.length);
+              updateConfirm();
+            },
+          },
+        );
         return false;
       }
       addPath(path);
@@ -5240,6 +5425,7 @@ function folderField(id, label, options, onChange) {
       onclick: async () => {
         const picked = await pickFolder({ ...options, current: field.value });
         if (!picked || !session || picked.path == field.value) return;
+        clearFieldErrors();
         dirty = true;
         show(picked.path);
         onChange?.();
@@ -5738,6 +5924,8 @@ const ICON_PATHS = {
   multi: 'M4 6h10M4 12h7M4 18h5M13 19l.700-3 5.300-5.500 2.500 2.500L16 18.300z',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
   open: 'M9 5l7 7-7 7',
+  info: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 11v5.500M12 7.800v.010',
+  name: 'M11 6H3.500v12H11M15 6h5.500v12H15M13 4v16M11 4h4M11 20h4',
   more: 'M5 12h.010M12 12h.010M19 12h.010',
 };
 const lineIcon = (name, size = 24) => {
@@ -5755,9 +5943,10 @@ const lineIcon = (name, size = 24) => {
 };
 /**
  * 下からメニューを出す。actions は {id, label, icon, go, danger} の並び（空の項目は飛ばす）
+ * details は、上に並べて見せる [見出し, 中身]
  * 選んだ処理は、押した操作の中でそのまま呼ぶ（コピーは、押した直後でないと断られるため）
  */
-function showMenu(title, sub, actions) {
+function showMenu(title, sub, actions, details = []) {
   closeDialog();
   dropDialogGhost();
   document.activeElement?.blur?.();
@@ -5782,6 +5971,15 @@ function showMenu(title, sub, actions) {
       );
   box.replaceChildren(
     el('div', { class: 'mhd' }, el('b', { id: 'dmsg' }, title), ...(sub ? [el('span', {}, sub)] : [])),
+    ...(details.length
+      ? [
+          el(
+            'dl',
+            { class: 'info' },
+            ...details.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]),
+          ),
+        ]
+      : []),
     ...actions.filter(Boolean).map(row),
     el('button', { type: 'button', class: 'mcl', onclick: () => ready() && closeDialog() }, '閉じる'),
   );
@@ -5856,54 +6054,66 @@ function withLinked(x) {
       }
   return { value, owner };
 }
-function showItemMenu(x) {
+function showItemMenu(x, details) {
   const { value, owner } = withLinked(x),
     id = loginId(value),
     whose = y => (y == x ? '' : y.name + 'の');
-  showMenu(x.name, itemSubtitle(x), [
-    id && {
-      id: 'mid',
-      label: whose(owner[Object.keys(value).find(k => k != 'pw' && value[k] == id)]) + 'IDをコピー',
-      icon: 'copy',
-      go: () => copyLoginId(x.name, id, value.pw),
-    },
-    value.pw && {
-      id: 'mpw',
-      label: whose(owner.pw) + 'パスワードをコピー',
-      icon: 'key',
-      go: () => copyText(value.pw, 'パスワード'),
-    },
-    { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
-    { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [x.id], x.folder) },
-    { id: 'del', label: '削除', icon: 'del', danger: 1, go: () => deleteItem(x) },
-  ]);
-}
-const showFolderMenu = p =>
-  showMenu(leafName(p), folderSummary(p), [
-    { id: 'ffed', label: 'フォルダ設定（名前・場所・サイトURL）', icon: 'gear', go: () => showFolderForm(p) },
-    {
-      id: 'fbulk',
-      label: '中をまとめて編集',
-      icon: 'multi',
-      go: () => {
-        showList(p);
-        openBulkEdit(p);
+  showMenu(
+    x.name,
+    itemSubtitle(x),
+    [
+      id && {
+        id: 'mid',
+        label: whose(owner[Object.keys(value).find(k => k != 'pw' && value[k] == id)]) + 'IDをコピー',
+        icon: 'copy',
+        go: () => copyLoginId(x.name, id, value.pw),
       },
-    },
-    { id: 'fmv', label: '移動', icon: 'move', go: () => showMovePicker([p], [], parentPath(p)) },
-    {
-      id: 'fwp',
-      label: '中身ごと削除',
-      icon: 'del',
-      danger: 1,
-      go: guard(async () => {
-        const done = await deleteSelection([p], []);
-        if (!done) return;
-        showList();
-        reportChange(done);
-      }),
-    },
-  ]);
+      value.pw && {
+        id: 'mpw',
+        label: whose(owner.pw) + 'パスワードをコピー',
+        icon: 'key',
+        go: () => copyText(value.pw, 'パスワード'),
+      },
+      { id: 'mrn', label: '名前を変える', icon: 'name', go: () => renameRow('i:' + x.id) },
+      { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
+      { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [x.id], x.folder) },
+      { id: 'del', label: '削除', icon: 'del', danger: 1, go: () => deleteItem(x) },
+    ],
+    details,
+  );
+}
+const showFolderMenu = (p, details) =>
+  showMenu(
+    leafName(p),
+    folderSummary(p),
+    [
+      { id: 'frn', label: '名前を変える', icon: 'name', go: () => renameRow('f:' + p) },
+      {
+        id: 'ffed',
+        label: 'フォルダ設定（名前・場所・サイトURL）',
+        icon: 'gear',
+        go: () => showFolderForm(p),
+      },
+      {
+        id: 'fbulk',
+        label: '中をまとめて編集',
+        icon: 'multi',
+        go: () => {
+          showList(p);
+          openBulkEdit(p);
+        },
+      },
+      { id: 'fmv', label: '移動', icon: 'move', go: () => showMovePicker([p], [], parentPath(p)) },
+      {
+        id: 'fwp',
+        label: '中身ごと削除',
+        icon: 'del',
+        danger: 1,
+        go: () => deleteFolderFromList(p),
+      },
+    ],
+    details,
+  );
 const deleteItem = guard(async x => {
   const users = linkUsers(x).length;
   if (
@@ -6102,6 +6312,296 @@ function markRows(keys, { mayScroll = true } = {}) {
   box.addEventListener('touchcancel', end);
 }
 
+/* ===== 08-swipe.js ===== */
+/**
+ * 一覧の行を横に払うと、隠れていたボタンが出る（iPhoneのほかのアプリと同じ）。
+ * 左へ払うと、右に「名前変更」と「削除」。右へ払うと、左に「詳細」。
+ * 払っただけでは何も起きない。出ている間にほかの所へ触れると、閉じるだけで、その行は押したことにならない
+ */
+const SWIPE_BUTTON = 66,
+  /* 画面の左端は「戻る」の払いに使うので、そこから始めた指は見ない */
+  SWIPE_EDGE = 24;
+let openSwipe = null;
+const swipeButton = ({ id, label, icon, cls, go }) =>
+  el(
+    'button',
+    { type: 'button', ...(id ? { id } : {}), class: cls || '', onclick: go },
+    lineIcon(icon, 22),
+    label,
+  );
+/* 行の裏に置くボタンの並び。side は 'l' か 'r' */
+const swipeButtons = (side, actions) => el('div', { class: 'sw ' + side }, ...actions.map(swipeButton));
+function swipeActions(key) {
+  const isFolder = key[0] == 'f',
+    path = key.slice(2),
+    item = isFolder ? null : itemById(path);
+  if (isFolder ? !folderMap.has(path) : !item) return null;
+  return {
+    l: [{ id: 'swi', label: '詳細', icon: 'info', go: () => showInfo(key) }],
+    r: [
+      { id: 'swn', label: '名前変更', icon: 'name', go: () => renameRow(key) },
+      {
+        id: 'swd',
+        label: '削除',
+        icon: 'del',
+        cls: 'del',
+        go: () => (isFolder ? deleteFolderFromList(path) : deleteItem(item)),
+      },
+    ],
+  };
+}
+function closeSwipe(quick) {
+  const me = openSwipe;
+  openSwipe = null;
+  if (!me) return;
+  me.li.style.setProperty('--sx', '0px');
+  const end = () => {
+    if (openSwipe?.li == me.li) return;
+    me.li.classList.remove('swiping', 'free');
+    me.li.style.removeProperty('--sx');
+    me.li.querySelector('.sw')?.remove();
+  };
+  me.li.classList.remove('free');
+  quick || !canAnimate() ? end() : setTimeout(end, 260);
+}
+function enableSwipe(list) {
+  let finger = null;
+  const setX = (me, x) => {
+    const side = x < 0 ? 'r' : 'l',
+      box = me.li.querySelector('.sw');
+    if (x && !box?.classList.contains(side)) {
+      box?.remove();
+      me.li.append(
+        swipeButtons(
+          side,
+          me.actions[side].map(a => ({
+            ...a,
+            go: () => {
+              closeSwipe();
+              a.go();
+            },
+          })),
+        ),
+      );
+    }
+    me.x = x;
+    me.li.style.setProperty('--sx', x + 'px');
+  };
+  list.addEventListener(
+    'touchstart',
+    e => {
+      finger = null;
+      const li = e.target.closest('.it'),
+        key = li?.querySelector('.row')?.dataset.k,
+        t = e.touches[0];
+      if (e.touches.length > 1 || !key || pressBlocked || slide || t.clientX < SWIPE_EDGE) return;
+      if (e.target.closest('.sw')) return;
+      finger = {
+        li,
+        key,
+        x: t.clientX,
+        y: t.clientY,
+        base: openSwipe?.li == li ? openSwipe.x : 0,
+        track: [[performance.now(), t.clientX]],
+      };
+    },
+    { passive: true },
+  );
+  list.addEventListener(
+    'touchmove',
+    e => {
+      const f = finger,
+        t = e.touches[0];
+      if (!f || activeLift) return (finger = null);
+      const dx = t.clientX - f.x,
+        dy = t.clientY - f.y;
+      if (!f.on) {
+        if (Math.hypot(dx, dy) < 8) return;
+        /* 縦の動きなら、ふつうのスクロールにまかせる */
+        const actions = Math.abs(dx) > Math.abs(dy) * 1.4 && swipeActions(f.key);
+        if (!actions || !e.cancelable) return (finger = null);
+        if (openSwipe && openSwipe.li != f.li) closeSwipe();
+        f.on = true;
+        f.start = dx;
+        openSwipe = { li: f.li, x: f.base, actions };
+        f.li.classList.add('swiping', 'free');
+      }
+      e.preventDefault();
+      const raw = f.base + dx - f.start,
+        max = openSwipe.actions[raw < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+        over = Math.abs(raw) - max;
+      setX(openSwipe, over > 0 ? Math.sign(raw) * (max + over * 0.22) : raw);
+      f.track.push([performance.now(), t.clientX]);
+      if (f.track.length > 5) f.track.shift();
+    },
+    { passive: false },
+  );
+  const end = e => {
+    const f = finger,
+      me = openSwipe;
+    finger = null;
+    if (!f?.on || !me) return;
+    if (e.cancelable) e.preventDefault();
+    const [t0, x0] = f.track[0] || [0, 0],
+      [t1, x1] = f.track.at(-1) || [0, 0],
+      speed = (x1 - x0) / Math.max(1, t1 - t0),
+      width = me.actions[me.x < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+      outward = Math.sign(me.x) * speed,
+      stay =
+        e.type == 'touchend' && me.x && (outward > 0.3 || (outward > -0.3 && Math.abs(me.x) > width * 0.45));
+    if (!stay) return closeSwipe();
+    me.li.classList.remove('free');
+    setX(me, Math.sign(me.x) * width);
+  };
+  list.addEventListener('touchend', end, { passive: false });
+  list.addEventListener('touchcancel', end);
+}
+/* 出ている間に、ボタンでない所へ触れたら閉じる。その指では、何も押したことにしない */
+{
+  let swallow = false;
+  addEventListener(
+    'touchstart',
+    e => {
+      swallow = false;
+      if (!openSwipe) return;
+      if (!openSwipe.li.isConnected) return (openSwipe = null);
+      if (e.target.closest?.('.sw')) return;
+      swallow = true;
+      /* 同じ行なら、そのまま続けて払えるようにして、離したときに閉じる */
+      if (!openSwipe.li.contains(e.target)) closeSwipe();
+    },
+    { capture: true, passive: true },
+  );
+  addEventListener(
+    'click',
+    e => {
+      if (!swallow || !e.isTrusted) return;
+      swallow = false;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      closeSwipe();
+    },
+    true,
+  );
+}
+const deleteFolderFromList = guard(async path => {
+  const done = await deleteSelection([path], []);
+  if (!done) return;
+  showList();
+  reportChange(done);
+});
+/* 名前だけを、その場で変える */
+function renameRow(key) {
+  const isFolder = key[0] == 'f',
+    id = key.slice(2),
+    item = isFolder ? null : itemById(id),
+    old = isFolder ? leafName(id) : item.name,
+    input = textBox({ id: 'rname', value: old, 'aria-label': '新しい名前' }),
+    save = guard(async () => {
+      requireText(input, '名前を入力してください。');
+      const name = isFolder ? normalizePath(input.value) : input.value.trim();
+      if (!name) throw fieldError(input, '名前を入力してください。');
+      if (name == old) return closeDialog();
+      const place = isFolder ? parentPath(id) : item.folder,
+        useName = free => ({
+          label: '「' + leafName(free) + '」にする',
+          go: () => (input.value = leafName(free)),
+        });
+      if (isFolder) {
+        if (name.includes(PATH_SEPARATOR))
+          throw fieldError(input, '名前に「>」や「›」は使えません。場所を変えるときは「移動」を使います。');
+        const target = joinPath(place, name);
+        if (folderMap.has(target))
+          throw fieldError(
+            input,
+            placeText(place) + 'には、もう「' + name + '」があります。',
+            useName(numberedFolder(target, p => folderMap.has(p))),
+          );
+        closeDialog();
+        return saveFolder(id, target, folderMap.get(id)?.url || '', new Set());
+      }
+      const entry = { ...item, name, up: Date.now() },
+        next = [...items.filter(x => x.id != id), entry];
+      if (hasNameClash(next)) {
+        const taken = new Set(items.map(nameKey));
+        throw fieldError(
+          input,
+          placeText(place) + 'には、もう「' + name + '」があります。',
+          useName(numberedName(name, place, k => taken.has(k))),
+        );
+      }
+      closeDialog();
+      const yomi = await confirmYomi(entry, item);
+      if (!yomi || !session) return;
+      await commit(next, { label: '「' + name + '」の名前の変更' });
+      markChanged();
+      view.kind == 'list' ? showList() : backToList();
+      reportChange('「' + shortName(old) + '」を「' + shortName(name) + '」に変えました', { marked: [key] });
+      if (yomi == 'edit') showEditForm(entry);
+    });
+  openSheet(
+    '',
+    el(
+      'form',
+      { noValidate: true, onsubmit: save },
+      el('p', { id: 'dmsg', class: 'st1' }, isFolder ? 'フォルダの名前を変える' : '名前を変える'),
+      withClearButton(input, { canRestore: true, what: '名前' }),
+      el(
+        'div',
+        { class: 'two' },
+        el('button', { type: 'button', id: 'rno', onclick: () => closeDialog() }, 'やめる'),
+        el('button', { id: 'rok', class: 'main' }, '変える'),
+      ),
+    ),
+  );
+  /* 押した流れの中で選ばないと、iPhoneはキーボードを出さない */
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(old.length, old.length);
+}
+/* 「詳細」。開かずに、置き場所や最後に変えた日を見る。パスワードは出さない */
+function showInfo(key) {
+  const isFolder = key[0] == 'f',
+    id = key.slice(2),
+    x = isFolder ? null : itemById(id),
+    date = t =>
+      t
+        ? new Date(t).toLocaleString('ja-JP', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          })
+        : '',
+    place = p => p || '一覧（フォルダなし）';
+  if (isFolder) {
+    const inside = items.filter(y => isUnder(y.folder, id)).length,
+      folders = [...folderMap.keys()].filter(p => p != id && isUnder(p, id)).length;
+    return showFolderMenu(id, [
+      ['場所', place(parentPath(id))],
+      ['中身', 'パスワード' + inside + '件' + (folders ? '、フォルダ' + folders + '個' : '')],
+      ['サイトURL', siteOfFolder(id)],
+      ['設定を変えた日', date(folderMap.get(id).up)],
+    ]);
+  }
+  const linked = linkedAccounts(x),
+    users = linkUsers(x);
+  showItemMenu(x, [
+    ['場所', place(x.folder)],
+    ['よみがな', x.yomi || predictYomi(x.name).y],
+    [
+      '入れてあるもの',
+      FIELD_KEYS.filter(k => x[k] && !['name', 'yomi'].includes(k))
+        .map(k => KIND_NAMES[k])
+        .join('、') || 'なし',
+    ],
+    ['サイトURL', x.url || siteOfFolder(x.folder)],
+    ['連携先', linked.map(y => y.name).join('、')],
+    ['これでログイン', users.length ? users.length + '件' : ''],
+    ['最後に変えた日', date(x.up)],
+  ]);
+}
+
 /* ===== 09-list.js ===== */
 /* 一覧の画面 */
 const folderRow = path =>
@@ -6289,6 +6789,7 @@ function showList(folder = currentFolder) {
   showUndoSnack();
   keepPlace?.();
   enableLift(listEl, folder, key => [key]);
+  enableSwipe(listEl);
 }
 /* フォルダの道のり。押すとそこへ移る */
 const breadcrumb = (f, go) => {
@@ -7066,7 +7567,6 @@ function showFolderForm(path, parent = '') {
     nameInput = textBox({
       id: 'fn',
       value: path ? leafName(path) : '',
-      required: true,
       placeholder: '例: Twitter',
     }),
     placeLabel = path ? '置く場所' : '作る場所',
@@ -7119,13 +7619,26 @@ function showFolderForm(path, parent = '') {
   if (!path) showContents();
   const save = async () => {
     const name = normalizePath(nameInput.value);
-    if (!name) throw Error('フォルダの名前を入力してください。');
-    await saveFolder(
-      path,
-      joinPath(placeField.value, name),
-      fitValue('url', siteInput.value.trim()),
-      selectedKeys,
-    );
+    if (!name) throw fieldError(nameInput, 'フォルダの名前を入力してください。');
+    const target = joinPath(placeField.value, name);
+    if (target != path && folderMap.has(target)) {
+      const free = numberedFolder(target, p => folderMap.has(p));
+      throw fieldError(
+        nameInput,
+        placeText(parentPath(target)) + 'には、もう「' + leafName(target) + '」があります。',
+        {
+          label: '「' + leafName(free) + '」にする',
+          go: () => {
+            nameInput.value = name + free.slice(target.length);
+            dirty = true;
+            showSiteHints();
+          },
+        },
+      );
+    }
+    if (path && target != path && isUnder(target, path))
+      throw fieldError(nameInput, 'フォルダを、その中には移せません。');
+    await saveFolder(path, target, fitValue('url', siteInput.value.trim()), selectedKeys);
   };
   const deleteWithContents = async () => {
     const done = await deleteSelection([path], []);
@@ -7140,7 +7653,7 @@ function showFolderForm(path, parent = '') {
     'list',
     el(
       'form',
-      { oninput: () => (dirty = true), onsubmit: guard(save) },
+      { noValidate: true, oninput: () => (dirty = true), onsubmit: guard(save) },
       el(
         'label',
         {},
@@ -7547,7 +8060,6 @@ function showEditForm(item) {
       const { y } = predictYomi(input.name.value.trim());
       input.yomi.placeholder = y ? '空なら自動: ' + y : '例: ついったー';
     };
-  input.name.required = true;
   input.name.addEventListener('input', showAutoYomi);
   showAutoYomi();
   showInheritedSite();
@@ -7592,7 +8104,27 @@ function showEditForm(item) {
     save = async () => {
       const path = folder.value;
       const entry = readEntry(path);
-      if (!entry.name) throw Error('名前を入力してください。');
+      if (!entry.name) throw fieldError(input.name, '名前を入力してください。');
+      const next = [...items.filter(x => x.id != entry.id), entry];
+      if (hasNameClash(next)) {
+        const taken = new Set(items.map(nameKey)),
+          free = numberedName(entry.name, path, k => taken.has(k));
+        throw fieldError(
+          input.name,
+          placeText(path) +
+            'には、もう「' +
+            entry.name +
+            '」があります。名前か、入れるフォルダを変えてください。',
+          {
+            label: '「' + free + '」にする',
+            go: () => {
+              input.name.value = free;
+              dirty = true;
+              showAutoYomi();
+            },
+          },
+        );
+      }
       if (!(await confirmLetters(entry, item))) return;
       const yomi = await confirmYomi(entry, item);
       if (!yomi) return;
@@ -7602,8 +8134,6 @@ function showEditForm(item) {
         return;
       }
       if (!(await confirmLinkedCopies(entry, item))) return;
-      const next = [...items.filter(x => x.id != entry.id), entry];
-      assertNoNameClash(next);
       await commit(next, { label: '「' + entry.name + '」の' + (item ? '変更' : '追加') });
       markChanged();
       /* 新しく作ったら、それがある場所の一覧に戻って示す */
@@ -7618,7 +8148,7 @@ function showEditForm(item) {
       if (!query && path != (currentFolder || '')) currentFolder = path || null;
       showDetail(entry.id);
       const users = linkUsers(entry).length;
-      toast(users ? '保存しました。連携している' + users + '件にも反映されます' : '保存しました');
+      reportChange(users ? '保存しました。連携している' + users + '件にも反映されます' : '保存しました');
     };
   renderPage(
     item ? '編集' : '追加',
@@ -7626,7 +8156,7 @@ function showEditForm(item) {
     'list',
     el(
       'form',
-      { oninput: () => (dirty = true), onsubmit: guard(save) },
+      { noValidate: true, oninput: () => (dirty = true), onsubmit: guard(save) },
       fields.name.label,
       links.box,
       fields.user.label,
@@ -7738,14 +8268,17 @@ const itemToCard = x => {
 /* 重複: 同じフォルダに同じ名前は1つだけ。前からある重なりは、名前とフォルダを変えない限り止めない */
 const placeName = f => (f ? 'フォルダ「' + f + '」' : 'フォルダなしの一覧'),
   nameKey = x => JSON.stringify([x.name.normalize('NFKC').trim(), x.folder]);
-function assertNoNameClash(list) {
+function hasNameClash(list) {
   const old = new Map(items.map(x => [x.id, nameKey(x)])),
     n = new Map();
   for (const x of list) {
     const k = nameKey(x);
     n.set(k, (n.get(k) || 0) + 1);
   }
-  const x = list.find(x => n.get(nameKey(x)) > 1 && old.get(x.id) != nameKey(x));
+  return list.find(x => n.get(nameKey(x)) > 1 && old.get(x.id) != nameKey(x));
+}
+function assertNoNameClash(list) {
+  const x = hasNameClash(list);
   if (x)
     throw Error(
       placeName(x.folder) +
@@ -7754,6 +8287,14 @@ function assertNoNameClash(list) {
         '」という名前がすでにあります。名前を変えるか、別のフォルダを選んでください。',
     );
 }
+/* 欄の下に出す短い文での、場所の呼び方 */
+const placeText = f => (f ? '「' + leafName(f) + '」の中' : '一覧');
+/* まだ使われていない「名前 2」のような道のり */
+const numberedFolder = (path, has) => {
+  let n = 2;
+  while (has(path + ' ' + n)) n++;
+  return path + ' ' + n;
+};
 const numberedName = (name, folder, has) => {
   let n = 2;
   while (has(nameKey({ name: name + ' ' + n, folder }))) n++;
@@ -8014,7 +8555,7 @@ function showImport() {
         class: 'main',
         onclick: () => {
           const c = parseCards(textArea.value);
-          if (!c.length) return toast('先に文章を貼り付けてください。');
+          if (!c.length) return showFieldError(textArea, '先に文章を貼り付けてください。');
           importDraft = { text: textArea.value, cards: c, pasted: importDraft?.pasted };
           saveImportDraft();
           showCardEditor();
@@ -8088,11 +8629,16 @@ function showImport() {
               try {
                 t = await navigator.clipboard.readText();
               } catch {
-                return toast(
-                  '自動で貼り付けられませんでした。下の欄を長押しして「ペースト」を選んでください。',
+                return showFieldError(
+                  textArea,
+                  '自動で貼り付けられませんでした。上の欄を長押しして「ペースト」を選んでください。',
                 );
               }
-              if (!t) return toast('コピーされた文章がありません。');
+              if (!t)
+                return showFieldError(
+                  textArea,
+                  'コピーされた文章がありません。先にメモの文章をコピーしてください。',
+                );
               const n = end();
               insert(t, n, n);
             },
@@ -8282,7 +8828,7 @@ function addField(ed, card) {
     },
     add = () => {
       const value = kind == 'memo' ? input.value.trim() : fitValue(kind, oneLine(input.value));
-      if (!value) return toast('内容を入力してください。');
+      if (!value) return showFieldError(input, '内容を入力してください。');
       applyEdit(ed, KIND_NAMES[kind] + 'の追加', () => {
         card.lines.push({ k: kind, v: value, raw: value, set: 1, hand: 1 });
         resetChecks(card);
@@ -8944,12 +9490,18 @@ function renderPanel(ed) {
 /* まとめて編集の「保存」。count は {changed, deleted} */
 async function saveBulkChanges(ed, result, count) {
   const bad = result.entries.filter(e => e.bad).length;
-  if (bad)
-    throw Error(
-      '名前が重なるなど、直すところが' +
-        bad +
-        '件あるため保存できません。「確認が必要なものだけ」で表示できます。',
+  if (bad) {
+    const answer = await showDialog(
+      '直すところが' + bad + '件あります',
+      '名前が重なっているか、空になっています。直すと保存できます。',
+      [
+        ['直すところだけ表示', 'show', 'main'],
+        ['閉じる', null],
+      ],
     );
+    if (answer && session && ed.host.isConnected) ed.showOnlyBad();
+    return;
+  }
   if (
     count.deleted &&
     !(await confirmYes(
@@ -9026,6 +9578,14 @@ function renderBulkSummary(ed, result) {
   ed.submitButton.onclick = guard(() => saveBulkChanges(ed, result, { changed, deleted }));
   ed.leaveButton.textContent = changed + deleted ? '変更を破棄して終わる' : 'まとめて編集を終わる';
   ed.leaveButton.className = changed + deleted ? 'del' : '';
+  /* 「直すところだけ表示」で全部直し終えたら、何も出ていない画面にせず、全部の表示に戻す */
+  if (ed.fixingOnly && !warned) {
+    ed.fixingOnly = false;
+    queueMicrotask(() => {
+      ed.showFiltered('');
+      toast('全部直りました。保存できます。');
+    });
+  }
 }
 /* 件数の説明と、下の「追加する」ボタン（取り込み） */
 function renderImportSummary(ed, { entries }) {
@@ -9143,6 +9703,16 @@ function showBulkEditor(ed) {
       el('option', { value: 'c' }, '変更したものだけ'),
       el('option', { value: 'y' }, 'よみがなを自動で付けきれなかったもの'),
     );
+  ed.showFiltered = kind => {
+    search.value = '';
+    filter.value = kind;
+    filterCards(ed, { filterText: '', viewFilter: kind });
+  };
+  ed.showOnlyBad = () => {
+    ed.fixingOnly = true;
+    ed.showFiltered('w');
+    scroller.scrollTop = 0;
+  };
   ed.leaveButton = el('button', {
     id: 'bdrop',
     onclick: async () => {
@@ -9319,6 +9889,15 @@ function showHelp() {
         ...(checked == null ? [more] : []),
       );
       return hit == 'row' ? mk(box) : box;
+    },
+    /* 横に払って、ボタンが出ている行 */
+    swiped = (side, actions) => {
+      const li = it('Twitter', 'sample_id'),
+        width = actions.length * SWIPE_BUTTON + 8;
+      li.classList.add('swiping');
+      li.style.setProperty('--sx', (side == 'r' ? -width : width) + 'px');
+      li.append(swipeButtons(side, actions));
+      return el('div', { class: 'swp' }, li);
     },
     /* 下から出るメニュー */
     menu = (rows, hit) =>
@@ -9577,6 +10156,7 @@ function showHelp() {
         ],
         ...toList,
         [
+          '開かなくても、行を左へ払うと「名前変更」と「削除」、右へ払うと「詳細」が出ます。',
           '一覧の「…」からも、開かずにコピーできます。「IDをコピー」を押すと、画面の下にパスワードのコピーボタンが残るので、続けて使えます。',
           'パスワードの中身を見るときは「表示」を押します。',
           'コピーしたパスワードは、30秒後に消そうとします。スマホによっては残ることがあります。',
@@ -9600,6 +10180,26 @@ function showHelp() {
           '読み方が違うときは、編集の「ほかの項目」で「よみがな」を直せます。',
           'よみがなを付けられなかったものは、「まとめて編集」の表示を切り替えると、まとめて見つかります。',
         ],
+      ),
+      h(
+        '横に払って使う',
+        '一覧の行を横に払うと、よく使うボタンが出ます。フォルダでもパスワードでも使えます。',
+        [
+          [
+            '左へ払うと、右に「名前変更」と「削除」が出ます。',
+            swiped('r', [
+              { label: '名前変更', icon: 'name' },
+              { label: '削除', icon: 'del', cls: 'del' },
+            ]),
+          ],
+          [
+            '右へ払うと、左に「詳細」が出ます。置き場所や、最後に変えた日が分かります。',
+            swiped('l', [{ label: '詳細', icon: 'info' }]),
+          ],
+          ['やめるときは、ほかの所を押すと閉じます。'],
+        ],
+        ...toList,
+        ['払っただけでは何も起きません。ボタンを押すまで、消えたり変わったりしません。'],
       ),
       h(
         '直す・消す',
@@ -10027,8 +10627,13 @@ function backupForm(text) {
   return el(
     'form',
     {
+      noValidate: true,
       onsubmit: guard(async () => {
-        const merged = mergeBackup(await decryptVault(text, input.value));
+        requireText(input, 'バックアップのマスターパスワードを入力してください。');
+        const backup = await decryptVault(text, input.value).catch(x => {
+            throw fieldError(input, x.message);
+          }),
+          merged = mergeBackup(backup);
         await commit(merged.items, { label: 'バックアップの読み込み', folders: merged.folders });
         tryStore('-ch', Date.now());
         view.old = true;
@@ -10052,7 +10657,6 @@ const passwordField = (id, label) => {
       id,
       type: 'password',
       autocomplete: 'off',
-      required: true,
       'aria-label': label,
     });
     return [el('label', {}, label, withClearButton(input, { what: label })), input];
@@ -10231,8 +10835,7 @@ function lockSection() {
   );
 }
 /* マスターパスワードを変える。本番の前に、新しいパスワードだけで開けることと、中身が同じことを確かめる */
-async function changeMasterPassword(oldPassword, newPassword) {
-  await decryptVault(readStore(''), oldPassword);
+async function changeMasterPassword(newPassword) {
   const salt = toBase64(randomBytes(16)),
     newSession = {
       key: await deriveKey(newPassword, fromBase64(salt), KDF_ITERATIONS),
@@ -10259,12 +10862,17 @@ function masterPasswordSection() {
     el(
       'form',
       {
+        noValidate: true,
         onsubmit: guard(async () => {
-          const problem =
-            weakPasswordReason(newInput.value) ||
-            (newInput.value != againInput.value && '2つの入力が一致していません。');
-          if (problem) throw Error(problem);
-          await changeMasterPassword(oldInput.value, newInput.value);
+          requireText(oldInput, '今のマスターパスワードを入力してください。');
+          const problem = weakPasswordReason(newInput.value);
+          if (problem) throw fieldError(newInput, problem);
+          if (newInput.value != againInput.value)
+            throw fieldError(againInput, '2つの入力が一致していません。');
+          await decryptVault(readStore(''), oldInput.value).catch(() => {
+            throw fieldError(oldInput, '今のマスターパスワードが違います。');
+          });
+          await changeMasterPassword(newInput.value);
           view.old = true;
           returnToList();
           toast('変更しました。バックアップも取り直してください。');

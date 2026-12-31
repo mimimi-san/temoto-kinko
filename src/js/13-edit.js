@@ -191,7 +191,6 @@ function showEditForm(item) {
       const { y } = predictYomi(input.name.value.trim());
       input.yomi.placeholder = y ? '空なら自動: ' + y : '例: ついったー';
     };
-  input.name.required = true;
   input.name.addEventListener('input', showAutoYomi);
   showAutoYomi();
   showInheritedSite();
@@ -236,7 +235,27 @@ function showEditForm(item) {
     save = async () => {
       const path = folder.value;
       const entry = readEntry(path);
-      if (!entry.name) throw Error('名前を入力してください。');
+      if (!entry.name) throw fieldError(input.name, '名前を入力してください。');
+      const next = [...items.filter(x => x.id != entry.id), entry];
+      if (hasNameClash(next)) {
+        const taken = new Set(items.map(nameKey)),
+          free = numberedName(entry.name, path, k => taken.has(k));
+        throw fieldError(
+          input.name,
+          placeText(path) +
+            'には、もう「' +
+            entry.name +
+            '」があります。名前か、入れるフォルダを変えてください。',
+          {
+            label: '「' + free + '」にする',
+            go: () => {
+              input.name.value = free;
+              dirty = true;
+              showAutoYomi();
+            },
+          },
+        );
+      }
       if (!(await confirmLetters(entry, item))) return;
       const yomi = await confirmYomi(entry, item);
       if (!yomi) return;
@@ -246,8 +265,6 @@ function showEditForm(item) {
         return;
       }
       if (!(await confirmLinkedCopies(entry, item))) return;
-      const next = [...items.filter(x => x.id != entry.id), entry];
-      assertNoNameClash(next);
       await commit(next, { label: '「' + entry.name + '」の' + (item ? '変更' : '追加') });
       markChanged();
       /* 新しく作ったら、それがある場所の一覧に戻って示す */
@@ -262,7 +279,7 @@ function showEditForm(item) {
       if (!query && path != (currentFolder || '')) currentFolder = path || null;
       showDetail(entry.id);
       const users = linkUsers(entry).length;
-      toast(users ? '保存しました。連携している' + users + '件にも反映されます' : '保存しました');
+      reportChange(users ? '保存しました。連携している' + users + '件にも反映されます' : '保存しました');
     };
   renderPage(
     item ? '編集' : '追加',
@@ -270,7 +287,7 @@ function showEditForm(item) {
     'list',
     el(
       'form',
-      { oninput: () => (dirty = true), onsubmit: guard(save) },
+      { noValidate: true, oninput: () => (dirty = true), onsubmit: guard(save) },
       fields.name.label,
       links.box,
       fields.user.label,

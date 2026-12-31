@@ -158,18 +158,76 @@ const confirmYes = (msg, sub, danger = true) =>
     ['いいえ', false],
     ['はい', true, danger ? 'del' : 'main'],
   ]);
+/**
+ * 入力の間違いは、間違えている欄を赤い枠にして、すぐ下に理由を出す。上に重ねて出すと、直したい欄が隠れてしまう。
+ * throw fieldError(欄, 理由, 直し方) と書けば、guard が出す。欄に触ると消える
+ * @param fix 押すだけで直せるときのボタン {label, go}
+ */
+const fieldError = (field, message, fix) => Object.assign(Error(message), { field, fix });
+/* 空のままなら、その欄を知らせて止める */
+const requireText = (input, message) => {
+  if (!input.value.trim()) throw fieldError(input, message);
+};
+function clearFieldErrors() {
+  for (const e of document.querySelectorAll('.ferr')) e.remove();
+  for (const e of document.querySelectorAll('[aria-invalid]')) e.removeAttribute('aria-invalid');
+}
+function showFieldError(input, message, fix) {
+  clearFieldErrors();
+  if (!input.isConnected) return showProblem(message);
+  const box = el(
+    'div',
+    { class: 'ferr', role: 'alert' },
+    el('p', { class: 'err' }, message),
+    ...(fix
+      ? [
+          el(
+            'button',
+            {
+              type: 'button',
+              onclick: () => {
+                clearFieldErrors();
+                fix.go();
+              },
+            },
+            fix.label,
+          ),
+        ]
+      : []),
+  );
+  input.setAttribute('aria-invalid', 'true');
+  (input.closest('.sr') || input).after(box);
+  input.addEventListener('input', clearFieldErrors, { once: true });
+  /* 欄と理由の両方が見えていなければ、見える所まで送る */
+  const area = input.closest('#view') ? scroller.getBoundingClientRect() : { top: 0, bottom: innerHeight },
+    bar = $('view').querySelector('.bar')?.getBoundingClientRect().top || Infinity;
+  if (
+    input.getBoundingClientRect().top < area.top + 30 ||
+    box.getBoundingClientRect().bottom > Math.min(area.bottom, bar)
+  )
+    input.scrollIntoView({ block: 'center' });
+}
+/* 欄に関係のない失敗。すぐ消えると読めないので、押すまで残す */
+function showProblem(message) {
+  if (!session) return toast(message);
+  $('toast').hidden = true;
+  showDialog('できませんでした', message, [['わかりました', 'ok', 'main']]);
+}
 const guard = f => async e => {
   e?.preventDefault?.();
   if (busy) return;
   busy = true;
+  clearFieldErrors();
   try {
     await f(e);
   } catch (x) {
-    toast(
-      x.name == 'QuotaExceededError'
-        ? '保存できませんでした。端末の空き容量を確認してください。'
-        : x.message || '失敗しました。',
-    );
+    if (x.field) showFieldError(x.field, x.message, x.fix);
+    else
+      showProblem(
+        x.name == 'QuotaExceededError'
+          ? '保存できませんでした。端末の空き容量を確認してください。'
+          : x.message || '失敗しました。',
+      );
   } finally {
     busy = false;
   }

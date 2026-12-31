@@ -316,7 +316,8 @@ function sendRowsAway(destination = null) {
   Object.assign(layer.style, { top: scroller.offsetTop + 'px', height: scroller.offsetHeight + 'px' });
   /* 位置は、画面に付けて親が変わる前に測ったものを使う */
   gone.forEach(({ li, top, bottom, left, width }) => {
-    li.classList.remove('hl', 'mark', 'lifted', 'drop');
+    li.classList.remove('hl', 'mark', 'lifted', 'drop', 'swiping');
+    li.querySelector('.sw')?.remove();
     li.style.cssText = `top:${top - box.top}px;left:${left - box.left}px;width:${width}px;height:${bottom - top}px`;
     list.append(li);
   });

@@ -139,12 +139,23 @@ function pickFolder({
     makeFolder = () => {
       const name = normalizePath(newName.value);
       if (!name) {
-        toast('フォルダの名前を入力してください。');
+        showFieldError(newName, 'フォルダの名前を入力してください。');
         return false;
       }
       const path = joinPath(selected, name);
       if (paths.has(path)) {
-        toast('同じ名前のフォルダがあります。');
+        const free = numberedFolder(path, p => paths.has(p));
+        showFieldError(
+          newName,
+          placeText(parentPath(path)) + 'には、もう「' + leafName(path) + '」があります。',
+          {
+            label: '「' + leafName(free) + '」にする',
+            go: () => {
+              newName.value = name + free.slice(path.length);
+              updateConfirm();
+            },
+          },
+        );
         return false;
       }
       addPath(path);
@@ -220,6 +231,7 @@ function folderField(id, label, options, onChange) {
       onclick: async () => {
         const picked = await pickFolder({ ...options, current: field.value });
         if (!picked || !session || picked.path == field.value) return;
+        clearFieldErrors();
         dirty = true;
         show(picked.path);
         onChange?.();

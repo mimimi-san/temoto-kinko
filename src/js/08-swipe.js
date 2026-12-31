@@ -1,0 +1,288 @@
+/**
+ * 一覧の行を横に払うと、隠れていたボタンが出る（iPhoneのほかのアプリと同じ）。
+ * 左へ払うと、右に「名前変更」と「削除」。右へ払うと、左に「詳細」。
+ * 払っただけでは何も起きない。出ている間にほかの所へ触れると、閉じるだけで、その行は押したことにならない
+ */
+const SWIPE_BUTTON = 66,
+  /* 画面の左端は「戻る」の払いに使うので、そこから始めた指は見ない */
+  SWIPE_EDGE = 24;
+let openSwipe = null;
+const swipeButton = ({ id, label, icon, cls, go }) =>
+  el(
+    'button',
+    { type: 'button', ...(id ? { id } : {}), class: cls || '', onclick: go },
+    lineIcon(icon, 22),
+    label,
+  );
+/* 行の裏に置くボタンの並び。side は 'l' か 'r' */
+const swipeButtons = (side, actions) => el('div', { class: 'sw ' + side }, ...actions.map(swipeButton));
+function swipeActions(key) {
+  const isFolder = key[0] == 'f',
+    path = key.slice(2),
+    item = isFolder ? null : itemById(path);
+  if (isFolder ? !folderMap.has(path) : !item) return null;
+  return {
+    l: [{ id: 'swi', label: '詳細', icon: 'info', go: () => showInfo(key) }],
+    r: [
+      { id: 'swn', label: '名前変更', icon: 'name', go: () => renameRow(key) },
+      {
+        id: 'swd',
+        label: '削除',
+        icon: 'del',
+        cls: 'del',
+        go: () => (isFolder ? deleteFolderFromList(path) : deleteItem(item)),
+      },
+    ],
+  };
+}
+function closeSwipe(quick) {
+  const me = openSwipe;
+  openSwipe = null;
+  if (!me) return;
+  me.li.style.setProperty('--sx', '0px');
+  const end = () => {
+    if (openSwipe?.li == me.li) return;
+    me.li.classList.remove('swiping', 'free');
+    me.li.style.removeProperty('--sx');
+    me.li.querySelector('.sw')?.remove();
+  };
+  me.li.classList.remove('free');
+  quick || !canAnimate() ? end() : setTimeout(end, 260);
+}
+function enableSwipe(list) {
+  let finger = null;
+  const setX = (me, x) => {
+    const side = x < 0 ? 'r' : 'l',
+      box = me.li.querySelector('.sw');
+    if (x && !box?.classList.contains(side)) {
+      box?.remove();
+      me.li.append(
+        swipeButtons(
+          side,
+          me.actions[side].map(a => ({
+            ...a,
+            go: () => {
+              closeSwipe();
+              a.go();
+            },
+          })),
+        ),
+      );
+    }
+    me.x = x;
+    me.li.style.setProperty('--sx', x + 'px');
+  };
+  list.addEventListener(
+    'touchstart',
+    e => {
+      finger = null;
+      const li = e.target.closest('.it'),
+        key = li?.querySelector('.row')?.dataset.k,
+        t = e.touches[0];
+      if (e.touches.length > 1 || !key || pressBlocked || slide || t.clientX < SWIPE_EDGE) return;
+      if (e.target.closest('.sw')) return;
+      finger = {
+        li,
+        key,
+        x: t.clientX,
+        y: t.clientY,
+        base: openSwipe?.li == li ? openSwipe.x : 0,
+        track: [[performance.now(), t.clientX]],
+      };
+    },
+    { passive: true },
+  );
+  list.addEventListener(
+    'touchmove',
+    e => {
+      const f = finger,
+        t = e.touches[0];
+      if (!f || activeLift) return (finger = null);
+      const dx = t.clientX - f.x,
+        dy = t.clientY - f.y;
+      if (!f.on) {
+        if (Math.hypot(dx, dy) < 8) return;
+        /* 縦の動きなら、ふつうのスクロールにまかせる */
+        const actions = Math.abs(dx) > Math.abs(dy) * 1.4 && swipeActions(f.key);
+        if (!actions || !e.cancelable) return (finger = null);
+        if (openSwipe && openSwipe.li != f.li) closeSwipe();
+        f.on = true;
+        f.start = dx;
+        openSwipe = { li: f.li, x: f.base, actions };
+        f.li.classList.add('swiping', 'free');
+      }
+      e.preventDefault();
+      const raw = f.base + dx - f.start,
+        max = openSwipe.actions[raw < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+        over = Math.abs(raw) - max;
+      setX(openSwipe, over > 0 ? Math.sign(raw) * (max + over * 0.22) : raw);
+      f.track.push([performance.now(), t.clientX]);
+      if (f.track.length > 5) f.track.shift();
+    },
+    { passive: false },
+  );
+  const end = e => {
+    const f = finger,
+      me = openSwipe;
+    finger = null;
+    if (!f?.on || !me) return;
+    if (e.cancelable) e.preventDefault();
+    const [t0, x0] = f.track[0] || [0, 0],
+      [t1, x1] = f.track.at(-1) || [0, 0],
+      speed = (x1 - x0) / Math.max(1, t1 - t0),
+      width = me.actions[me.x < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+      outward = Math.sign(me.x) * speed,
+      stay =
+        e.type == 'touchend' && me.x && (outward > 0.3 || (outward > -0.3 && Math.abs(me.x) > width * 0.45));
+    if (!stay) return closeSwipe();
+    me.li.classList.remove('free');
+    setX(me, Math.sign(me.x) * width);
+  };
+  list.addEventListener('touchend', end, { passive: false });
+  list.addEventListener('touchcancel', end);
+}
+/* 出ている間に、ボタンでない所へ触れたら閉じる。その指では、何も押したことにしない */
+{
+  let swallow = false;
+  addEventListener(
+    'touchstart',
+    e => {
+      swallow = false;
+      if (!openSwipe) return;
+      if (!openSwipe.li.isConnected) return (openSwipe = null);
+      if (e.target.closest?.('.sw')) return;
+      swallow = true;
+      /* 同じ行なら、そのまま続けて払えるようにして、離したときに閉じる */
+      if (!openSwipe.li.contains(e.target)) closeSwipe();
+    },
+    { capture: true, passive: true },
+  );
+  addEventListener(
+    'click',
+    e => {
+      if (!swallow || !e.isTrusted) return;
+      swallow = false;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      closeSwipe();
+    },
+    true,
+  );
+}
+const deleteFolderFromList = guard(async path => {
+  const done = await deleteSelection([path], []);
+  if (!done) return;
+  showList();
+  reportChange(done);
+});
+/* 名前だけを、その場で変える */
+function renameRow(key) {
+  const isFolder = key[0] == 'f',
+    id = key.slice(2),
+    item = isFolder ? null : itemById(id),
+    old = isFolder ? leafName(id) : item.name,
+    input = textBox({ id: 'rname', value: old, 'aria-label': '新しい名前' }),
+    save = guard(async () => {
+      requireText(input, '名前を入力してください。');
+      const name = isFolder ? normalizePath(input.value) : input.value.trim();
+      if (!name) throw fieldError(input, '名前を入力してください。');
+      if (name == old) return closeDialog();
+      const place = isFolder ? parentPath(id) : item.folder,
+        useName = free => ({
+          label: '「' + leafName(free) + '」にする',
+          go: () => (input.value = leafName(free)),
+        });
+      if (isFolder) {
+        if (name.includes(PATH_SEPARATOR))
+          throw fieldError(input, '名前に「>」や「›」は使えません。場所を変えるときは「移動」を使います。');
+        const target = joinPath(place, name);
+        if (folderMap.has(target))
+          throw fieldError(
+            input,
+            placeText(place) + 'には、もう「' + name + '」があります。',
+            useName(numberedFolder(target, p => folderMap.has(p))),
+          );
+        closeDialog();
+        return saveFolder(id, target, folderMap.get(id)?.url || '', new Set());
+      }
+      const entry = { ...item, name, up: Date.now() },
+        next = [...items.filter(x => x.id != id), entry];
+      if (hasNameClash(next)) {
+        const taken = new Set(items.map(nameKey));
+        throw fieldError(
+          input,
+          placeText(place) + 'には、もう「' + name + '」があります。',
+          useName(numberedName(name, place, k => taken.has(k))),
+        );
+      }
+      closeDialog();
+      const yomi = await confirmYomi(entry, item);
+      if (!yomi || !session) return;
+      await commit(next, { label: '「' + name + '」の名前の変更' });
+      markChanged();
+      view.kind == 'list' ? showList() : backToList();
+      reportChange('「' + shortName(old) + '」を「' + shortName(name) + '」に変えました', { marked: [key] });
+      if (yomi == 'edit') showEditForm(entry);
+    });
+  openSheet(
+    '',
+    el(
+      'form',
+      { noValidate: true, onsubmit: save },
+      el('p', { id: 'dmsg', class: 'st1' }, isFolder ? 'フォルダの名前を変える' : '名前を変える'),
+      withClearButton(input, { canRestore: true, what: '名前' }),
+      el(
+        'div',
+        { class: 'two' },
+        el('button', { type: 'button', id: 'rno', onclick: () => closeDialog() }, 'やめる'),
+        el('button', { id: 'rok', class: 'main' }, '変える'),
+      ),
+    ),
+  );
+  /* 押した流れの中で選ばないと、iPhoneはキーボードを出さない */
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(old.length, old.length);
+}
+/* 「詳細」。開かずに、置き場所や最後に変えた日を見る。パスワードは出さない */
+function showInfo(key) {
+  const isFolder = key[0] == 'f',
+    id = key.slice(2),
+    x = isFolder ? null : itemById(id),
+    date = t =>
+      t
+        ? new Date(t).toLocaleString('ja-JP', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          })
+        : '',
+    place = p => p || '一覧（フォルダなし）';
+  if (isFolder) {
+    const inside = items.filter(y => isUnder(y.folder, id)).length,
+      folders = [...folderMap.keys()].filter(p => p != id && isUnder(p, id)).length;
+    return showFolderMenu(id, [
+      ['場所', place(parentPath(id))],
+      ['中身', 'パスワード' + inside + '件' + (folders ? '、フォルダ' + folders + '個' : '')],
+      ['サイトURL', siteOfFolder(id)],
+      ['設定を変えた日', date(folderMap.get(id).up)],
+    ]);
+  }
+  const linked = linkedAccounts(x),
+    users = linkUsers(x);
+  showItemMenu(x, [
+    ['場所', place(x.folder)],
+    ['よみがな', x.yomi || predictYomi(x.name).y],
+    [
+      '入れてあるもの',
+      FIELD_KEYS.filter(k => x[k] && !['name', 'yomi'].includes(k))
+        .map(k => KIND_NAMES[k])
+        .join('、') || 'なし',
+    ],
+    ['サイトURL', x.url || siteOfFolder(x.folder)],
+    ['連携先', linked.map(y => y.name).join('、')],
+    ['これでログイン', users.length ? users.length + '件' : ''],
+    ['最後に変えた日', date(x.up)],
+  ]);
+}

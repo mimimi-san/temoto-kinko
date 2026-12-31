@@ -118,7 +118,7 @@ function addField(ed, card) {
     },
     add = () => {
       const value = kind == 'memo' ? input.value.trim() : fitValue(kind, oneLine(input.value));
-      if (!value) return toast('内容を入力してください。');
+      if (!value) return showFieldError(input, '内容を入力してください。');
       applyEdit(ed, KIND_NAMES[kind] + 'の追加', () => {
         card.lines.push({ k: kind, v: value, raw: value, set: 1, hand: 1 });
         resetChecks(card);

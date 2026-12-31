@@ -205,3 +205,59 @@ p + .crumb {
 .lst > .mut {
   margin-top: 10px;
 }
+/* 横に払うと出るボタン */
+.lst .it {
+  touch-action: pan-y;
+}
+.it.swiping {
+  position: relative;
+}
+/* 左へは、絵が隠れるまでしかずらさない。名前が残るので、どれを変えるのか分かる */
+.it.swiping > :is(.row, .mo) {
+  transform: translateX(max(var(--sx, 0px), -56px));
+}
+.it.swiping:has(> .sw.r) > .mo {
+  visibility: hidden;
+}
+.an .it.swiping:not(.free) > :is(.row, .mo) {
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sw {
+  position: absolute;
+  inset-block: 5px;
+  display: flex;
+  gap: 6px;
+  /* ずれた分だけ見せる。長い名前の上に重なるので、下を隠す */
+  background: var(--bg);
+  overflow: hidden;
+  width: max(0px, calc(var(--sx, 0px) * var(--d)));
+}
+.sw.r {
+  --d: -1;
+  right: 0;
+  justify-content: flex-end;
+}
+.sw.l {
+  --d: 1;
+  left: 0;
+}
+.an .it.swiping:not(.free) > .sw {
+  transition: width 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sw button {
+  flex: none;
+  width: 62px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  font-size: 12px;
+  background: var(--tile);
+  color: var(--tile-ink);
+}
+.sw .del {
+  background: #b3261e;
+  color: #fff;
+}

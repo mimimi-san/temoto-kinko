@@ -2,12 +2,18 @@
 /* まとめて編集の「保存」。count は {changed, deleted} */
 async function saveBulkChanges(ed, result, count) {
   const bad = result.entries.filter(e => e.bad).length;
-  if (bad)
-    throw Error(
-      '名前が重なるなど、直すところが' +
-        bad +
-        '件あるため保存できません。「確認が必要なものだけ」で表示できます。',
+  if (bad) {
+    const answer = await showDialog(
+      '直すところが' + bad + '件あります',
+      '名前が重なっているか、空になっています。直すと保存できます。',
+      [
+        ['直すところだけ表示', 'show', 'main'],
+        ['閉じる', null],
+      ],
     );
+    if (answer && session && ed.host.isConnected) ed.showOnlyBad();
+    return;
+  }
   if (
     count.deleted &&
     !(await confirmYes(
@@ -84,6 +90,14 @@ function renderBulkSummary(ed, result) {
   ed.submitButton.onclick = guard(() => saveBulkChanges(ed, result, { changed, deleted }));
   ed.leaveButton.textContent = changed + deleted ? '変更を破棄して終わる' : 'まとめて編集を終わる';
   ed.leaveButton.className = changed + deleted ? 'del' : '';
+  /* 「直すところだけ表示」で全部直し終えたら、何も出ていない画面にせず、全部の表示に戻す */
+  if (ed.fixingOnly && !warned) {
+    ed.fixingOnly = false;
+    queueMicrotask(() => {
+      ed.showFiltered('');
+      toast('全部直りました。保存できます。');
+    });
+  }
 }
 /* 件数の説明と、下の「追加する」ボタン（取り込み） */
 function renderImportSummary(ed, { entries }) {
@@ -201,6 +215,16 @@ function showBulkEditor(ed) {
       el('option', { value: 'c' }, '変更したものだけ'),
       el('option', { value: 'y' }, 'よみがなを自動で付けきれなかったもの'),
     );
+  ed.showFiltered = kind => {
+    search.value = '';
+    filter.value = kind;
+    filterCards(ed, { filterText: '', viewFilter: kind });
+  };
+  ed.showOnlyBad = () => {
+    ed.fixingOnly = true;
+    ed.showFiltered('w');
+    scroller.scrollTop = 0;
+  };
   ed.leaveButton = el('button', {
     id: 'bdrop',
     onclick: async () => {

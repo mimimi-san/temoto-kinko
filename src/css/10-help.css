@@ -269,3 +269,9 @@
 .pic .it.mark::after {
   animation: none;
 }
+.pic .swp {
+  overflow: hidden;
+}
+.pic .sw button {
+  width: 62px;
+}

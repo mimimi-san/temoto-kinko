@@ -4,7 +4,6 @@ const passwordField = (id, label) => {
       id,
       type: 'password',
       autocomplete: 'off',
-      required: true,
       'aria-label': label,
     });
     return [el('label', {}, label, withClearButton(input, { what: label })), input];
@@ -183,8 +182,7 @@ function lockSection() {
   );
 }
 /* マスターパスワードを変える。本番の前に、新しいパスワードだけで開けることと、中身が同じことを確かめる */
-async function changeMasterPassword(oldPassword, newPassword) {
-  await decryptVault(readStore(''), oldPassword);
+async function changeMasterPassword(newPassword) {
   const salt = toBase64(randomBytes(16)),
     newSession = {
       key: await deriveKey(newPassword, fromBase64(salt), KDF_ITERATIONS),
@@ -211,12 +209,17 @@ function masterPasswordSection() {
     el(
       'form',
       {
+        noValidate: true,
         onsubmit: guard(async () => {
-          const problem =
-            weakPasswordReason(newInput.value) ||
-            (newInput.value != againInput.value && '2つの入力が一致していません。');
-          if (problem) throw Error(problem);
-          await changeMasterPassword(oldInput.value, newInput.value);
+          requireText(oldInput, '今のマスターパスワードを入力してください。');
+          const problem = weakPasswordReason(newInput.value);
+          if (problem) throw fieldError(newInput, problem);
+          if (newInput.value != againInput.value)
+            throw fieldError(againInput, '2つの入力が一致していません。');
+          await decryptVault(readStore(''), oldInput.value).catch(() => {
+            throw fieldError(oldInput, '今のマスターパスワードが違います。');
+          });
+          await changeMasterPassword(newInput.value);
           view.old = true;
           returnToList();
           toast('変更しました。バックアップも取り直してください。');

@@ -117,3 +117,23 @@
   color: var(--mut);
   font-size: 13px;
 }
+/* 入力の間違い。欄を赤い枠にして、すぐ下に理由を出す */
+:is(input, textarea, .ffield)[aria-invalid] {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
+}
+.ferr {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 2px;
+  grid-column: 1 / -1;
+}
+.ferr .err {
+  font-size: 15px;
+}
+.ferr button {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 15px;
+}

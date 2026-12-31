@@ -53,6 +53,15 @@ function showHelp() {
       );
       return hit == 'row' ? mk(box) : box;
     },
+    /* 横に払って、ボタンが出ている行 */
+    swiped = (side, actions) => {
+      const li = it('Twitter', 'sample_id'),
+        width = actions.length * SWIPE_BUTTON + 8;
+      li.classList.add('swiping');
+      li.style.setProperty('--sx', (side == 'r' ? -width : width) + 'px');
+      li.append(swipeButtons(side, actions));
+      return el('div', { class: 'swp' }, li);
+    },
     /* 下から出るメニュー */
     menu = (rows, hit) =>
       el(
@@ -310,6 +319,7 @@ function showHelp() {
         ],
         ...toList,
         [
+          '開かなくても、行を左へ払うと「名前変更」と「削除」、右へ払うと「詳細」が出ます。',
           '一覧の「…」からも、開かずにコピーできます。「IDをコピー」を押すと、画面の下にパスワードのコピーボタンが残るので、続けて使えます。',
           'パスワードの中身を見るときは「表示」を押します。',
           'コピーしたパスワードは、30秒後に消そうとします。スマホによっては残ることがあります。',
@@ -333,6 +343,26 @@ function showHelp() {
           '読み方が違うときは、編集の「ほかの項目」で「よみがな」を直せます。',
           'よみがなを付けられなかったものは、「まとめて編集」の表示を切り替えると、まとめて見つかります。',
         ],
+      ),
+      h(
+        '横に払って使う',
+        '一覧の行を横に払うと、よく使うボタンが出ます。フォルダでもパスワードでも使えます。',
+        [
+          [
+            '左へ払うと、右に「名前変更」と「削除」が出ます。',
+            swiped('r', [
+              { label: '名前変更', icon: 'name' },
+              { label: '削除', icon: 'del', cls: 'del' },
+            ]),
+          ],
+          [
+            '右へ払うと、左に「詳細」が出ます。置き場所や、最後に変えた日が分かります。',
+            swiped('l', [{ label: '詳細', icon: 'info' }]),
+          ],
+          ['やめるときは、ほかの所を押すと閉じます。'],
+        ],
+        ...toList,
+        ['払っただけでは何も起きません。ボタンを押すまで、消えたり変わったりしません。'],
       ),
       h(
         '直す・消す',

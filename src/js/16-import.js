@@ -21,7 +21,7 @@ function showImport() {
         class: 'main',
         onclick: () => {
           const c = parseCards(textArea.value);
-          if (!c.length) return toast('先に文章を貼り付けてください。');
+          if (!c.length) return showFieldError(textArea, '先に文章を貼り付けてください。');
           importDraft = { text: textArea.value, cards: c, pasted: importDraft?.pasted };
           saveImportDraft();
           showCardEditor();
@@ -95,11 +95,16 @@ function showImport() {
               try {
                 t = await navigator.clipboard.readText();
               } catch {
-                return toast(
-                  '自動で貼り付けられませんでした。下の欄を長押しして「ペースト」を選んでください。',
+                return showFieldError(
+                  textArea,
+                  '自動で貼り付けられませんでした。上の欄を長押しして「ペースト」を選んでください。',
                 );
               }
-              if (!t) return toast('コピーされた文章がありません。');
+              if (!t)
+                return showFieldError(
+                  textArea,
+                  'コピーされた文章がありません。先にメモの文章をコピーしてください。',
+                );
               const n = end();
               insert(t, n, n);
             },

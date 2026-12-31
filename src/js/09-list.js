@@ -184,6 +184,7 @@ function showList(folder = currentFolder) {
   showUndoSnack();
   keepPlace?.();
   enableLift(listEl, folder, key => [key]);
+  enableSwipe(listEl);
 }
 /* フォルダの道のり。押すとそこへ移る */
 const breadcrumb = (f, go) => {

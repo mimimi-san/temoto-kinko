@@ -200,8 +200,31 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
 }
+.fnewf .ferr {
+  order: 1;
+  margin-top: 0;
+}
 /* キーボードが出ている間は場所が狭いので、今使わないものを隠して枝を見せる */
 .fsheet:has(.fnewf:not([hidden])) .ffind,
 .kb .fsheet :is(.fnewb, #mall) {
   display: none;
+}
+/* 「詳細」に並べる中身 */
+.info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.info dt {
+  margin: 0;
+  font-weight: 400;
+  color: var(--mut);
+}
+.info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }

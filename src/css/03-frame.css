@@ -10,7 +10,7 @@
 #app > #scr {
   flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -175,7 +175,7 @@ main:has(> .bar) > * {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  top: calc(var(--vt, 0px) + env(safe-area-inset-top) + 76px);
+  top: calc(var(--vt, 0px) + env(safe-area-inset-top) + 8px);
   background: var(--k);
   color: #fff7e0;
   border: 2px solid var(--y);
