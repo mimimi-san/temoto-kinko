@@ -63,12 +63,14 @@ function showUndoSnack(evenInSearch = false) {
  * 操作の結果を知らせる。画面を作り直したあとに呼ぶ
  * @param action 「移動先を表示」など、もう1つ出すボタン {id, label, go}
  * @param marked 枠で示すもののキー
+ * @param movedTo 移したときは、その行き先
  */
-function reportChange(text, { action, marked } = {}) {
+function reportChange(text, { action, marked, movedTo } = {}) {
   const last = undoStack[undoStack.length - 1];
   if (last) Object.assign(last, { text, action, seen: false, at: Date.now() });
   /* 入力の途中の画面では、「元に戻す」などで入力が消えないよう、文だけを出す */
   if (dirty || !last || !showUndoSnack(true)) toast(text);
+  sendRowsAway(movedTo);
   if (marked) markRows(marked);
 }
 /* 案内の文に入れる名前。長すぎると案内が画面をふさぐので、途中で切る */
@@ -97,7 +99,7 @@ function rowKeyOf(key, folder) {
   return 'f:' + joinPath(folder, rest.split(PATH_SEPARATOR)[0]);
 }
 /* 作ったものや移したものを、しばらく枠で示す。1つも見えていなければ、最初の1つが見える所まで送る */
-function markRows(keys) {
+function markRows(keys, { mayScroll = true } = {}) {
   if (view.kind != 'list' || !keys.length) return;
   const wanted = new Set(keys.map(k => rowKeyOf(k, view.f))),
     rows = [...$('view').querySelectorAll('.row[data-k]')]
@@ -110,7 +112,10 @@ function markRows(keys) {
       return r.top >= findBarBottom() && r.bottom <= bottom;
     };
   if (!rows.length) return;
-  if (!rows.some(isVisible)) rows[0].scrollIntoView({ block: 'center' });
+  if (!rows.some(isVisible)) {
+    if (!mayScroll) return;
+    rows[0].scrollIntoView({ block: 'center' });
+  }
   for (const li of rows) {
     li.classList.remove('hl');
     li.classList.add('mark');

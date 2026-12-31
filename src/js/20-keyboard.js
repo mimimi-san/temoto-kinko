@@ -375,7 +375,9 @@ if (statusTap.allowed) {
       const t = e.changedTouches[0],
         ok = from && t.clientX - from.x > 80 && Math.abs(t.clientY - from.y) < 60;
       from = null;
-      if (ok && !dragSelect.active && session && $('dlg').hidden && !$('back').hidden) $('back').click();
+      if (!ok || dragSelect.active || !session || !$('dlg').hidden) return;
+      if (!$('back').hidden) $('back').click();
+      else $('sdone')?.click();
     },
     { passive: true },
   );

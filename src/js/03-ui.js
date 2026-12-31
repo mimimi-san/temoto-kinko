@@ -58,6 +58,7 @@ async function undoVault() {
   markChanged();
   showList();
   toast('元に戻しました：' + last.label);
+  sendRowsAway();
   /* 戻ってきたものを示す */
   markRows([
     ...items.filter(x => !before.items.has(x)).map(x => 'i:' + x.id),

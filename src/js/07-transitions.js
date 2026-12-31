@@ -137,6 +137,7 @@ function startSlide(p, dir) {
 }
 /* 動きをその場で終わらせる。ロックや画面の回転、続けての切り替えでも呼ぶ */
 function finishSlide() {
+  dropLeavingRows();
   const s = slide;
   if (!s) return;
   slide = null;
@@ -255,16 +256,21 @@ function dropTabMove() {
   $('tabs').classList.remove('tm');
   $('tabs').querySelector('.tn')?.classList.remove('tn');
 }
-/* 一覧を作り直したあと、残った行を元の高さから今の高さへ滑らせる。増えた行は、ふわっと出す */
-function animateRows(before, now) {
-  if (!canAnimate() || !before.length) return;
+/* 一覧を作り直したあと、残った行を元の高さから今の高さへ滑らせる。増えた行は、ふわっと出す。
+   動かすのは画面に見える行だけなので、何千件あっても、かかる時間は変わらない */
+const GAP_DELAY_MS = 130;
+/* 移動先を選ぶ画面などが下がりきるまで待つ。先に動くと、隠れて見えない */
+const dialogDelay = () => (dialogGhost ? 210 : 0);
+function animateRows(old, now, gone) {
+  if (!canAnimate() || !old.size) return;
   const box = scroller.getBoundingClientRect(),
-    old = new Map(before),
     seen = y => y > box.top - 80 && y < box.bottom,
-    moves = [];
+    moves = [],
+    places = new Map();
   for (const [k, e] of now) {
     const y = e.getBoundingClientRect().top,
       y0 = old.get(k);
+    if (seen(y)) places.set(k, y);
     if (y0 == null ? !seen(y) : Math.abs(y0 - y) < 1 || !(seen(y) || seen(y0))) continue;
     moves.push([
       e.closest('li') || e,
@@ -273,7 +279,83 @@ function animateRows(before, now) {
         : [{ transform: `translateY(${y0 - y}px)` }, { transform: 'none' }],
     ]);
   }
-  for (const [e, frames] of moves) e.animate(frames, { duration: 340, easing: SLIDE_EASE });
+  /* 消える行があるときは、それが動き出してから隙間を詰める */
+  const timing = {
+    duration: 340,
+    easing: SLIDE_EASE,
+    delay: gone.length ? GAP_DELAY_MS + dialogDelay() : 0,
+    fill: 'backwards',
+  };
+  for (const [e, frames] of moves) e.animate(frames, timing);
+  if (!gone.length) return;
+  const waiting = (leavingRows = { gone, places });
+  queueMicrotask(() => leavingRows == waiting && (leavingRows = null));
+}
+/**
+ * 一覧からなくなった行の動き。移したときは、行き先へ吸い込まれるように小さくなる。
+ * 行き先のフォルダが見えていればそのフォルダへ、見えていなければ下の案内へ向かう。
+ * 消したときなど、行き先がなければその場で薄くなる。何件あっても、見えていた行だけを決まった時間で動かす。
+ * 一覧を作り直した、同じ処理の中で呼ぶ
+ */
+const LEAVE_MS = 400,
+  LEAVE_STAGGER_MS = 180;
+let leavingRows = null,
+  leavingLayer = null;
+function sendRowsAway(destination = null) {
+  const waiting = leavingRows;
+  leavingRows = null;
+  if (!waiting || !canAnimate()) return;
+  const { gone, places } = waiting,
+    box = scroller.getBoundingClientRect(),
+    /* 行の中で、縮むときの中心にする所（頭文字の四角のあたり） */
+    CENTER_X = 40,
+    goal = destination == null ? null : goalOfMove(destination, places),
+    list = el('ul', {}),
+    layer = el('div', { class: 'away', 'aria-hidden': 'true' }, list);
+  layer.inert = true;
+  Object.assign(layer.style, { top: scroller.offsetTop + 'px', height: scroller.offsetHeight + 'px' });
+  /* 位置は、画面に付けて親が変わる前に測ったものを使う */
+  gone.forEach(({ li, top, bottom, left, width }) => {
+    li.classList.remove('hl', 'mark', 'lifted', 'drop');
+    li.style.cssText = `top:${top - box.top}px;left:${left - box.left}px;width:${width}px;height:${bottom - top}px`;
+    list.append(li);
+  });
+  $('app').append(layer);
+  leavingLayer = layer;
+  const step = Math.min(30, LEAVE_STAGGER_MS / gone.length),
+    wait = dialogDelay(),
+    animations = gone.map(({ li, top, bottom, left }, i) => {
+      if (!goal) return li.animate({ opacity: [1, 0] }, { duration: 200, delay: wait, fill: 'both' });
+      const dx = goal.x - left - CENTER_X,
+        dy = goal.y - (top + bottom) / 2;
+      li.classList.add('fly');
+      return li.animate(
+        [
+          { transform: 'none', opacity: 1 },
+          { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(.55)`, opacity: 1, offset: 0.6 },
+          { transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: 0 },
+        ],
+        { duration: LEAVE_MS, delay: wait + i * step, easing: 'ease-in-out', fill: 'both' },
+      );
+    }),
+    end = () => leavingLayer == layer && dropLeavingRows();
+  Promise.allSettled(animations.map(a => a.finished)).then(end);
+  /* 終わりの知らせが来なくても、必ず片付ける */
+  setTimeout(end, wait + LEAVE_MS + LEAVE_STAGGER_MS + 250);
+}
+/* 向かう先の点。フォルダが案内に隠れているなら、案内のほうへ向かう */
+function goalOfMove(destination, places) {
+  const box = scroller.getBoundingClientRect(),
+    snack = $('snack').hidden ? null : $('snack').getBoundingClientRect(),
+    y = places.get('f:' + destination);
+  if (y > box.top - 20 && y + 50 < (snack?.top ?? box.bottom)) return { x: box.left + 40, y: y + 31 };
+  return snack
+    ? { x: snack.left + snack.width / 2, y: snack.top + 40 }
+    : { x: box.left + box.width / 2, y: box.bottom };
+}
+function dropLeavingRows() {
+  leavingLayer?.remove();
+  leavingLayer = null;
 }
 /**
  * 動いている間は、押しても反応させない。2本の指で同時に押したときも、先の1つだけが効く。

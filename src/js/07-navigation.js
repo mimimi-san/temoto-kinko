@@ -105,17 +105,24 @@ function stopMomentum() {
 const rowsOf = () => [...$('view').querySelectorAll('[data-k]')];
 function holdPlace() {
   const y = scroller.scrollTop,
-    top = scroller.getBoundingClientRect().top,
-    seen = rowsOf()
-      .map(e => [e.dataset.k, e.getBoundingClientRect()])
-      .filter(([, r]) => r.bottom > top)
-      .map(([k, r]) => [k, r.top]);
+    box = scroller.getBoundingClientRect(),
+    before = rowsOf().map(e => {
+      const { top, bottom, left, width } = e.getBoundingClientRect();
+      return { key: e.dataset.k, li: e.closest('li') || e, top, bottom, left, width };
+    }),
+    first = before.findIndex(r => r.bottom > box.top),
+    onScreen = before.filter(r => r.bottom > box.top && r.top < box.bottom);
   return () => {
     scroller.scrollTop = y;
     const now = new Map(rowsOf().map(e => [e.dataset.k, e])),
-      kept = y && seen.find(([k]) => now.has(k));
-    if (kept) scroller.scrollTop += now.get(kept[0]).getBoundingClientRect().top - kept[1];
-    animateRows(seen, now);
+      /* 一番上に見えていた行がなくなったら、次に残っている行をその高さへ詰める */
+      kept = y && first >= 0 && before.slice(first).find(r => now.has(r.key));
+    if (kept) scroller.scrollTop += now.get(kept.key).getBoundingClientRect().top - before[first].top;
+    animateRows(
+      new Map(before.map(r => [r.key, r.top])),
+      now,
+      onScreen.filter(r => !now.has(r.key)),
+    );
   };
 }
 function renderPage(t, back, tab, ...c) {

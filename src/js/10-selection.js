@@ -90,14 +90,14 @@ function showSelection(folder) {
     };
   renderPage(
     '選択',
-    () => showList(),
+    null,
     'list',
     ...(folder ? [breadcrumb(folder, path => showList(path || null))] : []),
     listEl,
     el('div', { class: 'bar three eq solo' }, moveButton, linkButton, deleteButton),
   );
   view = { kind: 'sel', f: folder || '', re: () => showList() };
-  $('hd').append(allButton);
+  $('hd').append(allButton, el('button', { type: 'button', id: 'sdone', onclick: () => showList() }, '完了'));
   refresh();
   /* 一覧で見ていた位置のまま、選択に入る */
   keepPlace();
@@ -287,7 +287,13 @@ async function planFolderMoves(folderPaths, destination, itemCount) {
   }
   return moves;
 }
-async function moveSelection(folderPaths, itemIds, destination, source, { isNewFolder = false } = {}) {
+async function moveSelection(
+  folderPaths,
+  itemIds,
+  destination,
+  source,
+  { isNewFolder = false, byHand = false } = {},
+) {
   const up = Date.now(),
     moves = await planFolderMoves(folderPaths, destination, itemIds.length);
   if (!moves) return;
@@ -369,8 +375,13 @@ async function moveSelection(folderPaths, itemIds, destination, source, { isNewF
       action: showPlaceAction('フォルダを開く', destination, movedKeys),
       marked: ['f:' + destination],
     });
-  else
+  else {
     reportChange(what + 'を' + placeQuoted(destination) + 'に移動しました', {
       action: showPlaceAction('移動先を表示', destination, movedKeys),
+      /* 指で運んだときは、もうフォルダに入る動きを見せている */
+      movedTo: byHand ? undefined : destination,
     });
+    /* 行き先のフォルダが見えていれば、そこに入ったことを枠で示す */
+    if (destination) markRows(['f:' + destination], { mayScroll: false });
+  }
 }

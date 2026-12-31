@@ -302,7 +302,7 @@ const splitKeys = keys => ({
 const dropOn = (targetKey, keys, folder) =>
   guard(async () => {
     const { folders, ids } = splitKeys(keys);
-    if (targetKey[0] == 'f') return moveSelection(folders, ids, targetKey.slice(2), folder);
+    if (targetKey[0] == 'f') return moveSelection(folders, ids, targetKey.slice(2), folder, { byHand: true });
     const path = await askNewFolder(folder, keys.length + 1);
     if (!path || !session) return;
     await moveSelection(folders, [...ids, targetKey.slice(2)], path, folder, { isNewFolder: true });

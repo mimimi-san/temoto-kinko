@@ -68,6 +68,7 @@ async function purgeTrash(ds) {
   undoStack = [];
   markChanged();
   afterTrash();
+  sendRowsAway();
   toast(ds.length + '件を完全に削除しました');
 }
 /* 復元や完全な削除のあと。残りがあれば同じ位置のまま、一覧から開いて空になったら一覧へ */

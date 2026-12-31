@@ -142,3 +142,50 @@
 .drop > .row {
   background: none !important;
 }
+/* 選択の見出し。左に「すべて選択」、右に「完了」。終わり方が分かるよう、完了だけ色を付ける */
+#hd:has(#sdone) {
+  display: contents;
+}
+header:has(#sdone) h2 {
+  font-size: 17px;
+  text-align: center;
+}
+header:has(#sdone) #lock {
+  display: none;
+}
+header :is(#sall, #sdone) {
+  width: auto;
+  flex: none;
+  font-size: 15px;
+}
+header:has(#sdone) #sall {
+  order: -1;
+  margin-left: -10px;
+}
+header #sdone {
+  min-height: 38px;
+  padding-inline: 16px;
+  margin-right: -4px;
+  border-radius: 19px;
+  background: var(--k);
+  color: #fff7e0;
+}
+/* 一覧からなくなる行。元の行をそのまま重ねて動かす。案内や＋より奥 */
+.away {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.away li {
+  position: absolute;
+  margin: 0;
+  border: 0;
+  transform-origin: 40px 50%;
+}
+.away li.fly {
+  border-radius: 12px;
+  background: var(--picked);
+  box-shadow: 0 2px 8px #0003;
+}

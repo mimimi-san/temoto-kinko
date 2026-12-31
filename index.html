@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J7HVNqfo35iDMCjQtyryqBqRyzr4GocBYHlcB1/dRhU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MG5W7KhfcyexeyMx2ud29xMKOnlPN8qcETL0Ji04UZE='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1266,6 +1266,53 @@ p + .crumb {
 .drop > .row {
   background: none !important;
 }
+/* 選択の見出し。左に「すべて選択」、右に「完了」。終わり方が分かるよう、完了だけ色を付ける */
+#hd:has(#sdone) {
+  display: contents;
+}
+header:has(#sdone) h2 {
+  font-size: 17px;
+  text-align: center;
+}
+header:has(#sdone) #lock {
+  display: none;
+}
+header :is(#sall, #sdone) {
+  width: auto;
+  flex: none;
+  font-size: 15px;
+}
+header:has(#sdone) #sall {
+  order: -1;
+  margin-left: -10px;
+}
+header #sdone {
+  min-height: 38px;
+  padding-inline: 16px;
+  margin-right: -4px;
+  border-radius: 19px;
+  background: var(--k);
+  color: #fff7e0;
+}
+/* 一覧からなくなる行。元の行をそのまま重ねて動かす。案内や＋より奥 */
+.away {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.away li {
+  position: absolute;
+  margin: 0;
+  border: 0;
+  transform-origin: 40px 50%;
+}
+.away li.fly {
+  border-radius: 12px;
+  background: var(--picked);
+  box-shadow: 0 2px 8px #0003;
+}
 
 /* ==== 1件の画面と連携 ==== */
 .lk {
@@ -2243,7 +2290,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 51,
+  APP_VERSION = 52,
   APP_DATE = '2026年12月31日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -2592,6 +2639,7 @@ async function undoVault() {
   markChanged();
   showList();
   toast('元に戻しました：' + last.label);
+  sendRowsAway();
   /* 戻ってきたものを示す */
   markRows([
     ...items.filter(x => !before.items.has(x)).map(x => 'i:' + x.id),
@@ -4081,17 +4129,24 @@ function stopMomentum() {
 const rowsOf = () => [...$('view').querySelectorAll('[data-k]')];
 function holdPlace() {
   const y = scroller.scrollTop,
-    top = scroller.getBoundingClientRect().top,
-    seen = rowsOf()
-      .map(e => [e.dataset.k, e.getBoundingClientRect()])
-      .filter(([, r]) => r.bottom > top)
-      .map(([k, r]) => [k, r.top]);
+    box = scroller.getBoundingClientRect(),
+    before = rowsOf().map(e => {
+      const { top, bottom, left, width } = e.getBoundingClientRect();
+      return { key: e.dataset.k, li: e.closest('li') || e, top, bottom, left, width };
+    }),
+    first = before.findIndex(r => r.bottom > box.top),
+    onScreen = before.filter(r => r.bottom > box.top && r.top < box.bottom);
   return () => {
     scroller.scrollTop = y;
     const now = new Map(rowsOf().map(e => [e.dataset.k, e])),
-      kept = y && seen.find(([k]) => now.has(k));
-    if (kept) scroller.scrollTop += now.get(kept[0]).getBoundingClientRect().top - kept[1];
-    animateRows(seen, now);
+      /* 一番上に見えていた行がなくなったら、次に残っている行をその高さへ詰める */
+      kept = y && first >= 0 && before.slice(first).find(r => now.has(r.key));
+    if (kept) scroller.scrollTop += now.get(kept.key).getBoundingClientRect().top - before[first].top;
+    animateRows(
+      new Map(before.map(r => [r.key, r.top])),
+      now,
+      onScreen.filter(r => !now.has(r.key)),
+    );
   };
 }
 function renderPage(t, back, tab, ...c) {
@@ -4265,6 +4320,7 @@ function startSlide(p, dir) {
 }
 /* 動きをその場で終わらせる。ロックや画面の回転、続けての切り替えでも呼ぶ */
 function finishSlide() {
+  dropLeavingRows();
   const s = slide;
   if (!s) return;
   slide = null;
@@ -4383,16 +4439,21 @@ function dropTabMove() {
   $('tabs').classList.remove('tm');
   $('tabs').querySelector('.tn')?.classList.remove('tn');
 }
-/* 一覧を作り直したあと、残った行を元の高さから今の高さへ滑らせる。増えた行は、ふわっと出す */
-function animateRows(before, now) {
-  if (!canAnimate() || !before.length) return;
+/* 一覧を作り直したあと、残った行を元の高さから今の高さへ滑らせる。増えた行は、ふわっと出す。
+   動かすのは画面に見える行だけなので、何千件あっても、かかる時間は変わらない */
+const GAP_DELAY_MS = 130;
+/* 移動先を選ぶ画面などが下がりきるまで待つ。先に動くと、隠れて見えない */
+const dialogDelay = () => (dialogGhost ? 210 : 0);
+function animateRows(old, now, gone) {
+  if (!canAnimate() || !old.size) return;
   const box = scroller.getBoundingClientRect(),
-    old = new Map(before),
     seen = y => y > box.top - 80 && y < box.bottom,
-    moves = [];
+    moves = [],
+    places = new Map();
   for (const [k, e] of now) {
     const y = e.getBoundingClientRect().top,
       y0 = old.get(k);
+    if (seen(y)) places.set(k, y);
     if (y0 == null ? !seen(y) : Math.abs(y0 - y) < 1 || !(seen(y) || seen(y0))) continue;
     moves.push([
       e.closest('li') || e,
@@ -4401,7 +4462,83 @@ function animateRows(before, now) {
         : [{ transform: `translateY(${y0 - y}px)` }, { transform: 'none' }],
     ]);
   }
-  for (const [e, frames] of moves) e.animate(frames, { duration: 340, easing: SLIDE_EASE });
+  /* 消える行があるときは、それが動き出してから隙間を詰める */
+  const timing = {
+    duration: 340,
+    easing: SLIDE_EASE,
+    delay: gone.length ? GAP_DELAY_MS + dialogDelay() : 0,
+    fill: 'backwards',
+  };
+  for (const [e, frames] of moves) e.animate(frames, timing);
+  if (!gone.length) return;
+  const waiting = (leavingRows = { gone, places });
+  queueMicrotask(() => leavingRows == waiting && (leavingRows = null));
+}
+/**
+ * 一覧からなくなった行の動き。移したときは、行き先へ吸い込まれるように小さくなる。
+ * 行き先のフォルダが見えていればそのフォルダへ、見えていなければ下の案内へ向かう。
+ * 消したときなど、行き先がなければその場で薄くなる。何件あっても、見えていた行だけを決まった時間で動かす。
+ * 一覧を作り直した、同じ処理の中で呼ぶ
+ */
+const LEAVE_MS = 400,
+  LEAVE_STAGGER_MS = 180;
+let leavingRows = null,
+  leavingLayer = null;
+function sendRowsAway(destination = null) {
+  const waiting = leavingRows;
+  leavingRows = null;
+  if (!waiting || !canAnimate()) return;
+  const { gone, places } = waiting,
+    box = scroller.getBoundingClientRect(),
+    /* 行の中で、縮むときの中心にする所（頭文字の四角のあたり） */
+    CENTER_X = 40,
+    goal = destination == null ? null : goalOfMove(destination, places),
+    list = el('ul', {}),
+    layer = el('div', { class: 'away', 'aria-hidden': 'true' }, list);
+  layer.inert = true;
+  Object.assign(layer.style, { top: scroller.offsetTop + 'px', height: scroller.offsetHeight + 'px' });
+  /* 位置は、画面に付けて親が変わる前に測ったものを使う */
+  gone.forEach(({ li, top, bottom, left, width }) => {
+    li.classList.remove('hl', 'mark', 'lifted', 'drop');
+    li.style.cssText = `top:${top - box.top}px;left:${left - box.left}px;width:${width}px;height:${bottom - top}px`;
+    list.append(li);
+  });
+  $('app').append(layer);
+  leavingLayer = layer;
+  const step = Math.min(30, LEAVE_STAGGER_MS / gone.length),
+    wait = dialogDelay(),
+    animations = gone.map(({ li, top, bottom, left }, i) => {
+      if (!goal) return li.animate({ opacity: [1, 0] }, { duration: 200, delay: wait, fill: 'both' });
+      const dx = goal.x - left - CENTER_X,
+        dy = goal.y - (top + bottom) / 2;
+      li.classList.add('fly');
+      return li.animate(
+        [
+          { transform: 'none', opacity: 1 },
+          { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(.55)`, opacity: 1, offset: 0.6 },
+          { transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: 0 },
+        ],
+        { duration: LEAVE_MS, delay: wait + i * step, easing: 'ease-in-out', fill: 'both' },
+      );
+    }),
+    end = () => leavingLayer == layer && dropLeavingRows();
+  Promise.allSettled(animations.map(a => a.finished)).then(end);
+  /* 終わりの知らせが来なくても、必ず片付ける */
+  setTimeout(end, wait + LEAVE_MS + LEAVE_STAGGER_MS + 250);
+}
+/* 向かう先の点。フォルダが案内に隠れているなら、案内のほうへ向かう */
+function goalOfMove(destination, places) {
+  const box = scroller.getBoundingClientRect(),
+    snack = $('snack').hidden ? null : $('snack').getBoundingClientRect(),
+    y = places.get('f:' + destination);
+  if (y > box.top - 20 && y + 50 < (snack?.top ?? box.bottom)) return { x: box.left + 40, y: y + 31 };
+  return snack
+    ? { x: snack.left + snack.width / 2, y: snack.top + 40 }
+    : { x: box.left + box.width / 2, y: box.bottom };
+}
+function dropLeavingRows() {
+  leavingLayer?.remove();
+  leavingLayer = null;
 }
 /**
  * 動いている間は、押しても反応させない。2本の指で同時に押したときも、先の1つだけが効く。
@@ -5427,7 +5564,7 @@ const splitKeys = keys => ({
 const dropOn = (targetKey, keys, folder) =>
   guard(async () => {
     const { folders, ids } = splitKeys(keys);
-    if (targetKey[0] == 'f') return moveSelection(folders, ids, targetKey.slice(2), folder);
+    if (targetKey[0] == 'f') return moveSelection(folders, ids, targetKey.slice(2), folder, { byHand: true });
     const path = await askNewFolder(folder, keys.length + 1);
     if (!path || !session) return;
     await moveSelection(folders, [...ids, targetKey.slice(2)], path, folder, { isNewFolder: true });
@@ -5865,12 +6002,14 @@ function showUndoSnack(evenInSearch = false) {
  * 操作の結果を知らせる。画面を作り直したあとに呼ぶ
  * @param action 「移動先を表示」など、もう1つ出すボタン {id, label, go}
  * @param marked 枠で示すもののキー
+ * @param movedTo 移したときは、その行き先
  */
-function reportChange(text, { action, marked } = {}) {
+function reportChange(text, { action, marked, movedTo } = {}) {
   const last = undoStack[undoStack.length - 1];
   if (last) Object.assign(last, { text, action, seen: false, at: Date.now() });
   /* 入力の途中の画面では、「元に戻す」などで入力が消えないよう、文だけを出す */
   if (dirty || !last || !showUndoSnack(true)) toast(text);
+  sendRowsAway(movedTo);
   if (marked) markRows(marked);
 }
 /* 案内の文に入れる名前。長すぎると案内が画面をふさぐので、途中で切る */
@@ -5899,7 +6038,7 @@ function rowKeyOf(key, folder) {
   return 'f:' + joinPath(folder, rest.split(PATH_SEPARATOR)[0]);
 }
 /* 作ったものや移したものを、しばらく枠で示す。1つも見えていなければ、最初の1つが見える所まで送る */
-function markRows(keys) {
+function markRows(keys, { mayScroll = true } = {}) {
   if (view.kind != 'list' || !keys.length) return;
   const wanted = new Set(keys.map(k => rowKeyOf(k, view.f))),
     rows = [...$('view').querySelectorAll('.row[data-k]')]
@@ -5912,7 +6051,10 @@ function markRows(keys) {
       return r.top >= findBarBottom() && r.bottom <= bottom;
     };
   if (!rows.length) return;
-  if (!rows.some(isVisible)) rows[0].scrollIntoView({ block: 'center' });
+  if (!rows.some(isVisible)) {
+    if (!mayScroll) return;
+    rows[0].scrollIntoView({ block: 'center' });
+  }
   for (const li of rows) {
     li.classList.remove('hl');
     li.classList.add('mark');
@@ -6268,14 +6410,14 @@ function showSelection(folder) {
     };
   renderPage(
     '選択',
-    () => showList(),
+    null,
     'list',
     ...(folder ? [breadcrumb(folder, path => showList(path || null))] : []),
     listEl,
     el('div', { class: 'bar three eq solo' }, moveButton, linkButton, deleteButton),
   );
   view = { kind: 'sel', f: folder || '', re: () => showList() };
-  $('hd').append(allButton);
+  $('hd').append(allButton, el('button', { type: 'button', id: 'sdone', onclick: () => showList() }, '完了'));
   refresh();
   /* 一覧で見ていた位置のまま、選択に入る */
   keepPlace();
@@ -6465,7 +6607,13 @@ async function planFolderMoves(folderPaths, destination, itemCount) {
   }
   return moves;
 }
-async function moveSelection(folderPaths, itemIds, destination, source, { isNewFolder = false } = {}) {
+async function moveSelection(
+  folderPaths,
+  itemIds,
+  destination,
+  source,
+  { isNewFolder = false, byHand = false } = {},
+) {
   const up = Date.now(),
     moves = await planFolderMoves(folderPaths, destination, itemIds.length);
   if (!moves) return;
@@ -6547,10 +6695,15 @@ async function moveSelection(folderPaths, itemIds, destination, source, { isNewF
       action: showPlaceAction('フォルダを開く', destination, movedKeys),
       marked: ['f:' + destination],
     });
-  else
+  else {
     reportChange(what + 'を' + placeQuoted(destination) + 'に移動しました', {
       action: showPlaceAction('移動先を表示', destination, movedKeys),
+      /* 指で運んだときは、もうフォルダに入る動きを見せている */
+      movedTo: byHand ? undefined : destination,
     });
+    /* 行き先のフォルダが見えていれば、そこに入ったことを枠で示す */
+    if (destination) markRows(['f:' + destination], { mayScroll: false });
+  }
 }
 
 /* ===== 11-trash.js ===== */
@@ -6624,6 +6777,7 @@ async function purgeTrash(ds) {
   undoStack = [];
   markChanged();
   afterTrash();
+  sendRowsAway();
   toast(ds.length + '件を完全に削除しました');
 }
 /* 復元や完全な削除のあと。残りがあれば同じ位置のまま、一覧から開いて空になったら一覧へ */
@@ -9543,7 +9697,8 @@ function showHelp() {
         ...toList,
         [
           '動かしたあとも、画面は元の場所のままです。下に出る「移動先を表示」を押すと、移した先が開きます。この案内は、10秒ほどたつか、下へ払うと消えます。',
-          '右上の「すべて選択」で、全部に印が付きます。1つでも選んでいるときは「選択を解除」に変わり、押すと全部外れます。',
+          '選ぶのをやめるときは、右上の「完了」を押します。',
+          '左上の「すべて選択」で、全部に印が付きます。1つでも選んでいるときは「選択を解除」に変わり、押すと全部外れます。',
           '左の四角を上下になぞると、なぞったところを続けて選べます。画面の端までなぞると、一覧が自動で動きます。',
           'なぞりすぎたら、指を離さずに戻ると、その分が外れます。',
           '選んだ行のどれかを長押しすると、選んだもの全部をまとめて運べます。フォルダに重ねると中へ入り、別の行に重ねると、その行も一緒に新しいフォルダになります。',
@@ -10591,7 +10746,9 @@ if (statusTap.allowed) {
       const t = e.changedTouches[0],
         ok = from && t.clientX - from.x > 80 && Math.abs(t.clientY - from.y) < 60;
       from = null;
-      if (ok && !dragSelect.active && session && $('dlg').hidden && !$('back').hidden) $('back').click();
+      if (!ok || dragSelect.active || !session || !$('dlg').hidden) return;
+      if (!$('back').hidden) $('back').click();
+      else $('sdone')?.click();
     },
     { passive: true },
   );
