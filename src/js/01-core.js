@@ -3,7 +3,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 53,
+  APP_VERSION = 54,
   APP_DATE = '2026年12月31日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},

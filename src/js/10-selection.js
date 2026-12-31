@@ -311,15 +311,15 @@ async function moveSelection(
   for (const [path, v] of folderMap) {
     const to = movePath(path),
       merged = folders.get(to);
-    if (merged) folders.set(to, { url: merged.url || v.url, up });
-    else folders.set(to, to == path ? v : { url: v.url, up });
+    if (merged) folders.set(to, folderInfo(merged.url || v.url, merged.yomi || v.yomi, up));
+    else folders.set(to, to == path ? v : { ...v, up });
   }
   if (destination && !folders.has(destination)) folders.set(destination, { url: '', up });
 
   /* 移動でサイトの設定が外れるものは、移動先に設定がなければ書き写して残す */
   if (!siteOfFolder(destination)) {
     for (const [from, to] of moves)
-      if (!folders.get(to).url) folders.set(to, { url: siteOfFolder(from), up });
+      if (!folders.get(to).url) folders.set(to, { ...folders.get(to), url: siteOfFolder(from), up });
     planned.forEach((x, i) => {
       if (movedIds.has(x.id)) x.url ||= siteOfFolder(moving[i].folder);
     });

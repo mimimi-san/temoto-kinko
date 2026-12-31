@@ -206,7 +206,9 @@ const itemSubtitle = x =>
       ? linkedAccounts(x)
           .map(y => y.name)
           .join('・') + 'でログイン'
-      : 'ID未登録'),
+      : x.card
+        ? 'カード 末尾' + x.card.slice(-4)
+        : 'ID未登録'),
   folderSummary = p => {
     const n = vaultIndex().counts.get(p) || 0,
       k = childFolders(p).length;

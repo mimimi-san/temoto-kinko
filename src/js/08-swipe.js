@@ -203,7 +203,12 @@ function renameRow(key) {
             useName(numberedFolder(target, p => folderMap.has(p))),
           );
         closeDialog();
-        return saveFolder(id, target, folderMap.get(id)?.url || '', new Set());
+        const { url = '', yomi = '' } = folderMap.get(id) || {},
+          answer = yomi ? await askYomiChange(name, yomi) : 'keep';
+        if (!answer || !session) return;
+        await saveFolder(id, target, { url, yomi: answer == 'auto' ? '' : yomi }, new Set());
+        if (answer == 'edit') showFolderForm(target);
+        return;
       }
       const entry = { ...item, name, up: Date.now() },
         next = [...items.filter(x => x.id != id), entry];
@@ -264,6 +269,7 @@ function showInfo(key) {
       folders = [...folderMap.keys()].filter(p => p != id && isUnder(p, id)).length;
     return showFolderMenu(id, [
       ['場所', place(parentPath(id))],
+      ['よみがな', folderYomi(id)],
       ['中身', 'パスワード' + inside + '件' + (folders ? '、フォルダ' + folders + '個' : '')],
       ['サイトURL', siteOfFolder(id)],
       ['設定を変えた日', date(folderMap.get(id).up)],

@@ -13,9 +13,11 @@ function registerFolders(list, m) {
     for (let q = parentPath(k); q && !o.has(q); q = parentPath(q)) o.set(q, { url: '', up: t });
   return o;
 }
+/* フォルダの設定。よみがなは、手で入れたときだけ持つ */
+const folderInfo = (url, yomi, up) => (yomi ? { url, yomi, up } : { url, up });
 const packVault = (a, m, d) => [
     ...a,
-    ...[...m].map(([p, v]) => ({ t: 'f', p, url: v.url, up: v.up })),
+    ...[...m].map(([p, v]) => ({ t: 'f', p, url: v.url, ...(v.yomi ? { yomi: v.yomi } : {}), up: v.up })),
     ...d.map(v => ({ t: 'd', at: v.at, site: v.site, x: v.x })),
   ],
   TRASH_DAYS = 30,
@@ -25,7 +27,9 @@ const unpackVault = a => {
   a = Array.isArray(a) ? a : [];
   const it = normalizeItems(a.filter(x => x && !x.t)),
     m = new Map();
-  for (const x of a) if (x?.t == 'f' && x.p) m.set(String(x.p), { url: String(x.url || ''), up: +x.up || 0 });
+  for (const x of a)
+    if (x?.t == 'f' && x.p)
+      m.set(String(x.p), folderInfo(String(x.url || ''), String(x.yomi || ''), +x.up || 0));
   return {
     items: it,
     F: registerFolders(it, m),
@@ -45,6 +49,8 @@ const normalizeItems = a =>
     mail: String(x.mail || ''),
     tel: String(x.tel || ''),
     pw: String(x.pw || ''),
+    /* 足した項目は、入っているものだけを持つ */
+    ...Object.fromEntries(extrasOf(x).map(k => [k, String(x[k])])),
     url: String(x.url || ''),
     memo: String(x.memo || ''),
     folder: String(x.folder || '').trim(),

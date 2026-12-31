@@ -98,6 +98,9 @@ const EDIT_FIELDS = {
   uname: { id: 'un', label: 'ユーザー名', free: true },
   lid: { id: 'ld', label: 'ログインID' },
   tel: { id: 'tl', label: '電話番号' },
+  ...Object.fromEntries(
+    EXTRA_KEYS.map(k => [k, { id: 'x-' + k, label: EXTRA_KINDS[k].full, free: k == 'ans' }]),
+  ),
 };
 function editField(kind, value) {
   const { id, label, free, area } = EDIT_FIELDS[kind],
@@ -111,15 +114,50 @@ function editField(kind, value) {
           spellcheck: !!area,
         });
   if (INPUT_MODES[kind]) setKeyboard(input, kind);
-  if (kind == 'pw') input.classList.add('mono');
+  if (['pw', 'pw2', 'rec'].includes(kind)) input.classList.add('mono');
   /* 全角で打たれた英数字は、欄を離れたときに半角へ直す */
   if (HALF_KINDS.includes(kind))
     input.addEventListener('change', () => (input.value = fitValue(kind, input.value)));
   return { input, label: el('label', {}, label, withClearButton(input, { canRestore: true, what: label })) };
 }
+/* パスワードのほかの番号や合言葉。使うものだけを、種類から選んで足す */
+function extraFields(fields) {
+  const box = el('div', { class: 'xf' }),
+    hidden = () => EXTRA_KEYS.filter(k => fields[k].label.hidden),
+    addButton = el(
+      'button',
+      {
+        type: 'button',
+        id: 'xadd',
+        onclick: () =>
+          showMenu(
+            '何を足しますか？',
+            '1件に、それぞれ1つずつ入れられます',
+            hidden().map(k => ({
+              id: 'xa-' + k,
+              label: EXTRA_KINDS[k].full,
+              icon: EXTRA_KINDS[k].icon || 'key',
+              go: () => {
+                fields[k].label.hidden = false;
+                addButton.hidden = !hidden().length;
+                fields[k].input.focus({ preventScroll: true });
+              },
+            })),
+          ),
+      },
+      lineIcon('plus', 20),
+      '暗証番号・カード番号などを足す',
+    );
+  for (const k of EXTRA_KEYS) fields[k].label.hidden = !fields[k].input.value;
+  addButton.hidden = !hidden().length;
+  box.append(...EXTRA_KEYS.map(k => fields[k].label), addButton);
+  return box;
+}
 /* ふつうは使わない文字があれば、保存の前に1回だけ確かめる。入力に戻るなら false */
 async function confirmLetters(entry, item) {
-  const odd = [...HALF_KINDS, 'pw'].filter(k => entry[k] != (item?.[k] || '') && hasOddLetters(k, entry[k]));
+  const odd = [...HALF_KINDS, 'pw'].filter(
+    k => (entry[k] || '') != (item?.[k] || '') && hasOddLetters(k, entry[k] || ''),
+  );
   if (!odd.length) return true;
   const canFix = odd.includes('pw') && !hasOddLetters('pw', toHalfWidth(entry.pw)),
     answer = await showDialog(
@@ -230,6 +268,8 @@ function showEditForm(item) {
       /* パスワードとメモは、前後の空白も含めてそのまま残す */
       for (const k of FIELD_KEYS)
         entry[k] = k == 'pw' || k == 'memo' ? input[k].value : fitValue(k, input[k].value.trim());
+      /* 足せる項目は、入れたものだけを残す */
+      for (const k of EXTRA_KEYS) if (!entry[k]) delete entry[k];
       return entry;
     },
     save = async () => {
@@ -297,6 +337,7 @@ function showEditForm(item) {
         input.pw.value = password;
         dirty = true;
       }),
+      extraFields(fields),
       fields.url.label,
       el('div', { class: 'flabel' }, el('b', {}, 'フォルダ'), folder),
       fields.memo.label,

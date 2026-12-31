@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bfk6iKxfQxOxU7IwjOtvau6r7n0MuqxCQB6mV3M6IzY='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hUy9pqLAs/TesUqdAjZRTn4e6OPxoXIWtcfjrO1s588='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -932,6 +932,17 @@ html.tap :is(header, #tabs) {
   min-height: 40px;
   padding: 6px 14px;
   font-size: 15px;
+}
+/* パスワードの下に足す、暗証番号やカード番号など */
+.xf {
+  display: grid;
+  gap: 14px;
+}
+#xadd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 /* ==== 一覧と検索欄 ==== */
@@ -2395,7 +2406,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 53,
+  APP_VERSION = 54,
   APP_DATE = '2026年12月31日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -2583,9 +2594,11 @@ function registerFolders(list, m) {
     for (let q = parentPath(k); q && !o.has(q); q = parentPath(q)) o.set(q, { url: '', up: t });
   return o;
 }
+/* フォルダの設定。よみがなは、手で入れたときだけ持つ */
+const folderInfo = (url, yomi, up) => (yomi ? { url, yomi, up } : { url, up });
 const packVault = (a, m, d) => [
     ...a,
-    ...[...m].map(([p, v]) => ({ t: 'f', p, url: v.url, up: v.up })),
+    ...[...m].map(([p, v]) => ({ t: 'f', p, url: v.url, ...(v.yomi ? { yomi: v.yomi } : {}), up: v.up })),
     ...d.map(v => ({ t: 'd', at: v.at, site: v.site, x: v.x })),
   ],
   TRASH_DAYS = 30,
@@ -2595,7 +2608,9 @@ const unpackVault = a => {
   a = Array.isArray(a) ? a : [];
   const it = normalizeItems(a.filter(x => x && !x.t)),
     m = new Map();
-  for (const x of a) if (x?.t == 'f' && x.p) m.set(String(x.p), { url: String(x.url || ''), up: +x.up || 0 });
+  for (const x of a)
+    if (x?.t == 'f' && x.p)
+      m.set(String(x.p), folderInfo(String(x.url || ''), String(x.yomi || ''), +x.up || 0));
   return {
     items: it,
     F: registerFolders(it, m),
@@ -2615,6 +2630,8 @@ const normalizeItems = a =>
     mail: String(x.mail || ''),
     tel: String(x.tel || ''),
     pw: String(x.pw || ''),
+    /* 足した項目は、入っているものだけを持つ */
+    ...Object.fromEntries(extrasOf(x).map(k => [k, String(x[k])])),
     url: String(x.url || ''),
     memo: String(x.memo || ''),
     folder: String(x.folder || '').trim(),
@@ -2687,7 +2704,20 @@ const toTrash = (list, at = Date.now()) => list.map(x => ({ at, site: siteOfFold
 /* 補足の説明。薄い字で出す */
 const mutedText = text => el('p', { class: 'mut' }, text);
 /* 項目に合ったキーボードを出す。IDやパスワードは英字、電話番号はテンキー */
-const INPUT_MODES = { user: 'email', lid: 'email', mail: 'email', pw: 'email', tel: 'tel', url: 'url' },
+const INPUT_MODES = {
+    user: 'email',
+    lid: 'email',
+    mail: 'email',
+    pw: 'email',
+    tel: 'tel',
+    url: 'url',
+    pin: 'email',
+    card: 'numeric',
+    exp: 'numeric',
+    cvc: 'numeric',
+    pw2: 'email',
+    rec: 'email',
+  },
   setKeyboard = (i, k) => {
     i.inputMode = INPUT_MODES[k] || 'text';
     return i;
@@ -3897,6 +3927,11 @@ const aliasesOf = n => {
   return o;
 };
 var searchCache = new WeakMap();
+const yomiOfFolders = path => {
+  const found = [];
+  for (let q = path; q; q = parentPath(q)) found.push(folderMap.get(q)?.yomi);
+  return found.filter(Boolean);
+};
 function matchesQuery(x, q) {
   let t = searchCache.get(x);
   if (!t) {
@@ -3918,6 +3953,8 @@ function matchesQuery(x, q) {
         effectiveYomi(x),
         x.folder,
         x.folder && predictYomi(x.folder).y,
+        /* 上のフォルダも含めて、手で入れたよみがな */
+        ...(x.folder && typeof folderMap != 'undefined' ? yomiOfFolders(x.folder) : []),
         ...aliasesOf(x.name),
         ...(x.folder ? aliasesOf(x.folder) : []),
         x.uname,
@@ -3948,12 +3985,28 @@ const PATH_SEPARATOR = ' › ',
       .join(PATH_SEPARATOR);
 /* 半角の英数字と記号で作られている項目。全角で打たれた英数字は、同じ意味の半角に直す。
    パスワードは1文字違うだけで使えなくなるので、勝手には直さない */
-const HALF_KINDS = ['user', 'lid', 'mail', 'tel', 'url'],
+/* パスワードのほかに、サイトで聞かれる番号や合言葉。名前は自由に付けられないようにして、探しやすさを保つ。
+   1件に、それぞれ1つずつ入る。secret は、押すまで伏せておくもの */
+const EXTRA_KINDS = {
+    pin: { name: '暗証番号', full: '暗証番号（PIN）', secret: true },
+    card: { name: 'カード番号', full: 'カード番号', secret: true, icon: 'card' },
+    exp: { name: '有効期限', full: 'カードの有効期限', icon: 'card' },
+    cvc: { name: 'セキュリティコード', full: 'カードのセキュリティコード', secret: true, icon: 'card' },
+    pw2: { name: '取引パスワード', full: '取引・決済用のパスワード', secret: true },
+    ans: { name: '秘密の質問', full: '秘密の質問の答え', secret: true },
+    rec: { name: '復元コード', full: '復元コード（予備のコード）', secret: true },
+  },
+  EXTRA_KEYS = Object.keys(EXTRA_KINDS),
+  extrasOf = x => EXTRA_KEYS.filter(k => x[k]);
+const HALF_KINDS = ['user', 'lid', 'mail', 'tel', 'url', 'pin', 'card', 'exp', 'cvc'],
   toHalfWidth = s =>
     s.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\u3000/g, ' '),
   fitValue = (kind, v) => {
     if (!HALF_KINDS.includes(kind)) return v;
     const h = toHalfWidth(v);
+    /* カード番号は、区切りを取って数字だけで持つ。貼り付け先で受け付けられないことがあるため */
+    if (kind == 'card' && /^[\d\s-]+$/.test(h)) return h.replace(/\D/g, '');
+    if (kind == 'exp') return h.replace(/^(0[1-9]|1[0-2])\s*[\/-]?\s*(\d{2}|\d{4})$/, '$1/$2');
     return kind == 'tel' ? h.replace(/[‐‑‒–—―−ー]/g, '-') : h;
   },
   /* その項目には、ふつう入らない文字があるか。使っている所もあり得るので、止めずに尋ねるだけにする */
@@ -3969,7 +4022,14 @@ const LABEL_PATTERNS = {
   user: 'ユーザーID|ユーザー|アカウントID|アカウント|user ?id|user|id',
   mail: 'メールアドレス|メアド|メール|e-?mail|mail',
   tel: '電話番号|電話|携帯電話番号|携帯電話|携帯番号|携帯|tel|phone ?number|phone',
-  pw: 'ログインパスワード|パスワード|パスコード|暗証番号|パス|password|pass|pwd|pw',
+  pin: '暗証番号|PIN ?コード|ピンコード|PIN ?番号|PIN',
+  card: 'クレジットカード番号|クレジット番号|カード番号|card ?number',
+  exp: 'カードの有効期限|有効期限',
+  cvc: 'カードのセキュリティコード|セキュリティコード|セキュリティ番号|CVC2?|CVV2?',
+  pw2: '取引用パスワード|取引パスワード|取引暗証番号|決済用パスワード|決済パスワード|第二パスワード|第2パスワード',
+  ans: '秘密の質問の答え|秘密の質問|秘密の答え|合言葉',
+  rec: '復元コード|リカバリーコード|バックアップコード|回復コード|回復キー|recovery ?code|backup ?codes?',
+  pw: 'ログインパスワード|パスワード|パスコード|パス|password|pass|pwd|pw',
   url: 'サイト ?url|サイト|url|リンク',
   memo: 'メモ|備考|memo|note',
   folder: 'フォルダー|フォルダ|folder',
@@ -4005,6 +4065,7 @@ const KIND_NAMES = {
   mail: 'メール',
   tel: '電話番号',
   pw: 'パスワード',
+  ...Object.fromEntries(EXTRA_KEYS.map(k => [k, EXTRA_KINDS[k].name])),
   url: 'サイトURL',
   memo: 'メモ',
   folder: 'フォルダ',
@@ -4066,6 +4127,8 @@ function parseCards(text) {
     }
     const has = (...k) => c.lines.some(l => k.includes(l.k)),
       push = (k, v, raw, lab) => c.lines.push({ k, v, raw, lab });
+    /* 1件にふつう1つの、パスワードか暗証番号がもう入っているか */
+    const hasSecret = () => has('pw', 'pin');
     const next = same => {
       const n = c.lines.find(l => l.k == 'name')?.v;
       out.push(c);
@@ -4094,16 +4157,16 @@ function parseCards(text) {
       }
       if (k == 'folder') {
         v = normalizePath(v);
-        if (has('user', 'lid', 'uname', 'mail', 'tel', 'pw') && v != folder) next();
+        if (has('user', 'lid', 'uname', 'mail', 'tel', 'pw', ...EXTRA_KEYS) && v != folder) next();
       } else if (k == 'name') {
-        if (has('name', 'user', 'lid', 'uname', 'mail', 'tel', 'pw')) next();
+        if (has('name', 'user', 'lid', 'uname', 'mail', 'tel', 'pw', ...EXTRA_KEYS)) next();
       } else if (k == 'user') {
-        if (has('user', 'pw') && has('pw') && c.lines.some(x => x.k == 'user' && x.lab == l)) next(1);
+        if (hasSecret() && c.lines.some(x => x.k == 'user' && x.lab == l)) next(1);
       } else if (k == 'mail' || k == 'uname' || k == 'lid') {
-        if (has(k) && has('pw')) next(1);
+        if (has(k) && hasSecret()) next(1);
       } else if (k == 'tel') {
-        if (has('tel') && has('pw') && !has('user', 'lid', 'uname', 'mail')) next(1);
-      } else if (k == 'pw' && has('pw')) next(1);
+        if (has('tel') && hasSecret() && !has('user', 'lid', 'uname', 'mail')) next(1);
+      } else if ((k == 'pw' || EXTRA_KEYS.includes(k)) && has(k)) next(1);
       if (v) push(k, v, raw, l);
       any = true;
     }
@@ -4167,12 +4230,13 @@ function cardToEntry(c) {
     e.name = e.url ? e.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : e.uname || who || '名前なし';
     warn.push('名前がないので、仮の名前を付けます');
   }
-  if (!e.pw) warn.push('パスワードがありません');
-  else if (/[^\x21-\x7e]/.test(e.pw)) warn.push('パスワードに全角文字か空白が入っています');
+  if (!e.pw && !extrasOf(e).length) warn.push('パスワードがありません');
+  if (/[^\x21-\x7e]/.test(e.pw)) warn.push('パスワードに全角文字か空白が入っています');
   for (const k of HALF_KINDS)
-    if (hasOddLetters(k, e[k])) warn.push('「' + KIND_NAMES[k] + '」に、ふつうは使わない文字が入っています');
-  if (!who) warn.push('ID・ユーザー名・メール・電話番号がありません');
-  return { ...e, warn, ok: !!(e.pw || who) };
+    if (e[k] && hasOddLetters(k, e[k]))
+      warn.push('「' + KIND_NAMES[k] + '」に、ふつうは使わない文字が入っています');
+  if (!who && !extrasOf(e).length) warn.push('ID・ユーザー名・メール・電話番号がありません');
+  return { ...e, warn, ok: !!(e.pw || who || extrasOf(e).length) };
 }
 /* 読み取れる書き方の例。使い方と取り込みの両方で見せる */
 const FORMAT_EXAMPLES = [
@@ -4188,7 +4252,14 @@ const LABEL_HELP = [
   ['ログインID', 'ログインID、サインインID、login id、signin id、sign-in id'],
   ['メールアドレス', 'メールアドレス、メアド、メール、mail、email、e-mail'],
   ['電話番号', '電話番号、電話、携帯電話番号、携帯電話、携帯番号、携帯、TEL、phone、phone number'],
-  ['パスワード', 'パスワード、ログインパスワード、パスコード、暗証番号、パス、PW、password、pass、pwd'],
+  ['パスワード', 'パスワード、ログインパスワード、パスコード、パス、PW、password、pass、pwd'],
+  ['暗証番号', '暗証番号、PIN、PINコード'],
+  ['カード番号', 'カード番号、クレジットカード番号、クレジット番号'],
+  ['有効期限', '有効期限、カードの有効期限'],
+  ['セキュリティコード', 'セキュリティコード、セキュリティ番号、CVC、CVV'],
+  ['取引パスワード', '取引パスワード、取引用パスワード、決済用パスワード、第二パスワード'],
+  ['秘密の質問', '秘密の質問、秘密の質問の答え、合言葉'],
+  ['復元コード', '復元コード、リカバリーコード、バックアップコード、回復キー'],
   ['サイトURL', 'サイト、サイトURL、URL、リンク'],
   ['メモ', 'メモ、備考、memo、note'],
   ['フォルダ', 'フォルダ、フォルダー、folder'],
@@ -4819,11 +4890,15 @@ const normalizeText = s => s.normalize('NFKC').toLowerCase(),
     collator.compare(itemSortKey(a), itemSortKey(b)) ||
     collator.compare(a.name, b.name) ||
     collator.compare(a.user, b.user);
+/* フォルダのよみがな。手で入れたものがなければ、自動で付ける */
+const folderYomi = path => folderMap.get(path)?.yomi || predictYomi(leafName(path)).y;
 const comparePaths = (a, b) => {
     const x = a.split(PATH_SEPARATOR),
       y = b.split(PATH_SEPARATOR);
     for (let i = 0; i < x.length && i < y.length; i++) {
-      const c = compareNames(x[i], sortYomi(x[i]), y[i], sortYomi(y[i]));
+      if (x[i] == y[i]) continue;
+      const yomiOf = parts => folderMap.get(parts.slice(0, i + 1).join(PATH_SEPARATOR))?.yomi,
+        c = compareNames(x[i], sortYomi(x[i], yomiOf(x)), y[i], sortYomi(y[i], yomiOf(y)));
       if (c) return c;
     }
     return x.length - y.length;
@@ -5309,7 +5384,7 @@ function pickFolder({
     ],
     found = words =>
       [...paths]
-        .filter(p => matchesQuery({ name: leafName(p), folder: '' }, words))
+        .filter(p => matchesQuery({ name: leafName(p), yomi: folderMap.get(p)?.yomi, folder: '' }, words))
         .sort(comparePaths)
         .map(p => row(p, 0, parentPath(p) || 'いちばん上')),
     /* 新しいフォルダの名前が入っていれば、今と違う場所になるので決められる */
@@ -5926,6 +6001,8 @@ const ICON_PATHS = {
   open: 'M9 5l7 7-7 7',
   info: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 11v5.500M12 7.800v.010',
   name: 'M11 6H3.500v12H11M15 6h5.500v12H15M13 4v16M11 4h4M11 20h4',
+  plus: 'M12 5v14M5 12h14',
+  card: 'M3 6h18v12.500H3zM3 10h18M6.500 15h4',
   more: 'M5 12h.010M12 12h.010M19 12h.010',
 };
 const lineIcon = (name, size = 24) => {
@@ -6074,6 +6151,12 @@ function showItemMenu(x, details) {
         icon: 'key',
         go: () => copyText(value.pw, 'パスワード'),
       },
+      ...extrasOf(x).map(k => ({
+        id: 'mx-' + k,
+        label: KIND_NAMES[k] + 'をコピー',
+        icon: 'copy',
+        go: () => copyText(x[k], KIND_NAMES[k]),
+      })),
       { id: 'mrn', label: '名前を変える', icon: 'name', go: () => renameRow('i:' + x.id) },
       { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
       { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [x.id], x.folder) },
@@ -6518,7 +6601,12 @@ function renameRow(key) {
             useName(numberedFolder(target, p => folderMap.has(p))),
           );
         closeDialog();
-        return saveFolder(id, target, folderMap.get(id)?.url || '', new Set());
+        const { url = '', yomi = '' } = folderMap.get(id) || {},
+          answer = yomi ? await askYomiChange(name, yomi) : 'keep';
+        if (!answer || !session) return;
+        await saveFolder(id, target, { url, yomi: answer == 'auto' ? '' : yomi }, new Set());
+        if (answer == 'edit') showFolderForm(target);
+        return;
       }
       const entry = { ...item, name, up: Date.now() },
         next = [...items.filter(x => x.id != id), entry];
@@ -6579,6 +6667,7 @@ function showInfo(key) {
       folders = [...folderMap.keys()].filter(p => p != id && isUnder(p, id)).length;
     return showFolderMenu(id, [
       ['場所', place(parentPath(id))],
+      ['よみがな', folderYomi(id)],
       ['中身', 'パスワード' + inside + '件' + (folders ? '、フォルダ' + folders + '個' : '')],
       ['サイトURL', siteOfFolder(id)],
       ['設定を変えた日', date(folderMap.get(id).up)],
@@ -6811,7 +6900,9 @@ const itemSubtitle = x =>
       ? linkedAccounts(x)
           .map(y => y.name)
           .join('・') + 'でログイン'
-      : 'ID未登録'),
+      : x.card
+        ? 'カード 末尾' + x.card.slice(-4)
+        : 'ID未登録'),
   folderSummary = p => {
     const n = vaultIndex().counts.get(p) || 0,
       k = childFolders(p).length;
@@ -7132,15 +7223,15 @@ async function moveSelection(
   for (const [path, v] of folderMap) {
     const to = movePath(path),
       merged = folders.get(to);
-    if (merged) folders.set(to, { url: merged.url || v.url, up });
-    else folders.set(to, to == path ? v : { url: v.url, up });
+    if (merged) folders.set(to, folderInfo(merged.url || v.url, merged.yomi || v.yomi, up));
+    else folders.set(to, to == path ? v : { ...v, up });
   }
   if (destination && !folders.has(destination)) folders.set(destination, { url: '', up });
 
   /* 移動でサイトの設定が外れるものは、移動先に設定がなければ書き写して残す */
   if (!siteOfFolder(destination)) {
     for (const [from, to] of moves)
-      if (!folders.get(to).url) folders.set(to, { url: siteOfFolder(from), up });
+      if (!folders.get(to).url) folders.set(to, { ...folders.get(to), url: siteOfFolder(from), up });
     planned.forEach((x, i) => {
       if (movedIds.has(x.id)) x.url ||= siteOfFolder(moving[i].folder);
     });
@@ -7453,8 +7544,10 @@ function foldersWithout(path) {
     if (p == path) continue;
     const target = rebasePath(p, path, parentPath(path)),
       merged = folders.get(target);
-    if (target != p) folders.set(target, { url: (merged || folderMap.get(target))?.url || v.url, up });
-    else folders.set(p, merged ? { url: v.url || merged.url, up: v.up } : v);
+    if (target != p) {
+      const other = merged || folderMap.get(target);
+      folders.set(target, folderInfo(other?.url || v.url, other?.yomi || v.yomi, up));
+    } else folders.set(p, merged ? folderInfo(v.url || merged.url, v.yomi || merged.yomi, v.up) : v);
   }
   return folders;
 }
@@ -7480,7 +7573,8 @@ async function releaseFolder(path) {
   if (lostSite)
     for (const child of childFolders(path)) {
       const moved = rebasePath(child, path, parent);
-      if (!folderMap.get(child).url && !folderMap.has(moved)) folders.set(moved, { url: lostSite, up });
+      if (!folderMap.get(child).url && !folderMap.has(moved))
+        folders.set(moved, { ...folders.get(moved), url: lostSite, up });
     }
   const inside = items.filter(x => isUnder(x.folder, path)).map(x => 'i:' + x.id);
   await commit(next, { label: 'フォルダ「' + path + '」の解除', folders });
@@ -7494,9 +7588,10 @@ async function releaseFolder(path) {
  * フォルダを作る、または名前・場所・サイトを変える
  * @param path 今の道のり。新しく作るときは null
  * @param target 作る（変えたあとの）道のり
+ * @param info サイトURLと、手で入れたよみがな {url, yomi}
  * @param selectedKeys 新しく作るときに、中に入れるもの
  */
-async function saveFolder(path, target, url, selectedKeys) {
+async function saveFolder(path, target, { url, yomi }, selectedKeys) {
   if (path && target != path && isUnder(target, path)) throw Error('フォルダを、その中には移せません。');
   if (target != path && folderMap.has(target)) throw Error('同じ場所に、同じ名前のフォルダがあります。');
   const up = Date.now(),
@@ -7516,7 +7611,8 @@ async function saveFolder(path, target, url, selectedKeys) {
     });
   assertNoNameClash(next);
   const folders = new Map([...folderMap].map(([p, v]) => [movePath(p), movePath(p) == p ? v : { ...v, up }]));
-  if (folders.get(target)?.url != url) folders.set(target, { url, up });
+  const now = folders.get(target);
+  if (now?.url != url || (now.yomi || '') != yomi) folders.set(target, folderInfo(url, yomi, up));
   await commit(next, {
     label: 'フォルダ「' + target + '」の' + (path ? '変更' : '作成'),
     folders,
@@ -7594,6 +7690,11 @@ function showFolderForm(path, parent = '') {
       autocapitalize: 'off',
       spellcheck: false,
     }),
+    yomiInput = textBox({ id: 'fyo', value: path ? folderMap.get(path)?.yomi || '' : '' }),
+    showAutoYomi = () => {
+      const { y } = predictYomi(leafName(normalizePath(nameInput.value)));
+      yomiInput.placeholder = y ? '空なら自動: ' + y : '例: ついったー';
+    },
     suggestButton = el('button', { type: 'button', id: 'fsg', hidden: true }),
     contentsBox = el('div', {}),
     /* 受け継ぐサイトを薄く出し、名前に合うサイトの候補があれば勧める */
@@ -7614,6 +7715,8 @@ function showFolderForm(path, parent = '') {
       contentsBox.replaceChildren(...contentsChooser(placeField.value, selectedKeys));
     };
   nameInput.addEventListener('input', showSiteHints);
+  nameInput.addEventListener('input', showAutoYomi);
+  showAutoYomi();
   siteInput.addEventListener('input', showSiteHints);
   showSiteHints();
   if (!path) showContents();
@@ -7638,7 +7741,16 @@ function showFolderForm(path, parent = '') {
     }
     if (path && target != path && isUnder(target, path))
       throw fieldError(nameInput, 'フォルダを、その中には移せません。');
-    await saveFolder(path, target, fitValue('url', siteInput.value.trim()), selectedKeys);
+    let yomi = yomiInput.value.trim();
+    const oldYomi = path ? folderMap.get(path)?.yomi || '' : '';
+    /* 名前だけ変えて、手で付けたよみがながそのままなら、どうするか尋ねる */
+    if (path && yomi && yomi == oldYomi && leafName(target) != leafName(path)) {
+      const answer = await askYomiChange(leafName(target), yomi);
+      if (!answer || !session) return;
+      if (answer == 'auto') yomi = '';
+      if (answer == 'edit') return yomiInput.focus();
+    }
+    await saveFolder(path, target, { url: fitValue('url', siteInput.value.trim()), yomi }, selectedKeys);
   };
   const deleteWithContents = async () => {
     const done = await deleteSelection([path], []);
@@ -7659,6 +7771,12 @@ function showFolderForm(path, parent = '') {
         {},
         'フォルダの名前',
         withClearButton(nameInput, { canRestore: true, what: 'フォルダの名前' }),
+      ),
+      el(
+        'label',
+        {},
+        'よみがな（検索と並び順に使う）',
+        withClearButton(yomiInput, { canRestore: true, what: 'よみがな' }),
       ),
       el('div', { class: 'flabel' }, el('b', {}, placeLabel), placeField),
       el(
@@ -7755,9 +7873,11 @@ const fieldRow = (label, value) =>
       ]
     : [];
 /* パスワードの行。隠しておき、「表示」で見せる */
-function passwordRow(pw, id) {
-  if (!pw) return [];
-  const [row] = fieldRow('パスワード', '••••••••'),
+const passwordRow = (pw, id) => secretRow('パスワード', pw, id);
+/* 伏せておく行。shown は、見せるときの形（コピーするのは value のほう） */
+function secretRow(label, value, id, shown = value) {
+  if (!value) return [];
+  const [row] = fieldRow(label, '••••••••'),
     text = row.querySelector('div'),
     show = el(
       'button',
@@ -7766,17 +7886,31 @@ function passwordRow(pw, id) {
         class: 'sh',
         onclick: () => {
           const on = show.textContent == '表示';
-          text.textContent = on ? pw : '••••••••';
+          text.textContent = on ? shown : '••••••••';
           show.textContent = on ? '隠す' : '表示';
         },
       },
       '表示',
     );
   text.className = 'mono';
-  row.firstElementChild.onclick = () => copyText(pw, 'パスワード');
+  row.firstElementChild.onclick = () => copyText(value, label);
   row.append(show);
   return [row];
 }
+/* カード番号は、読みやすいように区切って見せる */
+const readableExtra = (k, v) =>
+  k == 'card' && /^\d{12,19}$/.test(v)
+    ? v.length == 15
+      ? v.replace(/^(\d{4})(\d{6})(\d{5})$/, '$1 $2 $3')
+      : v.replace(/(\d{4})(?=\d)/g, '$1 ')
+    : v;
+/* パスワードのほかに足した、暗証番号やカード番号など */
+const extraRows = x =>
+  extrasOf(x).flatMap(k =>
+    EXTRA_KINDS[k].secret
+      ? secretRow(EXTRA_KINDS[k].full, x[k], '', readableExtra(k, x[k]))
+      : fieldRow(EXTRA_KINDS[k].full, x[k]),
+  );
 /* ログインに使う項目。入力されているものだけを、いつも同じ順で出す。連携先では、skip の持つ項目を省く */
 const loginRows = (x, skip = {}, showId) =>
   Object.keys(LINK_FIELDS)
@@ -7845,6 +7979,7 @@ function showDetail(id, goBack = backToList) {
       { class: 'stack' },
       ...(isLongName ? [el('p', { class: 'fn' }, item.name)] : []),
       ...loginRows(item, {}, 'show'),
+      ...extraRows(item),
       ...linkIds(item).map(linkedId => linkedSection(item, linkedId, open)),
       ...fieldRow('サイトURL', effectiveSite(item)),
       ...fieldRow('メモ', item.memo),
@@ -7967,6 +8102,9 @@ const EDIT_FIELDS = {
   uname: { id: 'un', label: 'ユーザー名', free: true },
   lid: { id: 'ld', label: 'ログインID' },
   tel: { id: 'tl', label: '電話番号' },
+  ...Object.fromEntries(
+    EXTRA_KEYS.map(k => [k, { id: 'x-' + k, label: EXTRA_KINDS[k].full, free: k == 'ans' }]),
+  ),
 };
 function editField(kind, value) {
   const { id, label, free, area } = EDIT_FIELDS[kind],
@@ -7980,15 +8118,50 @@ function editField(kind, value) {
           spellcheck: !!area,
         });
   if (INPUT_MODES[kind]) setKeyboard(input, kind);
-  if (kind == 'pw') input.classList.add('mono');
+  if (['pw', 'pw2', 'rec'].includes(kind)) input.classList.add('mono');
   /* 全角で打たれた英数字は、欄を離れたときに半角へ直す */
   if (HALF_KINDS.includes(kind))
     input.addEventListener('change', () => (input.value = fitValue(kind, input.value)));
   return { input, label: el('label', {}, label, withClearButton(input, { canRestore: true, what: label })) };
 }
+/* パスワードのほかの番号や合言葉。使うものだけを、種類から選んで足す */
+function extraFields(fields) {
+  const box = el('div', { class: 'xf' }),
+    hidden = () => EXTRA_KEYS.filter(k => fields[k].label.hidden),
+    addButton = el(
+      'button',
+      {
+        type: 'button',
+        id: 'xadd',
+        onclick: () =>
+          showMenu(
+            '何を足しますか？',
+            '1件に、それぞれ1つずつ入れられます',
+            hidden().map(k => ({
+              id: 'xa-' + k,
+              label: EXTRA_KINDS[k].full,
+              icon: EXTRA_KINDS[k].icon || 'key',
+              go: () => {
+                fields[k].label.hidden = false;
+                addButton.hidden = !hidden().length;
+                fields[k].input.focus({ preventScroll: true });
+              },
+            })),
+          ),
+      },
+      lineIcon('plus', 20),
+      '暗証番号・カード番号などを足す',
+    );
+  for (const k of EXTRA_KEYS) fields[k].label.hidden = !fields[k].input.value;
+  addButton.hidden = !hidden().length;
+  box.append(...EXTRA_KEYS.map(k => fields[k].label), addButton);
+  return box;
+}
 /* ふつうは使わない文字があれば、保存の前に1回だけ確かめる。入力に戻るなら false */
 async function confirmLetters(entry, item) {
-  const odd = [...HALF_KINDS, 'pw'].filter(k => entry[k] != (item?.[k] || '') && hasOddLetters(k, entry[k]));
+  const odd = [...HALF_KINDS, 'pw'].filter(
+    k => (entry[k] || '') != (item?.[k] || '') && hasOddLetters(k, entry[k] || ''),
+  );
   if (!odd.length) return true;
   const canFix = odd.includes('pw') && !hasOddLetters('pw', toHalfWidth(entry.pw)),
     answer = await showDialog(
@@ -8099,6 +8272,8 @@ function showEditForm(item) {
       /* パスワードとメモは、前後の空白も含めてそのまま残す */
       for (const k of FIELD_KEYS)
         entry[k] = k == 'pw' || k == 'memo' ? input[k].value : fitValue(k, input[k].value.trim());
+      /* 足せる項目は、入れたものだけを残す */
+      for (const k of EXTRA_KEYS) if (!entry[k]) delete entry[k];
       return entry;
     },
     save = async () => {
@@ -8166,6 +8341,7 @@ function showEditForm(item) {
         input.pw.value = password;
         dirty = true;
       }),
+      extraFields(fields),
       fields.url.label,
       el('div', { class: 'flabel' }, el('b', {}, 'フォルダ'), folder),
       fields.memo.label,
@@ -8253,8 +8429,11 @@ async function loadAllDrafts() {
 
 /* ===== 15-cards.js ===== */
 /* まとめて編集: 登録済みのものをカードに直す */
-const FIELD_KEYS = ['name', 'yomi', 'uname', 'user', 'lid', 'mail', 'tel', 'pw', 'url', 'memo'],
-  fieldsSignature = x => JSON.stringify([...FIELD_KEYS, 'folder'].map(k => x[k]));
+const BASE_KEYS = ['name', 'yomi', 'uname', 'user', 'lid', 'mail', 'tel', 'pw', 'url', 'memo'],
+  FIELD_KEYS = [...BASE_KEYS.slice(0, 8), ...EXTRA_KEYS, 'url', 'memo'],
+  /* 前の版の下書きと比べられるよう、足した項目は、入っているときだけ後ろに付ける */
+  fieldsSignature = x =>
+    JSON.stringify([...[...BASE_KEYS, 'folder'].map(k => x[k]), ...extrasOf(x).map(k => k + ':' + x[k])]);
 const itemToCard = x => {
   const c = createCard(x.folder);
   c.lines = FIELD_KEYS.filter(k => x[k]).map(k => ({ k, v: x[k], raw: x[k], set: 1 }));
@@ -8308,13 +8487,20 @@ const folderToCard = p => {
     c.up = v.up;
     c.lines = [
       { k: 'name', v: leafName(p), raw: leafName(p), set: 1, hand: 1 },
+      ...(v.yomi ? [{ k: 'yomi', v: v.yomi, raw: v.yomi, set: 1, hand: 1 }] : []),
       ...(v.url ? [{ k: 'url', v: v.url, raw: v.url, set: 1, hand: 1 }] : []),
     ];
     c.f = folderSignature(c);
     return c;
   },
   cardValue = (c, k) => c.lines.find(l => l.k == k)?.v || '',
-  folderSignature = c => JSON.stringify([cardValue(c, 'name'), cardValue(c, 'url'), c.folder]);
+  folderSignature = c =>
+    JSON.stringify([
+      cardValue(c, 'name'),
+      cardValue(c, 'url'),
+      c.folder,
+      ...(cardValue(c, 'yomi') ? [cardValue(c, 'yomi')] : []),
+    ]);
 const isCardAltered = c =>
   c.fp ? folderSignature(c) != c.f : c.del || !c.id || fieldsSignature(cardToEntry(c)) != c.f;
 /* 変更後の道のり。置き場所のフォルダも同時に変わっていれば、それに合わせる */
@@ -8418,7 +8604,7 @@ function evaluateBulkCard(e, card, names, savedAt) {
     e.warn.push(sameNameWarning(e));
     /* 前からある重なりは、名前と場所を変えない限り止めない */
     const saved = card.id && JSON.parse(card.f);
-    e.bad = !saved || nameKey({ name: saved[0], folder: saved[FIELD_KEYS.length] }) != key;
+    e.bad = !saved || nameKey({ name: saved[0], folder: saved[BASE_KEYS.length] }) != key;
   }
   /* 前から入っているものには、いちいち言わない */
   if (!e.ch) e.warn = e.warn.filter(w => !w.includes('ふつうは使わない文字'));
@@ -8439,7 +8625,8 @@ function evaluateImportCard(e, card, names, contents) {
 }
 function entryToItem(e, up, id = crypto.randomUUID(), links = '') {
   const x = { id };
-  for (const k of FIELD_KEYS) x[k] = e[k];
+  for (const k of BASE_KEYS) x[k] = e[k];
+  for (const k of extrasOf(e)) x[k] = e[k];
   return { ...x, folder: e.folder, links, up };
 }
 /* まとめて編集の内容を、保存する形に直す */
@@ -8457,7 +8644,7 @@ function bulkChange(cards, { entries, paths }) {
   });
   const moved = cards
       .filter(c => c.fp && isCardAltered(c))
-      .map(c => ({ from: c.fp, to: paths.get(c), url: cardValue(c, 'url') })),
+      .map(c => ({ from: c.fp, to: paths.get(c), url: cardValue(c, 'url'), yomi: cardValue(c, 'yomi') })),
     movePath = path => {
       const m = moved.find(m => path && isUnder(path, m.from));
       return m ? rebasePath(path, m.from, m.to) : path;
@@ -8468,7 +8655,7 @@ function bulkChange(cards, { entries, paths }) {
     folders = new Map(
       [...folderMap].map(([path, v]) => [movePath(path), movePath(path) == path ? v : { ...v, up }]),
     );
-  for (const m of moved) folders.set(m.to, { url: m.url, up });
+  for (const m of moved) folders.set(m.to, folderInfo(m.url, m.yomi, up));
   const nextIds = new Set(next.map(x => x.id)),
     trash = [
       ...toTrash(
@@ -8844,10 +9031,10 @@ function addField(ed, card) {
     pickKind,
     add,
     kinds: card.fp
-      ? ['url']
+      ? ['url', 'yomi'].filter(k => !cardValue(card, k))
       : FIELD_KEYS.filter(k => !SINGLE_USE(k) || !card.lines.some(line => line.k == k)),
   };
-  pickKind(card.fp ? 'url' : 'memo');
+  pickKind(card.fp ? ed.addForm.kinds[0] : 'memo');
   return box;
 }
 /* カードの下のボタン */
@@ -8887,9 +9074,9 @@ function cardButtons(ed, cardIndex, entry) {
   return el(
     'div',
     { class: 'cf' },
-    ...(card.fp && cardValue(card, 'url')
+    ...(card.fp && cardValue(card, 'url') && cardValue(card, 'yomi')
       ? []
-      : [button('adb', card.fp ? 'サイトURLを足す' : '項目を足す', openAddField)]),
+      : [button('adb', '項目を足す', openAddField)]),
     button(
       'fob',
       card.fp ? '場所: ' + (entry.folder || 'いちばん上') : 'フォルダ: ' + (entry.folder || 'なし'),
@@ -9008,6 +9195,8 @@ function createEditor(isBulk) {
     /* 選んでいる行と、文字を直している行。[カードの番号, 行の番号] */
     selected: null,
     editing: null,
+    /* 種類のボタンに、暗証番号やカード番号なども出しているか */
+    showsExtraKinds: false,
     /* 項目を足しているカードの番号 */
     addingTo: null,
     /* 位置を保つ目印にするカードの番号 */
@@ -9235,6 +9424,25 @@ const panelHead = (ed, title, close) =>
     ...(title ? [el('b', {}, title), ...undoButtons(ed)] : [...undoButtons(ed), el('b', {})]),
     close,
   );
+/* ふだん使わない種類は畳んでおく。全部並べると、パネルが大きくなって選んだ行が隠れる */
+const moreKindsButton = ed =>
+  keepFocus(
+    el(
+      'button',
+      {
+        type: 'button',
+        id: 'kmore',
+        onclick: () => {
+          ed.showsExtraKinds = true;
+          const box = $('kmore').parentElement;
+          if (ed.addingTo == null) return renderEditor(ed);
+          for (const b of box.querySelectorAll('[hidden]')) b.hidden = false;
+          $('kmore').remove();
+        },
+      },
+      'ほかの種類',
+    ),
+  );
 /* 項目を足すとき */
 function addPanel(ed) {
   const { kinds, pickKind, add } = ed.addForm,
@@ -9247,11 +9455,18 @@ function addPanel(ed) {
         keepFocus(
           el(
             'button',
-            { type: 'button', class: k == first ? 'main' : '', 'data-k': k, onclick: () => pickKind(k) },
+            {
+              type: 'button',
+              class: k == first ? 'main' : '',
+              'data-k': k,
+              hidden: !ed.showsExtraKinds && EXTRA_KEYS.includes(k),
+              onclick: () => pickKind(k),
+            },
             KIND_NAMES[k],
           ),
         ),
       ),
+      ...(ed.showsExtraKinds || !kinds.some(k => EXTRA_KEYS.includes(k)) ? [] : [moreKindsButton(ed)]),
     ),
     el(
       'div',
@@ -9408,9 +9623,10 @@ function kindPanel(ed, close) {
   if (card.fp)
     return [
       panelHead(ed, '', close),
-      el('button', { id: 'aed', onclick: startEditing }, line.k == 'name' ? '名前を直す' : 'サイトURLを直す'),
+      el('button', { id: 'aed', onclick: startEditing }, KIND_NAMES[line.k] + 'を直す'),
     ];
-  const parts = partsOfLine(line.v),
+  const showsExtras = ed.showsExtraKinds || EXTRA_KEYS.includes(line.k),
+    parts = partsOfLine(line.v),
     sameShape = sameShapeCards(ed, card),
     kindButton = k => {
       const isUsed = SINGLE_USE(k) && card.lines.some(x => x.k == k);
@@ -9426,7 +9642,12 @@ function kindPanel(ed, close) {
     };
   return [
     panelHead(ed, '', close),
-    el('div', { class: 'kinds' }, ...[...FIELD_KEYS, 'skip'].map(kindButton)),
+    el(
+      'div',
+      { class: 'kinds' },
+      ...[...FIELD_KEYS, 'skip'].filter(k => showsExtras || !EXTRA_KEYS.includes(k)).map(kindButton),
+      ...(showsExtras ? [] : [moreKindsButton(ed)]),
+    ),
     el(
       'div',
       { class: 'acts' },
@@ -10037,6 +10258,41 @@ function showHelp() {
         ],
       ),
       h(
+        '暗証番号やカード番号も入れる',
+        '1件に、パスワードのほかの番号も一緒に入れられます。MicrosoftのPINや、クレジットカードに使います。',
+        [
+          [
+            '追加や編集の画面で「暗証番号・カード番号などを足す」を押します。',
+            mk(bt('暗証番号・カード番号などを足す')),
+          ],
+          [
+            '足したいものを選びます。',
+            menu(
+              [
+                ['暗証番号（PIN）', 'key'],
+                ['カード番号', 'card'],
+                ['カードの有効期限', 'card'],
+                ['カードのセキュリティコード', 'card'],
+              ],
+              0,
+            ),
+          ],
+          ['出てきた欄に入れて、保存します。', mk(inp('暗証番号（PIN）', '0000'))],
+          [
+            '開くと、パスワードと同じように伏せて出ます。押すとコピーできます。',
+            passwordRow('Abcd-1234')[0],
+            secretRow('暗証番号（PIN）', '0000')[0],
+          ],
+        ],
+        '追加を開く',
+        () => openInTab('list', 'edit', () => showEditForm()),
+        [
+          'ほかに、取引・決済用のパスワード、秘密の質問の答え、復元コードも足せます。',
+          'やめるときは、その欄を空にして保存します。',
+          '同じ種類は、1件に1つずつです。2つ目があるときは、「〇〇（署名用）」のように別の1件にして、同じフォルダに入れると探しやすくなります。',
+        ],
+      ),
+      h(
         'メモからまとめて取り込む',
         'メモに書いてあるパスワードを、一度に全部入れます。',
         [
@@ -10085,7 +10341,7 @@ function showHelp() {
             mk(line('memo', 'さんぷる')),
           ],
           [
-            '下に出るボタンから、正しい種類を選びます。いらない行は「使わない」を選びます。',
+            '下に出るボタンから、正しい種類を選びます。いらない行は「使わない」を選びます。暗証番号やカード番号は「ほかの種類」を押すと出ます。',
             el(
               'div',
               { class: 'kinds' },
@@ -10270,6 +10526,7 @@ function showHelp() {
         [
           '一覧の行を長押しすると持ち上がります。別の行に重ねて離すと、2つを入れた新しいフォルダができます。フォルダに重ねると、その中へ入ります。',
           'フォルダの中に作るときは、そのフォルダを開いてから「＋」を押します。',
+          'よみがなは自動で付きます。違うときは「フォルダ設定」で直せます。検索と並び順に使います。',
           '名前や場所を変えるときは、フォルダの「…」から「フォルダ設定」を開きます。',
           'フォルダをなくすときも「フォルダ設定」です。中身を残すか、中身ごと消すかを選べます。',
         ],

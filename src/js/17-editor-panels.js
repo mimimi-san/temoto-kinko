@@ -11,6 +11,25 @@ const panelHead = (ed, title, close) =>
     ...(title ? [el('b', {}, title), ...undoButtons(ed)] : [...undoButtons(ed), el('b', {})]),
     close,
   );
+/* ふだん使わない種類は畳んでおく。全部並べると、パネルが大きくなって選んだ行が隠れる */
+const moreKindsButton = ed =>
+  keepFocus(
+    el(
+      'button',
+      {
+        type: 'button',
+        id: 'kmore',
+        onclick: () => {
+          ed.showsExtraKinds = true;
+          const box = $('kmore').parentElement;
+          if (ed.addingTo == null) return renderEditor(ed);
+          for (const b of box.querySelectorAll('[hidden]')) b.hidden = false;
+          $('kmore').remove();
+        },
+      },
+      'ほかの種類',
+    ),
+  );
 /* 項目を足すとき */
 function addPanel(ed) {
   const { kinds, pickKind, add } = ed.addForm,
@@ -23,11 +42,18 @@ function addPanel(ed) {
         keepFocus(
           el(
             'button',
-            { type: 'button', class: k == first ? 'main' : '', 'data-k': k, onclick: () => pickKind(k) },
+            {
+              type: 'button',
+              class: k == first ? 'main' : '',
+              'data-k': k,
+              hidden: !ed.showsExtraKinds && EXTRA_KEYS.includes(k),
+              onclick: () => pickKind(k),
+            },
             KIND_NAMES[k],
           ),
         ),
       ),
+      ...(ed.showsExtraKinds || !kinds.some(k => EXTRA_KEYS.includes(k)) ? [] : [moreKindsButton(ed)]),
     ),
     el(
       'div',
@@ -184,9 +210,10 @@ function kindPanel(ed, close) {
   if (card.fp)
     return [
       panelHead(ed, '', close),
-      el('button', { id: 'aed', onclick: startEditing }, line.k == 'name' ? '名前を直す' : 'サイトURLを直す'),
+      el('button', { id: 'aed', onclick: startEditing }, KIND_NAMES[line.k] + 'を直す'),
     ];
-  const parts = partsOfLine(line.v),
+  const showsExtras = ed.showsExtraKinds || EXTRA_KEYS.includes(line.k),
+    parts = partsOfLine(line.v),
     sameShape = sameShapeCards(ed, card),
     kindButton = k => {
       const isUsed = SINGLE_USE(k) && card.lines.some(x => x.k == k);
@@ -202,7 +229,12 @@ function kindPanel(ed, close) {
     };
   return [
     panelHead(ed, '', close),
-    el('div', { class: 'kinds' }, ...[...FIELD_KEYS, 'skip'].map(kindButton)),
+    el(
+      'div',
+      { class: 'kinds' },
+      ...[...FIELD_KEYS, 'skip'].filter(k => showsExtras || !EXTRA_KEYS.includes(k)).map(kindButton),
+      ...(showsExtras ? [] : [moreKindsButton(ed)]),
+    ),
     el(
       'div',
       { class: 'acts' },

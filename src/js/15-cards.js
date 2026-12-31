@@ -1,6 +1,9 @@
 /* まとめて編集: 登録済みのものをカードに直す */
-const FIELD_KEYS = ['name', 'yomi', 'uname', 'user', 'lid', 'mail', 'tel', 'pw', 'url', 'memo'],
-  fieldsSignature = x => JSON.stringify([...FIELD_KEYS, 'folder'].map(k => x[k]));
+const BASE_KEYS = ['name', 'yomi', 'uname', 'user', 'lid', 'mail', 'tel', 'pw', 'url', 'memo'],
+  FIELD_KEYS = [...BASE_KEYS.slice(0, 8), ...EXTRA_KEYS, 'url', 'memo'],
+  /* 前の版の下書きと比べられるよう、足した項目は、入っているときだけ後ろに付ける */
+  fieldsSignature = x =>
+    JSON.stringify([...[...BASE_KEYS, 'folder'].map(k => x[k]), ...extrasOf(x).map(k => k + ':' + x[k])]);
 const itemToCard = x => {
   const c = createCard(x.folder);
   c.lines = FIELD_KEYS.filter(k => x[k]).map(k => ({ k, v: x[k], raw: x[k], set: 1 }));
@@ -54,13 +57,20 @@ const folderToCard = p => {
     c.up = v.up;
     c.lines = [
       { k: 'name', v: leafName(p), raw: leafName(p), set: 1, hand: 1 },
+      ...(v.yomi ? [{ k: 'yomi', v: v.yomi, raw: v.yomi, set: 1, hand: 1 }] : []),
       ...(v.url ? [{ k: 'url', v: v.url, raw: v.url, set: 1, hand: 1 }] : []),
     ];
     c.f = folderSignature(c);
     return c;
   },
   cardValue = (c, k) => c.lines.find(l => l.k == k)?.v || '',
-  folderSignature = c => JSON.stringify([cardValue(c, 'name'), cardValue(c, 'url'), c.folder]);
+  folderSignature = c =>
+    JSON.stringify([
+      cardValue(c, 'name'),
+      cardValue(c, 'url'),
+      c.folder,
+      ...(cardValue(c, 'yomi') ? [cardValue(c, 'yomi')] : []),
+    ]);
 const isCardAltered = c =>
   c.fp ? folderSignature(c) != c.f : c.del || !c.id || fieldsSignature(cardToEntry(c)) != c.f;
 /* 変更後の道のり。置き場所のフォルダも同時に変わっていれば、それに合わせる */
@@ -164,7 +174,7 @@ function evaluateBulkCard(e, card, names, savedAt) {
     e.warn.push(sameNameWarning(e));
     /* 前からある重なりは、名前と場所を変えない限り止めない */
     const saved = card.id && JSON.parse(card.f);
-    e.bad = !saved || nameKey({ name: saved[0], folder: saved[FIELD_KEYS.length] }) != key;
+    e.bad = !saved || nameKey({ name: saved[0], folder: saved[BASE_KEYS.length] }) != key;
   }
   /* 前から入っているものには、いちいち言わない */
   if (!e.ch) e.warn = e.warn.filter(w => !w.includes('ふつうは使わない文字'));
@@ -185,7 +195,8 @@ function evaluateImportCard(e, card, names, contents) {
 }
 function entryToItem(e, up, id = crypto.randomUUID(), links = '') {
   const x = { id };
-  for (const k of FIELD_KEYS) x[k] = e[k];
+  for (const k of BASE_KEYS) x[k] = e[k];
+  for (const k of extrasOf(e)) x[k] = e[k];
   return { ...x, folder: e.folder, links, up };
 }
 /* まとめて編集の内容を、保存する形に直す */
@@ -203,7 +214,7 @@ function bulkChange(cards, { entries, paths }) {
   });
   const moved = cards
       .filter(c => c.fp && isCardAltered(c))
-      .map(c => ({ from: c.fp, to: paths.get(c), url: cardValue(c, 'url') })),
+      .map(c => ({ from: c.fp, to: paths.get(c), url: cardValue(c, 'url'), yomi: cardValue(c, 'yomi') })),
     movePath = path => {
       const m = moved.find(m => path && isUnder(path, m.from));
       return m ? rebasePath(path, m.from, m.to) : path;
@@ -214,7 +225,7 @@ function bulkChange(cards, { entries, paths }) {
     folders = new Map(
       [...folderMap].map(([path, v]) => [movePath(path), movePath(path) == path ? v : { ...v, up }]),
     );
-  for (const m of moved) folders.set(m.to, { url: m.url, up });
+  for (const m of moved) folders.set(m.to, folderInfo(m.url, m.yomi, up));
   const nextIds = new Set(next.map(x => x.id)),
     trash = [
       ...toTrash(

@@ -18,11 +18,15 @@ const normalizeText = s => s.normalize('NFKC').toLowerCase(),
     collator.compare(itemSortKey(a), itemSortKey(b)) ||
     collator.compare(a.name, b.name) ||
     collator.compare(a.user, b.user);
+/* フォルダのよみがな。手で入れたものがなければ、自動で付ける */
+const folderYomi = path => folderMap.get(path)?.yomi || predictYomi(leafName(path)).y;
 const comparePaths = (a, b) => {
     const x = a.split(PATH_SEPARATOR),
       y = b.split(PATH_SEPARATOR);
     for (let i = 0; i < x.length && i < y.length; i++) {
-      const c = compareNames(x[i], sortYomi(x[i]), y[i], sortYomi(y[i]));
+      if (x[i] == y[i]) continue;
+      const yomiOf = parts => folderMap.get(parts.slice(0, i + 1).join(PATH_SEPARATOR))?.yomi,
+        c = compareNames(x[i], sortYomi(x[i], yomiOf(x)), y[i], sortYomi(y[i], yomiOf(y)));
       if (c) return c;
     }
     return x.length - y.length;

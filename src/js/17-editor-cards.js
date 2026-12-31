@@ -134,10 +134,10 @@ function addField(ed, card) {
     pickKind,
     add,
     kinds: card.fp
-      ? ['url']
+      ? ['url', 'yomi'].filter(k => !cardValue(card, k))
       : FIELD_KEYS.filter(k => !SINGLE_USE(k) || !card.lines.some(line => line.k == k)),
   };
-  pickKind(card.fp ? 'url' : 'memo');
+  pickKind(card.fp ? ed.addForm.kinds[0] : 'memo');
   return box;
 }
 /* カードの下のボタン */
@@ -177,9 +177,9 @@ function cardButtons(ed, cardIndex, entry) {
   return el(
     'div',
     { class: 'cf' },
-    ...(card.fp && cardValue(card, 'url')
+    ...(card.fp && cardValue(card, 'url') && cardValue(card, 'yomi')
       ? []
-      : [button('adb', card.fp ? 'サイトURLを足す' : '項目を足す', openAddField)]),
+      : [button('adb', '項目を足す', openAddField)]),
     button(
       'fob',
       card.fp ? '場所: ' + (entry.folder || 'いちばん上') : 'フォルダ: ' + (entry.folder || 'なし'),

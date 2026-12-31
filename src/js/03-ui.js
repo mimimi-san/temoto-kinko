@@ -1,7 +1,20 @@
 /* 補足の説明。薄い字で出す */
 const mutedText = text => el('p', { class: 'mut' }, text);
 /* 項目に合ったキーボードを出す。IDやパスワードは英字、電話番号はテンキー */
-const INPUT_MODES = { user: 'email', lid: 'email', mail: 'email', pw: 'email', tel: 'tel', url: 'url' },
+const INPUT_MODES = {
+    user: 'email',
+    lid: 'email',
+    mail: 'email',
+    pw: 'email',
+    tel: 'tel',
+    url: 'url',
+    pin: 'email',
+    card: 'numeric',
+    exp: 'numeric',
+    cvc: 'numeric',
+    pw2: 'email',
+    rec: 'email',
+  },
   setKeyboard = (i, k) => {
     i.inputMode = INPUT_MODES[k] || 'text';
     return i;

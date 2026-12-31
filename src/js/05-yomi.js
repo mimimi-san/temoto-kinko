@@ -588,6 +588,11 @@ const aliasesOf = n => {
   return o;
 };
 var searchCache = new WeakMap();
+const yomiOfFolders = path => {
+  const found = [];
+  for (let q = path; q; q = parentPath(q)) found.push(folderMap.get(q)?.yomi);
+  return found.filter(Boolean);
+};
 function matchesQuery(x, q) {
   let t = searchCache.get(x);
   if (!t) {
@@ -609,6 +614,8 @@ function matchesQuery(x, q) {
         effectiveYomi(x),
         x.folder,
         x.folder && predictYomi(x.folder).y,
+        /* 上のフォルダも含めて、手で入れたよみがな */
+        ...(x.folder && typeof folderMap != 'undefined' ? yomiOfFolders(x.folder) : []),
         ...aliasesOf(x.name),
         ...(x.folder ? aliasesOf(x.folder) : []),
         x.uname,

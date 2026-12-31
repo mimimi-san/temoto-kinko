@@ -13,6 +13,8 @@ const ICON_PATHS = {
   open: 'M9 5l7 7-7 7',
   info: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 11v5.500M12 7.800v.010',
   name: 'M11 6H3.500v12H11M15 6h5.500v12H15M13 4v16M11 4h4M11 20h4',
+  plus: 'M12 5v14M5 12h14',
+  card: 'M3 6h18v12.500H3zM3 10h18M6.500 15h4',
   more: 'M5 12h.010M12 12h.010M19 12h.010',
 };
 const lineIcon = (name, size = 24) => {
@@ -161,6 +163,12 @@ function showItemMenu(x, details) {
         icon: 'key',
         go: () => copyText(value.pw, 'パスワード'),
       },
+      ...extrasOf(x).map(k => ({
+        id: 'mx-' + k,
+        label: KIND_NAMES[k] + 'をコピー',
+        icon: 'copy',
+        go: () => copyText(x[k], KIND_NAMES[k]),
+      })),
       { id: 'mrn', label: '名前を変える', icon: 'name', go: () => renameRow('i:' + x.id) },
       { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
       { id: 'mv1', label: '移動', icon: 'move', go: () => showMovePicker([], [x.id], x.folder) },

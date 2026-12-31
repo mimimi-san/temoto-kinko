@@ -44,9 +44,11 @@ const fieldRow = (label, value) =>
       ]
     : [];
 /* パスワードの行。隠しておき、「表示」で見せる */
-function passwordRow(pw, id) {
-  if (!pw) return [];
-  const [row] = fieldRow('パスワード', '••••••••'),
+const passwordRow = (pw, id) => secretRow('パスワード', pw, id);
+/* 伏せておく行。shown は、見せるときの形（コピーするのは value のほう） */
+function secretRow(label, value, id, shown = value) {
+  if (!value) return [];
+  const [row] = fieldRow(label, '••••••••'),
     text = row.querySelector('div'),
     show = el(
       'button',
@@ -55,17 +57,31 @@ function passwordRow(pw, id) {
         class: 'sh',
         onclick: () => {
           const on = show.textContent == '表示';
-          text.textContent = on ? pw : '••••••••';
+          text.textContent = on ? shown : '••••••••';
           show.textContent = on ? '隠す' : '表示';
         },
       },
       '表示',
     );
   text.className = 'mono';
-  row.firstElementChild.onclick = () => copyText(pw, 'パスワード');
+  row.firstElementChild.onclick = () => copyText(value, label);
   row.append(show);
   return [row];
 }
+/* カード番号は、読みやすいように区切って見せる */
+const readableExtra = (k, v) =>
+  k == 'card' && /^\d{12,19}$/.test(v)
+    ? v.length == 15
+      ? v.replace(/^(\d{4})(\d{6})(\d{5})$/, '$1 $2 $3')
+      : v.replace(/(\d{4})(?=\d)/g, '$1 ')
+    : v;
+/* パスワードのほかに足した、暗証番号やカード番号など */
+const extraRows = x =>
+  extrasOf(x).flatMap(k =>
+    EXTRA_KINDS[k].secret
+      ? secretRow(EXTRA_KINDS[k].full, x[k], '', readableExtra(k, x[k]))
+      : fieldRow(EXTRA_KINDS[k].full, x[k]),
+  );
 /* ログインに使う項目。入力されているものだけを、いつも同じ順で出す。連携先では、skip の持つ項目を省く */
 const loginRows = (x, skip = {}, showId) =>
   Object.keys(LINK_FIELDS)
@@ -134,6 +150,7 @@ function showDetail(id, goBack = backToList) {
       { class: 'stack' },
       ...(isLongName ? [el('p', { class: 'fn' }, item.name)] : []),
       ...loginRows(item, {}, 'show'),
+      ...extraRows(item),
       ...linkIds(item).map(linkedId => linkedSection(item, linkedId, open)),
       ...fieldRow('サイトURL', effectiveSite(item)),
       ...fieldRow('メモ', item.memo),

@@ -13,8 +13,10 @@ function foldersWithout(path) {
     if (p == path) continue;
     const target = rebasePath(p, path, parentPath(path)),
       merged = folders.get(target);
-    if (target != p) folders.set(target, { url: (merged || folderMap.get(target))?.url || v.url, up });
-    else folders.set(p, merged ? { url: v.url || merged.url, up: v.up } : v);
+    if (target != p) {
+      const other = merged || folderMap.get(target);
+      folders.set(target, folderInfo(other?.url || v.url, other?.yomi || v.yomi, up));
+    } else folders.set(p, merged ? folderInfo(v.url || merged.url, v.yomi || merged.yomi, v.up) : v);
   }
   return folders;
 }
@@ -40,7 +42,8 @@ async function releaseFolder(path) {
   if (lostSite)
     for (const child of childFolders(path)) {
       const moved = rebasePath(child, path, parent);
-      if (!folderMap.get(child).url && !folderMap.has(moved)) folders.set(moved, { url: lostSite, up });
+      if (!folderMap.get(child).url && !folderMap.has(moved))
+        folders.set(moved, { ...folders.get(moved), url: lostSite, up });
     }
   const inside = items.filter(x => isUnder(x.folder, path)).map(x => 'i:' + x.id);
   await commit(next, { label: 'フォルダ「' + path + '」の解除', folders });
@@ -54,9 +57,10 @@ async function releaseFolder(path) {
  * フォルダを作る、または名前・場所・サイトを変える
  * @param path 今の道のり。新しく作るときは null
  * @param target 作る（変えたあとの）道のり
+ * @param info サイトURLと、手で入れたよみがな {url, yomi}
  * @param selectedKeys 新しく作るときに、中に入れるもの
  */
-async function saveFolder(path, target, url, selectedKeys) {
+async function saveFolder(path, target, { url, yomi }, selectedKeys) {
   if (path && target != path && isUnder(target, path)) throw Error('フォルダを、その中には移せません。');
   if (target != path && folderMap.has(target)) throw Error('同じ場所に、同じ名前のフォルダがあります。');
   const up = Date.now(),
@@ -76,7 +80,8 @@ async function saveFolder(path, target, url, selectedKeys) {
     });
   assertNoNameClash(next);
   const folders = new Map([...folderMap].map(([p, v]) => [movePath(p), movePath(p) == p ? v : { ...v, up }]));
-  if (folders.get(target)?.url != url) folders.set(target, { url, up });
+  const now = folders.get(target);
+  if (now?.url != url || (now.yomi || '') != yomi) folders.set(target, folderInfo(url, yomi, up));
   await commit(next, {
     label: 'フォルダ「' + target + '」の' + (path ? '変更' : '作成'),
     folders,
@@ -154,6 +159,11 @@ function showFolderForm(path, parent = '') {
       autocapitalize: 'off',
       spellcheck: false,
     }),
+    yomiInput = textBox({ id: 'fyo', value: path ? folderMap.get(path)?.yomi || '' : '' }),
+    showAutoYomi = () => {
+      const { y } = predictYomi(leafName(normalizePath(nameInput.value)));
+      yomiInput.placeholder = y ? '空なら自動: ' + y : '例: ついったー';
+    },
     suggestButton = el('button', { type: 'button', id: 'fsg', hidden: true }),
     contentsBox = el('div', {}),
     /* 受け継ぐサイトを薄く出し、名前に合うサイトの候補があれば勧める */
@@ -174,6 +184,8 @@ function showFolderForm(path, parent = '') {
       contentsBox.replaceChildren(...contentsChooser(placeField.value, selectedKeys));
     };
   nameInput.addEventListener('input', showSiteHints);
+  nameInput.addEventListener('input', showAutoYomi);
+  showAutoYomi();
   siteInput.addEventListener('input', showSiteHints);
   showSiteHints();
   if (!path) showContents();
@@ -198,7 +210,16 @@ function showFolderForm(path, parent = '') {
     }
     if (path && target != path && isUnder(target, path))
       throw fieldError(nameInput, 'フォルダを、その中には移せません。');
-    await saveFolder(path, target, fitValue('url', siteInput.value.trim()), selectedKeys);
+    let yomi = yomiInput.value.trim();
+    const oldYomi = path ? folderMap.get(path)?.yomi || '' : '';
+    /* 名前だけ変えて、手で付けたよみがながそのままなら、どうするか尋ねる */
+    if (path && yomi && yomi == oldYomi && leafName(target) != leafName(path)) {
+      const answer = await askYomiChange(leafName(target), yomi);
+      if (!answer || !session) return;
+      if (answer == 'auto') yomi = '';
+      if (answer == 'edit') return yomiInput.focus();
+    }
+    await saveFolder(path, target, { url: fitValue('url', siteInput.value.trim()), yomi }, selectedKeys);
   };
   const deleteWithContents = async () => {
     const done = await deleteSelection([path], []);
@@ -219,6 +240,12 @@ function showFolderForm(path, parent = '') {
         {},
         'フォルダの名前',
         withClearButton(nameInput, { canRestore: true, what: 'フォルダの名前' }),
+      ),
+      el(
+        'label',
+        {},
+        'よみがな（検索と並び順に使う）',
+        withClearButton(yomiInput, { canRestore: true, what: 'よみがな' }),
       ),
       el('div', { class: 'flabel' }, el('b', {}, placeLabel), placeField),
       el(

@@ -115,7 +115,7 @@ function pickFolder({
     ],
     found = words =>
       [...paths]
-        .filter(p => matchesQuery({ name: leafName(p), folder: '' }, words))
+        .filter(p => matchesQuery({ name: leafName(p), yomi: folderMap.get(p)?.yomi, folder: '' }, words))
         .sort(comparePaths)
         .map(p => row(p, 0, parentPath(p) || 'いちばん上')),
     /* 新しいフォルダの名前が入っていれば、今と違う場所になるので決められる */
