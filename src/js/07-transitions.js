@@ -447,28 +447,36 @@ function makeSwitch() {
  * 鳴らしたいときに、スイッチのほうを指の反対側へずらす。
  * @returns {start(x), move(x), tick(), end()}  x は指の横の位置
  */
-const TRACK_WIDTH = 120,
-  /* スイッチは、触れてから0.2秒たつまで指を追わない。それより前にずらすと、数え間違える */
+const TRACK_WIDTH = 400,
+  /* 指を置く所。スイッチの端の近くで追い始められると、切り替わる位置が真ん中からずれて鳴らなくなるので、端は避ける */
+  TRACK_OFF = 100,
+  TRACK_ON = 300,
+  /* 触れてからしばらくは、スイッチが指を追っていない。その間に何度入れ替わっても、追い始めた所で1回だけ鳴らす */
   TRACK_WAIT_MS = 240;
 function dragHaptics(grip) {
-  const sw = isIOS ? makeSwitch() : null;
-  let left = 0,
+  let sw = null,
+    left = 0,
     since = 0,
     isOn = false,
-    lastX = 0;
-  const place = () => {
-    const at = TRACK_WIDTH * (isOn ? 0.75 : 0.25);
-    sw.style.transform = `translateX(${lastX - left - at}px)`;
-  };
-  if (sw) {
-    sw.className = 'gsw';
-    /* 見えないスイッチの切り替わりを、入力の変更と間違えないようにする */
-    for (const n of ['input', 'change']) sw.addEventListener(n, e => e.stopPropagation());
-    grip.append(sw);
-  }
+    lastX = 0,
+    timer = 0;
+  /* 毎回、切れた状態の新しいスイッチから始める。前の状態が残っていると、追い始めの位置の決まりが変わるため */
+  const renew = () => {
+      sw?.remove();
+      sw = makeSwitch();
+      sw.className = 'gsw';
+      /* 見えないスイッチの切り替わりを、入力の変更と間違えないようにする */
+      for (const n of ['input', 'change']) sw.addEventListener(n, e => e.stopPropagation());
+      grip.append(sw);
+    },
+    place = () => {
+      sw.style.transform = `translateX(${lastX - left - (isOn ? TRACK_ON : TRACK_OFF)}px)`;
+    };
+  if (isIOS) renew();
   return {
     start(x) {
       if (!sw) return;
+      clearTimeout(timer);
       sw.disabled = !hapticsEnabled;
       left = grip.getBoundingClientRect().left;
       since = performance.now();
@@ -489,13 +497,12 @@ function dragHaptics(grip) {
         } catch {}
         return;
       }
-      if (performance.now() - since < TRACK_WAIT_MS) return;
-      isOn = !isOn;
+      isOn = performance.now() - since < TRACK_WAIT_MS ? !sw.checked : !isOn;
       place();
     },
     end() {
-      /* 指を離したときの、スイッチ自身の後始末が済んでから戻す */
-      if (sw) setTimeout(() => sw.removeAttribute('style'), 60);
+      /* 指を離したときの、スイッチ自身の後始末が済んでから取り替える */
+      if (sw) timer = setTimeout(renew, 60);
     },
   };
 }
