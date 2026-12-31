@@ -12,13 +12,17 @@ let openSwipe = null;
  * 左へ払ったときの行は、ボタンより短くずらす（全部で LEFT_SHIFT）。名前が残るので、どれを消すのか分かる。
  * 行き過ぎた分は、左右どちらも同じだけ伸びる
  */
-const LEFT_SHIFT = 56;
+const LEFT_SHIFT = 64;
 function placeSwipe(li, x, width) {
   const over = Math.max(0, -x - width),
     rowX = x < 0 ? (-LEFT_SHIFT * Math.min(-x, width)) / width - over : x;
   if (x) li.classList.toggle('left', x < 0);
   li.style.setProperty('--sx', x + 'px');
   li.style.setProperty('--rx', rowX + 'px');
+  /* ボタンは、画面の端の余白にも残らないよう、戻すほど行から離して薄くする */
+  const out = Math.min(1, Math.abs(x) / width);
+  li.style.setProperty('--out', out);
+  li.style.setProperty('--show', Math.min(1, out * 3));
 }
 const swipeButton = ({ id, label, icon, cls, go }) =>
   el(

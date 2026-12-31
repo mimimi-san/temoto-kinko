@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Elcpukb6+iImX89iyeAWumG9RfjIQ4qSQfxNEXJY8eE='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/f1gBWJ+JTSbTLoBZ8Udh68V8ld/ISh6jQRLs6zxNmk='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1313,31 +1313,35 @@ p + .crumb {
   will-change: transform;
 }
 .an .it.swiping:not(.free) > :is(.row, .mo, .sw) {
-  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1) !important;
+  transition:
+    transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
-/* 左へ払ったときは、長い名前がボタンに重ならない所で切る（ボタンの幅 140 − ずらす分 56 − 「…」の 44） */
+/* 左へ払ったときは、長い名前がボタンに重ならない所で切る（ボタンの幅 140 − ずらす分 64 − 「…」の 44） */
 .it.swiping.left > .row {
-  padding-right: 40px;
+  padding-right: 32px;
 }
 .it.swiping.left > .mo {
   visibility: hidden;
 }
-/* 払う前は行の外側に隠れている。行き過ぎたときは、ボタンはその場に残り、行だけが伸びる */
+/* 払う前は、画面の端の余白より外に隠れている。行き過ぎたときは、ボタンはその場に残り、行だけが伸びる */
 .sw {
+  --far: calc(var(--w) + 24px);
   position: absolute;
   inset-block: 5px;
   display: flex;
   gap: 6px;
   width: var(--w);
+  opacity: var(--show, 0);
 }
 .sw.r {
-  right: calc(-1 * var(--w));
+  right: calc(-1 * var(--far));
   justify-content: flex-end;
-  transform: translateX(max(var(--sx, 0px), -1 * var(--w)));
+  transform: translateX(calc(-1 * var(--far) * var(--out, 0)));
 }
 .sw.l {
-  left: calc(-1 * var(--w));
-  transform: translateX(min(var(--sx, 0px), var(--w)));
+  left: calc(-1 * var(--far));
+  transform: translateX(calc(var(--far) * var(--out, 0)));
 }
 .sw button {
   flex: none;
@@ -2561,7 +2565,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 56,
+  APP_VERSION = 57,
   APP_DATE = '2026年12月31日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -6718,13 +6722,17 @@ let openSwipe = null;
  * 左へ払ったときの行は、ボタンより短くずらす（全部で LEFT_SHIFT）。名前が残るので、どれを消すのか分かる。
  * 行き過ぎた分は、左右どちらも同じだけ伸びる
  */
-const LEFT_SHIFT = 56;
+const LEFT_SHIFT = 64;
 function placeSwipe(li, x, width) {
   const over = Math.max(0, -x - width),
     rowX = x < 0 ? (-LEFT_SHIFT * Math.min(-x, width)) / width - over : x;
   if (x) li.classList.toggle('left', x < 0);
   li.style.setProperty('--sx', x + 'px');
   li.style.setProperty('--rx', rowX + 'px');
+  /* ボタンは、画面の端の余白にも残らないよう、戻すほど行から離して薄くする */
+  const out = Math.min(1, Math.abs(x) / width);
+  li.style.setProperty('--out', out);
+  li.style.setProperty('--show', Math.min(1, out * 3));
 }
 const swipeButton = ({ id, label, icon, cls, go }) =>
   el(

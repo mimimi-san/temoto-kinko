@@ -228,31 +228,35 @@ p + .crumb {
   will-change: transform;
 }
 .an .it.swiping:not(.free) > :is(.row, .mo, .sw) {
-  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1) !important;
+  transition:
+    transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
-/* 左へ払ったときは、長い名前がボタンに重ならない所で切る（ボタンの幅 140 − ずらす分 56 − 「…」の 44） */
+/* 左へ払ったときは、長い名前がボタンに重ならない所で切る（ボタンの幅 140 − ずらす分 64 − 「…」の 44） */
 .it.swiping.left > .row {
-  padding-right: 40px;
+  padding-right: 32px;
 }
 .it.swiping.left > .mo {
   visibility: hidden;
 }
-/* 払う前は行の外側に隠れている。行き過ぎたときは、ボタンはその場に残り、行だけが伸びる */
+/* 払う前は、画面の端の余白より外に隠れている。行き過ぎたときは、ボタンはその場に残り、行だけが伸びる */
 .sw {
+  --far: calc(var(--w) + 24px);
   position: absolute;
   inset-block: 5px;
   display: flex;
   gap: 6px;
   width: var(--w);
+  opacity: var(--show, 0);
 }
 .sw.r {
-  right: calc(-1 * var(--w));
+  right: calc(-1 * var(--far));
   justify-content: flex-end;
-  transform: translateX(max(var(--sx, 0px), -1 * var(--w)));
+  transform: translateX(calc(-1 * var(--far) * var(--out, 0)));
 }
 .sw.l {
-  left: calc(-1 * var(--w));
-  transform: translateX(min(var(--sx, 0px), var(--w)));
+  left: calc(-1 * var(--far));
+  transform: translateX(calc(var(--far) * var(--out, 0)));
 }
 .sw button {
   flex: none;
