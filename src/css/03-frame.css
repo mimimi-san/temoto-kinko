@@ -51,8 +51,9 @@ main {
 .bar {
   position: sticky;
   bottom: 0;
+  margin-top: auto;
   background: var(--bg);
-  padding-block: 10px;
+  padding-block: 10px 12px;
   border-top: 1px solid var(--line);
   z-index: 1;
 }
@@ -143,11 +144,22 @@ main {
 .kb #snack {
   display: none;
 }
-main:has(> .bar) {
+/* 保存などの帯がある画面は、中身が短くても、一番下まで送っても、帯がタブのすぐ上に付く */
+main:has(.bar),
+main > :has(> .bar) {
   display: flex;
   flex-direction: column;
 }
+main:has(.bar) {
+  padding-bottom: 0;
+}
 main:has(> .bar) > * {
+  flex: none;
+}
+main > :has(> .bar) {
+  flex: 1 0 auto;
+}
+main > :has(> .bar) > * {
   flex: none;
 }
 .sn main {
@@ -297,13 +309,6 @@ main:has(#search) {
 }
 #app:has(#view > .bar) #snack {
   bottom: calc(env(safe-area-inset-bottom) + 142px);
-}
-main:has(> .bar) {
-  padding-bottom: 0;
-}
-main > .bar {
-  margin-top: auto;
-  padding-block: 10px 12px;
 }
 .two.solo {
   grid-template-columns: auto minmax(0, 1fr);

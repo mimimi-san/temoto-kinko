@@ -240,21 +240,16 @@ function showEditForm(item) {
       if (!entry.name) throw fieldError(input.name, '名前を入力してください。');
       const next = [...items.filter(x => x.id != entry.id), entry];
       if (hasNameClash(next)) {
-        const taken = new Set(items.map(nameKey)),
-          free = numberedName(entry.name, path, k => taken.has(k));
-        throw fieldError(
+        const taken = new Set(items.map(nameKey));
+        throw nameTaken(
           input.name,
-          placeText(path) +
-            'には、もう「' +
-            entry.name +
-            '」があります。名前か、入れるフォルダを変えてください。',
-          {
-            label: '「' + free + '」にする',
-            go: () => {
-              input.name.value = free;
-              dirty = true;
-              showAutoYomi();
-            },
+          path,
+          entry.name,
+          numberedName(entry.name, path, k => taken.has(k)),
+          free => {
+            input.name.value = free;
+            dirty = true;
+            showAutoYomi();
           },
         );
       }

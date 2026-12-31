@@ -29,7 +29,6 @@ const SLIDE_MS = 480,
     [400, 1, 1, 1],
   ],
   SLIDE_EASE = 'cubic-bezier(.36,.66,.04,1)',
-  SOFT_EASE = 'cubic-bezier(.4,0,.2,1)',
   canAnimate = () => motionEnabled && !reducedMotion.matches && !document.hidden && !!scroller.animate;
 /* 画面の深さ。大きいほうへ移るときは「進む」、小さいほうへは「戻る」 */
 const pageDepth = v =>

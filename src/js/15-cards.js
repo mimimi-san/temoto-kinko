@@ -31,7 +31,7 @@ const itemToCard = x => {
   return c;
 };
 /* 重複: 同じフォルダに同じ名前は1つだけ。前からある重なりは、名前とフォルダを変えない限り止めない */
-const placeName = f => (f ? 'フォルダ「' + f + '」' : 'フォルダなしの一覧'),
+const placeName = f => (f ? 'フォルダ「' + f + '」' : 'いちばん上'),
   nameKey = x => JSON.stringify([x.name.normalize('NFKC').trim(), x.folder]);
 function hasNameClash(list) {
   const old = new Map(items.map(x => [x.id, nameKey(x)])),
@@ -55,6 +55,16 @@ function assertNoNameClash(list) {
 /* 欄の下に出す短い文での、場所の呼び方 */
 const placeText = f => (f ? '「' + leafName(f) + '」の中' : '一覧');
 /* まだ使われていない「名前 2」のような道のり */
+/**
+ * 「もう同じ名前があります」の知らせ。空いている名前にするボタンを付ける
+ * @param free 空いている名前
+ * @param use 押したときに、その名前を欄に入れる関数
+ */
+const nameTaken = (input, place, name, free, use) =>
+  fieldError(input, placeText(place) + 'には、もう「' + name + '」があります。', {
+    label: '「' + free + '」にする',
+    go: () => use(free),
+  });
 const numberedFolder = (path, has) => {
   let n = 2;
   while (has(path + ' ' + n)) n++;

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-52H7bcMhU2rtvpc8Z19EE0qwoKilHbSf+D+2eG11ErA='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CGgt1HhBN1eb7WME6O1fq+DkLgpBIGdlu95+i11tllA='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -453,8 +453,9 @@ main {
 .bar {
   position: sticky;
   bottom: 0;
+  margin-top: auto;
   background: var(--bg);
-  padding-block: 10px;
+  padding-block: 10px 12px;
   border-top: 1px solid var(--line);
   z-index: 1;
 }
@@ -545,11 +546,22 @@ main {
 .kb #snack {
   display: none;
 }
-main:has(> .bar) {
+/* 保存などの帯がある画面は、中身が短くても、一番下まで送っても、帯がタブのすぐ上に付く */
+main:has(.bar),
+main > :has(> .bar) {
   display: flex;
   flex-direction: column;
 }
+main:has(.bar) {
+  padding-bottom: 0;
+}
 main:has(> .bar) > * {
+  flex: none;
+}
+main > :has(> .bar) {
+  flex: 1 0 auto;
+}
+main > :has(> .bar) > * {
   flex: none;
 }
 .sn main {
@@ -699,13 +711,6 @@ main:has(#search) {
 }
 #app:has(#view > .bar) #snack {
   bottom: calc(env(safe-area-inset-bottom) + 142px);
-}
-main:has(> .bar) {
-  padding-bottom: 0;
-}
-main > .bar {
-  margin-top: auto;
-  padding-block: 10px 12px;
 }
 .two.solo {
   grid-template-columns: auto minmax(0, 1fr);
@@ -1152,7 +1157,8 @@ p + .crumb {
   gap: 12px;
   padding-block: 20px;
 }
-.row i {
+.row i,
+.card2 i {
   grid-row: 1/3;
   width: 44px;
   height: 44px;
@@ -1455,18 +1461,6 @@ p + .crumb {
   transform-origin: 0 0;
   will-change: transform;
 }
-.card2 i {
-  grid-row: 1/3;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  background: var(--tile);
-  color: var(--tile-ink);
-  display: grid;
-  place-items: center;
-  font-style: normal;
-  font-size: 20px;
-}
 .card2 :is(b, span) {
   grid-column: 2;
   overflow: hidden;
@@ -1728,7 +1722,8 @@ main > .stack > .lk {
   scroll-margin: 56px 0 16px;
   touch-action: manipulation;
 }
-.ln i {
+.ln i,
+.edl i {
   font-style: normal;
   font-weight: 700;
   font-size: 13px;
@@ -1770,30 +1765,20 @@ main > .stack > .lk {
 .edl textarea {
   min-height: 42px;
   resize: none;
-  margin-left: -10px;
-  width: calc(100% + 10px);
-  padding: 7px 9px;
+  margin-left: -7px;
+  width: calc(100% + 7px);
+  padding: 7px 9px 7px 6px;
 }
 .edl input {
   min-height: 0;
   height: 42px;
   padding-block: 4px;
-  margin-left: -10px;
-  width: calc(100% + 10px);
-  padding-left: 9px;
+  margin-left: -7px;
+  width: calc(100% + 7px);
+  padding-left: 6px;
 }
 .edl :focus-visible {
   outline-offset: -2px;
-}
-.edl i {
-  font-style: normal;
-  font-weight: 700;
-  font-size: 13px;
-  text-align: center;
-  background: var(--y);
-  color: var(--k);
-  border-radius: 6px;
-  padding: 4px 2px;
 }
 .card .err {
   font-size: 14px;
@@ -2204,9 +2189,6 @@ main > .stack > .lk {
 .pic .pick input {
   width: 24px;
 }
-.pic .cp {
-  width: auto;
-}
 .pic .pick {
   border: 0;
   padding: 0;
@@ -2565,7 +2547,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 58,
+  APP_VERSION = 59,
   APP_DATE = '2026年12月31日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -4689,7 +4671,6 @@ const SLIDE_MS = 480,
     [400, 1, 1, 1],
   ],
   SLIDE_EASE = 'cubic-bezier(.36,.66,.04,1)',
-  SOFT_EASE = 'cubic-bezier(.4,0,.2,1)',
   canAnimate = () => motionEnabled && !reducedMotion.matches && !document.hidden && !!scroller.animate;
 /* 画面の深さ。大きいほうへ移るときは「進む」、小さいほうへは「戻る」 */
 const pageDepth = v =>
@@ -5343,6 +5324,56 @@ const itemRow = (x, where) =>
     moreButton(x.name, () => showItemMenu(x)),
   );
 
+/* ===== 08-dragcommon.js ===== */
+/* なぞって選ぶ・持ち上げて運ぶ・並べ替えるの、どれでも使う部品 */
+/* 画面の端に近いほど速く流す。上は負、下は正、端から遠ければ0（1秒あたりのpx） */
+function edgeScrollSpeed(y) {
+  const EDGE = 84,
+    MIN = 90,
+    MAX = 620,
+    box = scroller.getBoundingClientRect(),
+    top = findBarBottom(),
+    bar = $('view').querySelector(':scope > .bar'),
+    bottom = Math.min(box.bottom, bar?.getBoundingClientRect().top ?? box.bottom),
+    near = y < top + EDGE ? y - top - EDGE : y > bottom - EDGE ? y - bottom + EDGE : 0;
+  return {
+    top,
+    bottom,
+    speed: near && Math.sign(near) * (MIN + (MAX - MIN) * Math.min(1, Math.abs(near) / EDGE) ** 1.5),
+  };
+}
+/**
+ * 指が画面の端にあれば、一覧を少し流す。毎コマ呼ぶ
+ * @param drag {y, moved, scroll, last}。scroll と last は、ここで書き換える
+ * @returns dt は前のコマからの秒数、area は指を受け付ける範囲
+ */
+function scrollAtEdge(drag, now) {
+  const dt = Math.min(32, now - drag.last) / 1000,
+    area = edgeScrollSpeed(drag.y);
+  drag.last = now;
+  /* 端の近くから始めたときに、いきなり流れないよう、動かすまでは待つ */
+  if (area.speed && drag.moved) {
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    drag.scroll = Math.max(0, Math.min(max, drag.scroll + area.speed * dt));
+    scroller.scrollTop = drag.scroll;
+  } else drag.scroll = scroller.scrollTop;
+  return { dt, area };
+}
+/* マウスで動かして離したときに、行を押したことにしない。戻り値の active が true の間だけ止める */
+function blockClicks(list) {
+  const block = { active: false };
+  list.addEventListener(
+    'click',
+    e => {
+      if (!block.active) return;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true,
+  );
+  return block;
+}
+
 /* ===== 08-dragselect.js ===== */
 /**
  * チェックの丸をなぞって、続けて選ぶ（最近のファイルアプリと同じ動き）。
@@ -5393,15 +5424,7 @@ function enableDragSelect(list, keys, selected, refresh) {
       const d = drag;
       if (!d) return;
       if (!list.isConnected || !session) return finish();
-      const dt = Math.min(32, now - d.last) / 1000,
-        area = edgeScrollSpeed(d.y);
-      d.last = now;
-      /* 端の近くから始めたときに、いきなり流れないようにする */
-      if (area.speed && d.moved) {
-        const max = scroller.scrollHeight - scroller.clientHeight;
-        d.scroll = Math.max(0, Math.min(max, d.scroll + area.speed * dt));
-        scroller.scrollTop = d.scroll;
-      } else d.scroll = scroller.scrollTop;
+      const { area } = scrollAtEdge(d, now);
       apply(rowAt(Math.max(area.top, Math.min(area.bottom - 1, d.y))));
       d.id = requestAnimationFrame(step);
     },
@@ -5473,29 +5496,20 @@ function enableDragSelect(list, keys, selected, refresh) {
     });
 
   /* パソコンのマウス */
-  let skipClick = false;
+  const clicks = blockClicks(list);
   list.addEventListener('mousedown', e => {
     if (e.button || !begin(e.target, e.clientX, e.clientY)) return;
-    skipClick = true;
+    clicks.active = true;
     e.preventDefault();
     const onMove = m => drag && move(m.clientX, m.clientY),
       onUp = () => {
         removeEventListener('mousemove', onMove);
         finish();
-        setTimeout(() => (skipClick = false));
+        setTimeout(() => (clicks.active = false));
       };
     addEventListener('mousemove', onMove);
     addEventListener('mouseup', onUp, { once: true });
   });
-  list.addEventListener(
-    'click',
-    e => {
-      if (!skipClick) return;
-      e.stopPropagation();
-      e.preventDefault();
-    },
-    true,
-  );
 }
 /* 選択に入るとき、チェックの四角を左から出し、行の中身を右へよける */
 function animateChecksIn(list) {
@@ -5725,18 +5739,12 @@ function pickFolder({
       }
       const path = joinPath(selected, name);
       if (paths.has(path)) {
-        const free = numberedFolder(path, p => paths.has(p));
-        showFieldError(
-          newName,
-          placeText(parentPath(path)) + 'には、もう「' + leafName(path) + '」があります。',
-          {
-            label: '「' + leafName(free) + '」にする',
-            go: () => {
-              newName.value = name + free.slice(path.length);
-              updateConfirm();
-            },
-          },
-        );
+        const free = numberedFolder(path, p => paths.has(p)),
+          { message, fix } = nameTaken(newName, parentPath(path), leafName(path), leafName(free), () => {
+            newName.value = name + free.slice(path.length);
+            updateConfirm();
+          });
+        showFieldError(newName, message, fix);
         return false;
       }
       addPath(path);
@@ -5842,22 +5850,6 @@ const LIFT_HOLD_MS = 420,
   /* 重ねてから、受け取れる印が出るまで。通りすぎただけで反応しないようにする */
   LIFT_DWELL = { f: 110, i: 320 };
 let activeLift = null;
-/* 画面の端に近いほど速く流す。上は負、下は正、端から遠ければ0（1秒あたりのpx） */
-function edgeScrollSpeed(y) {
-  const EDGE = 84,
-    MIN = 90,
-    MAX = 620,
-    box = scroller.getBoundingClientRect(),
-    top = findBarBottom(),
-    bar = $('view').querySelector(':scope > .bar'),
-    bottom = Math.min(box.bottom, bar?.getBoundingClientRect().top ?? box.bottom),
-    near = y < top + EDGE ? y - top - EDGE : y > bottom - EDGE ? y - bottom + EDGE : 0;
-  return {
-    top,
-    bottom,
-    speed: near && Math.sign(near) * (MIN + (MAX - MIN) * Math.min(1, Math.abs(near) / EDGE) ** 1.5),
-  };
-}
 /**
  * @param list 行の並び（ul）
  * @param folder 今いるフォルダ
@@ -5955,14 +5947,7 @@ function enableLift(list, folder, carriedWith) {
       step = now => {
         if (activeLift != handle) return;
         if (!list.isConnected || !session) return end();
-        const dt = Math.min(32, now - me.last) / 1000,
-          area = edgeScrollSpeed(me.y);
-        me.last = now;
-        if (area.speed && me.moved) {
-          const max = scroller.scrollHeight - scroller.clientHeight;
-          me.scroll = Math.max(0, Math.min(max, me.scroll + area.speed * dt));
-          scroller.scrollTop = me.scroll;
-        } else me.scroll = scroller.scrollTop;
+        const { dt, area } = scrollAtEdge(me, now);
         const p = findTarget(area);
         if (p != me.target) {
           markTarget(false);
@@ -6094,7 +6079,7 @@ function enableLift(list, folder, carriedWith) {
   });
 
   /* マウス */
-  let skipClick = false;
+  const clicks = blockClicks(list);
   list.addEventListener('mousedown', e => {
     if (e.button || e.defaultPrevented || activeLift) return;
     const li = e.target.closest('.row') && e.target.closest('li'),
@@ -6105,7 +6090,7 @@ function enableLift(list, folder, carriedWith) {
         if (!m.buttons) return onUp();
         if (!activeLift) {
           if (Math.hypot(m.clientX - sx, m.clientY - sy) < 7) return;
-          skipClick = true;
+          clicks.active = true;
           lift(li, sx, sy);
         }
         activeLift?.move(m.clientX, m.clientY);
@@ -6113,21 +6098,12 @@ function enableLift(list, folder, carriedWith) {
       onUp = () => {
         removeEventListener('mousemove', onMove);
         removeEventListener('mouseup', onUp);
-        if (skipClick) activeLift?.drop();
-        setTimeout(() => (skipClick = false));
+        if (clicks.active) activeLift?.drop();
+        setTimeout(() => (clicks.active = false));
       };
     addEventListener('mousemove', onMove);
     addEventListener('mouseup', onUp);
   });
-  list.addEventListener(
-    'click',
-    e => {
-      if (!skipClick) return;
-      e.stopPropagation();
-      e.preventDefault();
-    },
-    true,
-  );
 }
 const splitKeys = keys => ({
   folders: keys.filter(k => k[0] == 'f').map(k => k.slice(2)),
@@ -6938,22 +6914,21 @@ function renameRow(key) {
       if (!name) throw fieldError(input, '名前を入力してください。');
       if (name == old && yomi == oldYomi) return closeDialog();
       const place = isFolder ? parentPath(id) : item.folder,
-        useName = free => ({
-          label: '「' + leafName(free) + '」にする',
-          go: () => {
-            input.value = leafName(free);
-            showAutoYomi();
-          },
-        });
+        useName = free => {
+          input.value = free;
+          showAutoYomi();
+        };
       if (isFolder) {
         if (name.includes(PATH_SEPARATOR))
           throw fieldError(input, '名前に「>」や「›」は使えません。場所を変えるときは「移動」を使います。');
         const target = joinPath(place, name);
         if (target != id && folderMap.has(target))
-          throw fieldError(
+          throw nameTaken(
             input,
-            placeText(place) + 'には、もう「' + name + '」があります。',
-            useName(numberedFolder(target, p => folderMap.has(p))),
+            place,
+            name,
+            leafName(numberedFolder(target, p => folderMap.has(p))),
+            useName,
           );
         closeDialog();
         return saveFolder(id, target, { url: info.url || '', yomi }, new Set());
@@ -6961,10 +6936,12 @@ function renameRow(key) {
       const next = [...items.filter(x => x.id != id), { ...item, name, yomi, up: Date.now() }];
       if (hasNameClash(next)) {
         const taken = new Set(items.map(nameKey));
-        throw fieldError(
+        throw nameTaken(
           input,
-          placeText(place) + 'には、もう「' + name + '」があります。',
-          useName(numberedName(name, place, k => taken.has(k))),
+          place,
+          name,
+          numberedName(name, place, k => taken.has(k)),
+          useName,
         );
       }
       closeDialog();
@@ -7558,6 +7535,43 @@ async function planFolderMoves(folderPaths, destination, itemCount) {
   }
   return moves;
 }
+/* 移したあとの、フォルダの設定。まとめるときは移動先のサイトを優先する */
+function foldersAfterMove(movePath, destination, up) {
+  const folders = new Map();
+  for (const [path, v] of folderMap) {
+    const to = movePath(path),
+      merged = folders.get(to);
+    if (merged) folders.set(to, folderInfo(merged.url || v.url, merged.yomi || v.yomi, up));
+    else folders.set(to, to == path ? v : { ...v, up });
+  }
+  if (destination && !folders.has(destination)) folders.set(destination, { url: '', up });
+  return folders;
+}
+/* 移したことを知らせ、移したものか、行き先のフォルダを枠で示す */
+function reportMove(movedKeys, destination, { isNewFolder, byHand }) {
+  const [onlyKey] = movedKeys,
+    { folders: movedFolders, ids: movedItems } = splitKeys([onlyKey]),
+    what =
+      movedKeys.length == 1
+        ? '「' +
+          shortName(movedFolders.length ? leafName(movedFolders[0]) : itemById(movedItems[0]).name) +
+          '」'
+        : movedKeys.length + '個';
+  if (isNewFolder)
+    reportChange('フォルダ' + placeQuoted(destination) + 'を作って、' + movedKeys.length + '個を入れました', {
+      action: showPlaceAction('フォルダを開く', destination, movedKeys),
+      marked: ['f:' + destination],
+    });
+  else {
+    reportChange(what + 'を' + placeQuoted(destination) + 'に移動しました', {
+      action: showPlaceAction('移動先を表示', destination, movedKeys),
+      /* 指で運んだときは、もうフォルダに入る動きを見せている */
+      movedTo: byHand ? undefined : destination,
+    });
+    /* 行き先のフォルダが見えていれば、そこに入ったことを枠で示す */
+    if (destination) markRows(['f:' + destination], { mayScroll: false });
+  }
+}
 async function moveSelection(
   folderPaths,
   itemIds,
@@ -7577,15 +7591,7 @@ async function moveSelection(
     moving = items.filter(x => newFolderOf(x) != x.folder),
     planned = moving.map(x => ({ ...x, folder: newFolderOf(x), up }));
 
-  /* フォルダの設定。まとめるときは移動先のサイトを優先する */
-  const folders = new Map();
-  for (const [path, v] of folderMap) {
-    const to = movePath(path),
-      merged = folders.get(to);
-    if (merged) folders.set(to, folderInfo(merged.url || v.url, merged.yomi || v.yomi, up));
-    else folders.set(to, to == path ? v : { ...v, up });
-  }
-  if (destination && !folders.has(destination)) folders.set(destination, { url: '', up });
+  const folders = foldersAfterMove(movePath, destination, up);
 
   /* 移動でサイトの設定が外れるものは、移動先に設定がなければ書き写して残す */
   if (!siteOfFolder(destination)) {
@@ -7633,28 +7639,7 @@ async function moveSelection(
   });
   markChanged();
   showList(source || null);
-  const [onlyKey] = movedKeys,
-    { folders: movedFolders, ids: movedItems } = splitKeys([onlyKey]),
-    what =
-      movedKeys.length == 1
-        ? '「' +
-          shortName(movedFolders.length ? leafName(movedFolders[0]) : itemById(movedItems[0]).name) +
-          '」'
-        : movedKeys.length + '個';
-  if (isNewFolder)
-    reportChange('フォルダ' + placeQuoted(destination) + 'を作って、' + movedKeys.length + '個を入れました', {
-      action: showPlaceAction('フォルダを開く', destination, movedKeys),
-      marked: ['f:' + destination],
-    });
-  else {
-    reportChange(what + 'を' + placeQuoted(destination) + 'に移動しました', {
-      action: showPlaceAction('移動先を表示', destination, movedKeys),
-      /* 指で運んだときは、もうフォルダに入る動きを見せている */
-      movedTo: byHand ? undefined : destination,
-    });
-    /* 行き先のフォルダが見えていれば、そこに入ったことを枠で示す */
-    if (destination) markRows(['f:' + destination], { mayScroll: false });
-  }
+  reportMove(movedKeys, destination, { isNewFolder, byHand });
 }
 
 /* ===== 11-trash.js ===== */
@@ -8085,18 +8070,12 @@ function showFolderForm(path, parent = '') {
     const target = joinPath(placeField.value, name);
     if (target != path && folderMap.has(target)) {
       const free = numberedFolder(target, p => folderMap.has(p));
-      throw fieldError(
-        nameInput,
-        placeText(parentPath(target)) + 'には、もう「' + leafName(target) + '」があります。',
-        {
-          label: '「' + leafName(free) + '」にする',
-          go: () => {
-            nameInput.value = name + free.slice(target.length);
-            dirty = true;
-            showSiteHints();
-          },
-        },
-      );
+      throw nameTaken(nameInput, parentPath(target), leafName(target), leafName(free), () => {
+        nameInput.value = name + free.slice(target.length);
+        dirty = true;
+        showSiteHints();
+        showAutoYomi();
+      });
     }
     if (path && target != path && isUnder(target, path))
       throw fieldError(nameInput, 'フォルダを、その中には移せません。');
@@ -8602,21 +8581,16 @@ function showEditForm(item) {
       if (!entry.name) throw fieldError(input.name, '名前を入力してください。');
       const next = [...items.filter(x => x.id != entry.id), entry];
       if (hasNameClash(next)) {
-        const taken = new Set(items.map(nameKey)),
-          free = numberedName(entry.name, path, k => taken.has(k));
-        throw fieldError(
+        const taken = new Set(items.map(nameKey));
+        throw nameTaken(
           input.name,
-          placeText(path) +
-            'には、もう「' +
-            entry.name +
-            '」があります。名前か、入れるフォルダを変えてください。',
-          {
-            label: '「' + free + '」にする',
-            go: () => {
-              input.name.value = free;
-              dirty = true;
-              showAutoYomi();
-            },
+          path,
+          entry.name,
+          numberedName(entry.name, path, k => taken.has(k)),
+          free => {
+            input.name.value = free;
+            dirty = true;
+            showAutoYomi();
           },
         );
       }
@@ -9127,7 +9101,7 @@ const itemToCard = x => {
   return c;
 };
 /* 重複: 同じフォルダに同じ名前は1つだけ。前からある重なりは、名前とフォルダを変えない限り止めない */
-const placeName = f => (f ? 'フォルダ「' + f + '」' : 'フォルダなしの一覧'),
+const placeName = f => (f ? 'フォルダ「' + f + '」' : 'いちばん上'),
   nameKey = x => JSON.stringify([x.name.normalize('NFKC').trim(), x.folder]);
 function hasNameClash(list) {
   const old = new Map(items.map(x => [x.id, nameKey(x)])),
@@ -9151,6 +9125,16 @@ function assertNoNameClash(list) {
 /* 欄の下に出す短い文での、場所の呼び方 */
 const placeText = f => (f ? '「' + leafName(f) + '」の中' : '一覧');
 /* まだ使われていない「名前 2」のような道のり */
+/**
+ * 「もう同じ名前があります」の知らせ。空いている名前にするボタンを付ける
+ * @param free 空いている名前
+ * @param use 押したときに、その名前を欄に入れる関数
+ */
+const nameTaken = (input, place, name, free, use) =>
+  fieldError(input, placeText(place) + 'には、もう「' + name + '」があります。', {
+    label: '「' + free + '」にする',
+    go: () => use(free),
+  });
 const numberedFolder = (path, has) => {
   let n = 2;
   while (has(path + ' ' + n)) n++;
@@ -10064,15 +10048,6 @@ function sameShapeCards(ed, card) {
   );
 }
 const cardElement = (ed, card) => [...ed.host.children].find(e => e.card === card);
-/* その1件の名前が画面に見えるようにする。キーボードが閉じた後にも確かめる */
-function showCard(ed, cardIndex) {
-  const show = () => {
-    if (session && ed.host.isConnected)
-      glideToElement(cardElement(ed, ed.draft.cards[cardIndex]), 8, 12, 0.45);
-  };
-  requestAnimationFrame(show);
-  setTimeout(show, 450);
-}
 /* 書きかけの文字があるときは、ほかの行を押しても消さない */
 function hasUnsavedText(ed) {
   const input = ed.editing ? $('eline') : ed.addingTo != null ? $('adv') : null;
@@ -11725,9 +11700,9 @@ const motionSection = () =>
   );
 const hapticSection = () =>
   settingSection(
-    'タブを押したときの振動',
+    '振動',
     onOffButtons(
-      'タブを押したときの振動',
+      '振動',
       'ha',
       () => hapticsEnabled,
       on => {
@@ -11736,7 +11711,9 @@ const hapticSection = () =>
         tryStore('-haptic', on ? 'on' : 'off');
       },
     ),
-    mutedText('ちょん、と軽く振動します。振動しないスマホもあります。'),
+    mutedText(
+      '下のタブを押したときと、並べ替えたときに、ちょんと軽く振動します。振動しないスマホもあります。',
+    ),
   );
 function lockSection() {
   const minutes = el(

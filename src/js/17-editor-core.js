@@ -195,15 +195,6 @@ function sameShapeCards(ed, card) {
   );
 }
 const cardElement = (ed, card) => [...ed.host.children].find(e => e.card === card);
-/* その1件の名前が画面に見えるようにする。キーボードが閉じた後にも確かめる */
-function showCard(ed, cardIndex) {
-  const show = () => {
-    if (session && ed.host.isConnected)
-      glideToElement(cardElement(ed, ed.draft.cards[cardIndex]), 8, 12, 0.45);
-  };
-  requestAnimationFrame(show);
-  setTimeout(show, 450);
-}
 /* 書きかけの文字があるときは、ほかの行を押しても消さない */
 function hasUnsavedText(ed) {
   const input = ed.editing ? $('eline') : ed.addingTo != null ? $('adv') : null;

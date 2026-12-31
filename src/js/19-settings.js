@@ -144,9 +144,9 @@ const motionSection = () =>
   );
 const hapticSection = () =>
   settingSection(
-    'タブを押したときの振動',
+    '振動',
     onOffButtons(
-      'タブを押したときの振動',
+      '振動',
       'ha',
       () => hapticsEnabled,
       on => {
@@ -155,7 +155,9 @@ const hapticSection = () =>
         tryStore('-haptic', on ? 'on' : 'off');
       },
     ),
-    mutedText('ちょん、と軽く振動します。振動しないスマホもあります。'),
+    mutedText(
+      '下のタブを押したときと、並べ替えたときに、ちょんと軽く振動します。振動しないスマホもあります。',
+    ),
   );
 function lockSection() {
   const minutes = el(

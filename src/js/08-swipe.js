@@ -221,22 +221,21 @@ function renameRow(key) {
       if (!name) throw fieldError(input, '名前を入力してください。');
       if (name == old && yomi == oldYomi) return closeDialog();
       const place = isFolder ? parentPath(id) : item.folder,
-        useName = free => ({
-          label: '「' + leafName(free) + '」にする',
-          go: () => {
-            input.value = leafName(free);
-            showAutoYomi();
-          },
-        });
+        useName = free => {
+          input.value = free;
+          showAutoYomi();
+        };
       if (isFolder) {
         if (name.includes(PATH_SEPARATOR))
           throw fieldError(input, '名前に「>」や「›」は使えません。場所を変えるときは「移動」を使います。');
         const target = joinPath(place, name);
         if (target != id && folderMap.has(target))
-          throw fieldError(
+          throw nameTaken(
             input,
-            placeText(place) + 'には、もう「' + name + '」があります。',
-            useName(numberedFolder(target, p => folderMap.has(p))),
+            place,
+            name,
+            leafName(numberedFolder(target, p => folderMap.has(p))),
+            useName,
           );
         closeDialog();
         return saveFolder(id, target, { url: info.url || '', yomi }, new Set());
@@ -244,10 +243,12 @@ function renameRow(key) {
       const next = [...items.filter(x => x.id != id), { ...item, name, yomi, up: Date.now() }];
       if (hasNameClash(next)) {
         const taken = new Set(items.map(nameKey));
-        throw fieldError(
+        throw nameTaken(
           input,
-          placeText(place) + 'には、もう「' + name + '」があります。',
-          useName(numberedName(name, place, k => taken.has(k))),
+          place,
+          name,
+          numberedName(name, place, k => taken.has(k)),
+          useName,
         );
       }
       closeDialog();

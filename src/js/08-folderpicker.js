@@ -144,18 +144,12 @@ function pickFolder({
       }
       const path = joinPath(selected, name);
       if (paths.has(path)) {
-        const free = numberedFolder(path, p => paths.has(p));
-        showFieldError(
-          newName,
-          placeText(parentPath(path)) + 'には、もう「' + leafName(path) + '」があります。',
-          {
-            label: '「' + leafName(free) + '」にする',
-            go: () => {
-              newName.value = name + free.slice(path.length);
-              updateConfirm();
-            },
-          },
-        );
+        const free = numberedFolder(path, p => paths.has(p)),
+          { message, fix } = nameTaken(newName, parentPath(path), leafName(path), leafName(free), () => {
+            newName.value = name + free.slice(path.length);
+            updateConfirm();
+          });
+        showFieldError(newName, message, fix);
         return false;
       }
       addPath(path);

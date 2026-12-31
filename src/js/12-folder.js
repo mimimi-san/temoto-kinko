@@ -195,18 +195,12 @@ function showFolderForm(path, parent = '') {
     const target = joinPath(placeField.value, name);
     if (target != path && folderMap.has(target)) {
       const free = numberedFolder(target, p => folderMap.has(p));
-      throw fieldError(
-        nameInput,
-        placeText(parentPath(target)) + 'には、もう「' + leafName(target) + '」があります。',
-        {
-          label: '「' + leafName(free) + '」にする',
-          go: () => {
-            nameInput.value = name + free.slice(target.length);
-            dirty = true;
-            showSiteHints();
-          },
-        },
-      );
+      throw nameTaken(nameInput, parentPath(target), leafName(target), leafName(free), () => {
+        nameInput.value = name + free.slice(target.length);
+        dirty = true;
+        showSiteHints();
+        showAutoYomi();
+      });
     }
     if (path && target != path && isUnder(target, path))
       throw fieldError(nameInput, 'フォルダを、その中には移せません。');

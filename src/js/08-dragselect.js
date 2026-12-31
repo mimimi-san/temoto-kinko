@@ -47,15 +47,7 @@ function enableDragSelect(list, keys, selected, refresh) {
       const d = drag;
       if (!d) return;
       if (!list.isConnected || !session) return finish();
-      const dt = Math.min(32, now - d.last) / 1000,
-        area = edgeScrollSpeed(d.y);
-      d.last = now;
-      /* 端の近くから始めたときに、いきなり流れないようにする */
-      if (area.speed && d.moved) {
-        const max = scroller.scrollHeight - scroller.clientHeight;
-        d.scroll = Math.max(0, Math.min(max, d.scroll + area.speed * dt));
-        scroller.scrollTop = d.scroll;
-      } else d.scroll = scroller.scrollTop;
+      const { area } = scrollAtEdge(d, now);
       apply(rowAt(Math.max(area.top, Math.min(area.bottom - 1, d.y))));
       d.id = requestAnimationFrame(step);
     },
@@ -127,29 +119,20 @@ function enableDragSelect(list, keys, selected, refresh) {
     });
 
   /* パソコンのマウス */
-  let skipClick = false;
+  const clicks = blockClicks(list);
   list.addEventListener('mousedown', e => {
     if (e.button || !begin(e.target, e.clientX, e.clientY)) return;
-    skipClick = true;
+    clicks.active = true;
     e.preventDefault();
     const onMove = m => drag && move(m.clientX, m.clientY),
       onUp = () => {
         removeEventListener('mousemove', onMove);
         finish();
-        setTimeout(() => (skipClick = false));
+        setTimeout(() => (clicks.active = false));
       };
     addEventListener('mousemove', onMove);
     addEventListener('mouseup', onUp, { once: true });
   });
-  list.addEventListener(
-    'click',
-    e => {
-      if (!skipClick) return;
-      e.stopPropagation();
-      e.preventDefault();
-    },
-    true,
-  );
 }
 /* 選択に入るとき、チェックの四角を左から出し、行の中身を右へよける */
 function animateChecksIn(list) {

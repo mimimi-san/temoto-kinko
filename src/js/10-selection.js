@@ -287,6 +287,43 @@ async function planFolderMoves(folderPaths, destination, itemCount) {
   }
   return moves;
 }
+/* 移したあとの、フォルダの設定。まとめるときは移動先のサイトを優先する */
+function foldersAfterMove(movePath, destination, up) {
+  const folders = new Map();
+  for (const [path, v] of folderMap) {
+    const to = movePath(path),
+      merged = folders.get(to);
+    if (merged) folders.set(to, folderInfo(merged.url || v.url, merged.yomi || v.yomi, up));
+    else folders.set(to, to == path ? v : { ...v, up });
+  }
+  if (destination && !folders.has(destination)) folders.set(destination, { url: '', up });
+  return folders;
+}
+/* 移したことを知らせ、移したものか、行き先のフォルダを枠で示す */
+function reportMove(movedKeys, destination, { isNewFolder, byHand }) {
+  const [onlyKey] = movedKeys,
+    { folders: movedFolders, ids: movedItems } = splitKeys([onlyKey]),
+    what =
+      movedKeys.length == 1
+        ? '「' +
+          shortName(movedFolders.length ? leafName(movedFolders[0]) : itemById(movedItems[0]).name) +
+          '」'
+        : movedKeys.length + '個';
+  if (isNewFolder)
+    reportChange('フォルダ' + placeQuoted(destination) + 'を作って、' + movedKeys.length + '個を入れました', {
+      action: showPlaceAction('フォルダを開く', destination, movedKeys),
+      marked: ['f:' + destination],
+    });
+  else {
+    reportChange(what + 'を' + placeQuoted(destination) + 'に移動しました', {
+      action: showPlaceAction('移動先を表示', destination, movedKeys),
+      /* 指で運んだときは、もうフォルダに入る動きを見せている */
+      movedTo: byHand ? undefined : destination,
+    });
+    /* 行き先のフォルダが見えていれば、そこに入ったことを枠で示す */
+    if (destination) markRows(['f:' + destination], { mayScroll: false });
+  }
+}
 async function moveSelection(
   folderPaths,
   itemIds,
@@ -306,15 +343,7 @@ async function moveSelection(
     moving = items.filter(x => newFolderOf(x) != x.folder),
     planned = moving.map(x => ({ ...x, folder: newFolderOf(x), up }));
 
-  /* フォルダの設定。まとめるときは移動先のサイトを優先する */
-  const folders = new Map();
-  for (const [path, v] of folderMap) {
-    const to = movePath(path),
-      merged = folders.get(to);
-    if (merged) folders.set(to, folderInfo(merged.url || v.url, merged.yomi || v.yomi, up));
-    else folders.set(to, to == path ? v : { ...v, up });
-  }
-  if (destination && !folders.has(destination)) folders.set(destination, { url: '', up });
+  const folders = foldersAfterMove(movePath, destination, up);
 
   /* 移動でサイトの設定が外れるものは、移動先に設定がなければ書き写して残す */
   if (!siteOfFolder(destination)) {
@@ -362,26 +391,5 @@ async function moveSelection(
   });
   markChanged();
   showList(source || null);
-  const [onlyKey] = movedKeys,
-    { folders: movedFolders, ids: movedItems } = splitKeys([onlyKey]),
-    what =
-      movedKeys.length == 1
-        ? '「' +
-          shortName(movedFolders.length ? leafName(movedFolders[0]) : itemById(movedItems[0]).name) +
-          '」'
-        : movedKeys.length + '個';
-  if (isNewFolder)
-    reportChange('フォルダ' + placeQuoted(destination) + 'を作って、' + movedKeys.length + '個を入れました', {
-      action: showPlaceAction('フォルダを開く', destination, movedKeys),
-      marked: ['f:' + destination],
-    });
-  else {
-    reportChange(what + 'を' + placeQuoted(destination) + 'に移動しました', {
-      action: showPlaceAction('移動先を表示', destination, movedKeys),
-      /* 指で運んだときは、もうフォルダに入る動きを見せている */
-      movedTo: byHand ? undefined : destination,
-    });
-    /* 行き先のフォルダが見えていれば、そこに入ったことを枠で示す */
-    if (destination) markRows(['f:' + destination], { mayScroll: false });
-  }
+  reportMove(movedKeys, destination, { isNewFolder, byHand });
 }

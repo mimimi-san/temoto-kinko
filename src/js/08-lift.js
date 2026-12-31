@@ -7,22 +7,6 @@ const LIFT_HOLD_MS = 420,
   /* 重ねてから、受け取れる印が出るまで。通りすぎただけで反応しないようにする */
   LIFT_DWELL = { f: 110, i: 320 };
 let activeLift = null;
-/* 画面の端に近いほど速く流す。上は負、下は正、端から遠ければ0（1秒あたりのpx） */
-function edgeScrollSpeed(y) {
-  const EDGE = 84,
-    MIN = 90,
-    MAX = 620,
-    box = scroller.getBoundingClientRect(),
-    top = findBarBottom(),
-    bar = $('view').querySelector(':scope > .bar'),
-    bottom = Math.min(box.bottom, bar?.getBoundingClientRect().top ?? box.bottom),
-    near = y < top + EDGE ? y - top - EDGE : y > bottom - EDGE ? y - bottom + EDGE : 0;
-  return {
-    top,
-    bottom,
-    speed: near && Math.sign(near) * (MIN + (MAX - MIN) * Math.min(1, Math.abs(near) / EDGE) ** 1.5),
-  };
-}
 /**
  * @param list 行の並び（ul）
  * @param folder 今いるフォルダ
@@ -120,14 +104,7 @@ function enableLift(list, folder, carriedWith) {
       step = now => {
         if (activeLift != handle) return;
         if (!list.isConnected || !session) return end();
-        const dt = Math.min(32, now - me.last) / 1000,
-          area = edgeScrollSpeed(me.y);
-        me.last = now;
-        if (area.speed && me.moved) {
-          const max = scroller.scrollHeight - scroller.clientHeight;
-          me.scroll = Math.max(0, Math.min(max, me.scroll + area.speed * dt));
-          scroller.scrollTop = me.scroll;
-        } else me.scroll = scroller.scrollTop;
+        const { dt, area } = scrollAtEdge(me, now);
         const p = findTarget(area);
         if (p != me.target) {
           markTarget(false);
@@ -259,7 +236,7 @@ function enableLift(list, folder, carriedWith) {
   });
 
   /* マウス */
-  let skipClick = false;
+  const clicks = blockClicks(list);
   list.addEventListener('mousedown', e => {
     if (e.button || e.defaultPrevented || activeLift) return;
     const li = e.target.closest('.row') && e.target.closest('li'),
@@ -270,7 +247,7 @@ function enableLift(list, folder, carriedWith) {
         if (!m.buttons) return onUp();
         if (!activeLift) {
           if (Math.hypot(m.clientX - sx, m.clientY - sy) < 7) return;
-          skipClick = true;
+          clicks.active = true;
           lift(li, sx, sy);
         }
         activeLift?.move(m.clientX, m.clientY);
@@ -278,21 +255,12 @@ function enableLift(list, folder, carriedWith) {
       onUp = () => {
         removeEventListener('mousemove', onMove);
         removeEventListener('mouseup', onUp);
-        if (skipClick) activeLift?.drop();
-        setTimeout(() => (skipClick = false));
+        if (clicks.active) activeLift?.drop();
+        setTimeout(() => (clicks.active = false));
       };
     addEventListener('mousemove', onMove);
     addEventListener('mouseup', onUp);
   });
-  list.addEventListener(
-    'click',
-    e => {
-      if (!skipClick) return;
-      e.stopPropagation();
-      e.preventDefault();
-    },
-    true,
-  );
 }
 const splitKeys = keys => ({
   folders: keys.filter(k => k[0] == 'f').map(k => k.slice(2)),
