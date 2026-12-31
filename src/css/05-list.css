@@ -217,38 +217,42 @@ p + .crumb {
   opacity: 1;
   background: none;
 }
-/* 左へは、絵が隠れるまでしかずらさない。名前が残るので、どれを変えるのか分かる */
+/* 行もボタンも、同じ「ずらす」だけで動かす。片方の幅を変えて見せると、速く払ったときに
+   2つの動きが食い違って、行の上に白い所が出る */
 .it.swiping > :is(.row, .mo) {
-  transform: translateX(max(var(--sx, 0px), -56px)) !important;
+  transform: translateX(var(--rx, 0px)) !important;
 }
-.it.swiping:has(> .sw.r) > .mo {
+/* 指で動かしている間は、遅れずに付いてこさせる。ボタンに元から付いている、押したときの動きも止める */
+.it.swiping > :is(.row, .mo, .sw) {
+  transition: none !important;
+  will-change: transform;
+}
+.an .it.swiping:not(.free) > :is(.row, .mo, .sw) {
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+/* 左へ払ったときは、長い名前がボタンに重ならない所で切る（ボタンの幅 140 − ずらす分 56 − 「…」の 44） */
+.it.swiping.left > .row {
+  padding-right: 40px;
+}
+.it.swiping.left > .mo {
   visibility: hidden;
 }
-.an .it.swiping:not(.free) > :is(.row, .mo) {
-  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
-}
+/* 払う前は行の外側に隠れている。行き過ぎたときは、ボタンはその場に残り、行だけが伸びる */
 .sw {
   position: absolute;
   inset-block: 5px;
   display: flex;
   gap: 6px;
-  /* ずれた分だけ見せる。長い名前の上に重なるので、下を隠す */
-  background: var(--bg);
-  overflow: hidden;
-  width: max(0px, calc(var(--sx, 0px) * var(--d)));
-  pointer-events: auto;
+  width: var(--w);
 }
 .sw.r {
-  --d: -1;
-  right: 0;
+  right: calc(-1 * var(--w));
   justify-content: flex-end;
+  transform: translateX(max(var(--sx, 0px), -1 * var(--w)));
 }
 .sw.l {
-  --d: 1;
-  left: 0;
-}
-.an .it.swiping:not(.free) > .sw {
-  transition: width 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+  left: calc(-1 * var(--w));
+  transform: translateX(min(var(--sx, 0px), var(--w)));
 }
 .sw button {
   flex: none;

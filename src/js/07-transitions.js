@@ -329,7 +329,7 @@ function sendRowsAway(destination = null) {
   Object.assign(layer.style, { top: scroller.offsetTop + 'px', height: scroller.offsetHeight + 'px' });
   /* 位置は、画面に付けて親が変わる前に測ったものを使う */
   gone.forEach(({ li, top, bottom, left, width }) => {
-    li.classList.remove('hl', 'mark', 'lifted', 'drop', 'swiping');
+    li.classList.remove('hl', 'mark', 'lifted', 'drop', 'swiping', 'left');
     li.querySelector('.sw')?.remove();
     li.style.cssText = `top:${top - box.top}px;left:${left - box.left}px;width:${width}px;height:${bottom - top}px`;
     list.append(li);
@@ -440,21 +440,64 @@ function makeSwitch() {
   sw.addEventListener('click', e => e.stopPropagation());
   return sw;
 }
-/* 並べ替えで順番が入れ替わったときの、ちょん。押したのではない振動は、iPhoneでは iOS 26.4 までしか鳴らせない */
-let tickLabel = null;
-function tick() {
-  if (!hapticsEnabled) return;
-  if (!isIOS) {
-    try {
-      navigator.vibrate?.(8);
-    } catch {}
-    return;
+/**
+ * 指で動かしている間の、ちょん。
+ * iPhoneでは、プログラムから振動させる方法がなく、本物のスイッチを指でなぞって切り替えたときだけ鳴る
+ * （指がスイッチの真ん中を越えると切り替わる）。そこで、つまみに見えないスイッチを重ねておき、
+ * 鳴らしたいときに、スイッチのほうを指の反対側へずらす。
+ * @returns {start(x), move(x), tick(), end()}  x は指の横の位置
+ */
+const TRACK_WIDTH = 120,
+  /* スイッチは、触れてから0.2秒たつまで指を追わない。それより前にずらすと、数え間違える */
+  TRACK_WAIT_MS = 240;
+function dragHaptics(grip) {
+  const sw = isIOS ? makeSwitch() : null;
+  let left = 0,
+    since = 0,
+    isOn = false,
+    lastX = 0;
+  const place = () => {
+    const at = TRACK_WIDTH * (isOn ? 0.75 : 0.25);
+    sw.style.transform = `translateX(${lastX - left - at}px)`;
+  };
+  if (sw) {
+    sw.className = 'gsw';
+    /* 見えないスイッチの切り替わりを、入力の変更と間違えないようにする */
+    for (const n of ['input', 'change']) sw.addEventListener(n, e => e.stopPropagation());
+    grip.append(sw);
   }
-  if (!tickLabel) {
-    tickLabel = el('label', { class: 'tickhid', 'aria-hidden': 'true' }, makeSwitch());
-    document.body.append(tickLabel);
-  }
-  tickLabel.click();
+  return {
+    start(x) {
+      if (!sw) return;
+      sw.disabled = !hapticsEnabled;
+      left = grip.getBoundingClientRect().left;
+      since = performance.now();
+      isOn = sw.checked;
+      lastX = x;
+      sw.style.width = TRACK_WIDTH + 'px';
+      place();
+    },
+    move(x) {
+      lastX = x;
+      if (sw) place();
+    },
+    tick() {
+      if (!hapticsEnabled) return;
+      if (!sw) {
+        try {
+          navigator.vibrate?.(8);
+        } catch {}
+        return;
+      }
+      if (performance.now() - since < TRACK_WAIT_MS) return;
+      isOn = !isOn;
+      place();
+    },
+    end() {
+      /* 指を離したときの、スイッチ自身の後始末が済んでから戻す */
+      if (sw) setTimeout(() => sw.removeAttribute('style'), 60);
+    },
+  };
 }
 function setUpHaptics() {
   for (const b of [...$('tabs').querySelectorAll('button'), $('plus')]) {

@@ -19,7 +19,7 @@ function generatePassword(length, withSymbols) {
   }
 }
 /* 「パスワードを自動で作る」の囲み */
-function passwordGenerator(use) {
+function passwordGenerator(use, ...extra) {
   const length = el('input', {
       id: 'len',
       type: 'range',
@@ -37,13 +37,14 @@ function passwordGenerator(use) {
     el('summary', { id: 'gopen' }, 'パスワードを自動で作る'),
     el('div', { class: 'chk' }, lengthText, length),
     el('label', { class: 'chk' }, symbols, '記号を入れる'),
+    ...extra,
     el(
       'button',
       {
         id: 'gen',
         type: 'button',
         class: 'wide',
-        onclick: () => use(generatePassword(+length.value, symbols.checked)),
+        onclick: guard(() => use(generatePassword(+length.value, symbols.checked))),
       },
       '作って入れる',
     ),

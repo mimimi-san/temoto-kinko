@@ -184,8 +184,10 @@
   background: none;
 }
 .grip {
+  position: relative;
   flex: none;
   width: 44px;
+  height: 40px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -251,4 +253,21 @@
   min-height: 40px;
   padding: 4px 12px;
   font-size: 14px;
+}
+/* 今足した行や、今入れた行 */
+.srow.fresh {
+  animation: fresh 1.6s;
+}
+@keyframes fresh {
+  0%,
+  60% {
+    box-shadow: 0 0 0 2px var(--mark);
+  }
+}
+#gto b {
+  flex: 0 0 100%;
+  font-size: 14px;
+}
+#gto button.main {
+  background: var(--y);
 }

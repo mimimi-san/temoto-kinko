@@ -7,6 +7,19 @@ const SWIPE_BUTTON = 66,
   /* 画面の左端は「戻る」の払いに使うので、そこから始めた指は見ない */
   SWIPE_EDGE = 24;
 let openSwipe = null;
+/**
+ * 行を x だけ払った形にする。
+ * 左へ払ったときの行は、ボタンより短くずらす（全部で LEFT_SHIFT）。名前が残るので、どれを消すのか分かる。
+ * 行き過ぎた分は、左右どちらも同じだけ伸びる
+ */
+const LEFT_SHIFT = 56;
+function placeSwipe(li, x, width) {
+  const over = Math.max(0, -x - width),
+    rowX = x < 0 ? (-LEFT_SHIFT * Math.min(-x, width)) / width - over : x;
+  if (x) li.classList.toggle('left', x < 0);
+  li.style.setProperty('--sx', x + 'px');
+  li.style.setProperty('--rx', rowX + 'px');
+}
 const swipeButton = ({ id, label, icon, cls, go }) =>
   el(
     'button',
@@ -14,8 +27,13 @@ const swipeButton = ({ id, label, icon, cls, go }) =>
     lineIcon(icon, 22),
     label,
   );
-/* 行の裏に置くボタンの並び。side は 'l' か 'r' */
-const swipeButtons = (side, actions) => el('div', { class: 'sw ' + side }, ...actions.map(swipeButton));
+const swipeWidth = actions => actions.length * SWIPE_BUTTON + 8;
+/* 行の外側に付けておくボタンの並び。行と一緒に滑り込む。side は 'l' か 'r' */
+const swipeButtons = (side, actions) => {
+  const box = el('div', { class: 'sw ' + side }, ...actions.map(swipeButton));
+  box.style.setProperty('--w', swipeWidth(actions) + 'px');
+  return box;
+};
 function swipeActions(key) {
   const isFolder = key[0] == 'f',
     path = key.slice(2),
@@ -39,11 +57,11 @@ function closeSwipe(quick) {
   const me = openSwipe;
   openSwipe = null;
   if (!me) return;
-  me.li.style.setProperty('--sx', '0px');
+  placeSwipe(me.li, 0, 1);
   const end = () => {
     if (openSwipe?.li == me.li) return;
-    me.li.classList.remove('swiping', 'free');
-    me.li.style.removeProperty('--sx');
+    me.li.classList.remove('swiping', 'free', 'left');
+    me.li.removeAttribute('style');
     me.li.querySelector('.sw')?.remove();
   };
   me.li.classList.remove('free');
@@ -70,7 +88,7 @@ function enableSwipe(list) {
       );
     }
     me.x = x;
-    me.li.style.setProperty('--sx', x + 'px');
+    placeSwipe(me.li, x, swipeWidth(me.actions[side]));
   };
   list.addEventListener(
     'touchstart',
@@ -116,7 +134,7 @@ function enableSwipe(list) {
       e.preventDefault();
       const moved = f.base + dx - f.start;
       const raw = f.side * Math.max(0, f.side * moved),
-        max = openSwipe.actions[f.side < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+        max = swipeWidth(openSwipe.actions[f.side < 0 ? 'r' : 'l']),
         over = Math.abs(raw) - max;
       setX(openSwipe, over > 0 ? Math.sign(raw) * (max + over * 0.22) : raw);
       f.track.push([performance.now(), t.clientX]);
@@ -133,7 +151,7 @@ function enableSwipe(list) {
     const [t0, x0] = f.track[0] || [0, 0],
       [t1, x1] = f.track.at(-1) || [0, 0],
       speed = (x1 - x0) / Math.max(1, t1 - t0),
-      width = me.actions[me.x < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+      width = swipeWidth(me.actions[me.x < 0 ? 'r' : 'l']),
       outward = Math.sign(me.x) * speed,
       stay =
         e.type == 'touchend' && me.x && (outward > 0.3 || (outward > -0.3 && Math.abs(me.x) > width * 0.45));

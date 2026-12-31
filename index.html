@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-e46UjwQ9EyNXcs+YEJoqjeninjpbUtT0LtZX+dA8oO4='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Elcpukb6+iImX89iyeAWumG9RfjIQ4qSQfxNEXJY8eE='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -793,13 +793,20 @@ html.tap :is(header, #tabs) {
 .lifting #snack {
   opacity: 0;
 }
-/* 押したのではない振動に使う、見えないスイッチ */
-.tickhid {
-  position: fixed;
+/* 並べ替えのつまみに重ねる、見えないスイッチ */
+.gsw.gsw {
+  position: absolute;
   left: 0;
   top: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: revert;
+  border: revert;
+  background: revert;
   opacity: 0;
-  pointer-events: none;
+  touch-action: none;
 }
 
 /* ==== 文字を入れる欄と、選ぶ行 ==== */
@@ -988,8 +995,10 @@ html.tap :is(header, #tabs) {
   background: none;
 }
 .grip {
+  position: relative;
   flex: none;
   width: 44px;
+  height: 40px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -1055,6 +1064,23 @@ html.tap :is(header, #tabs) {
   min-height: 40px;
   padding: 4px 12px;
   font-size: 14px;
+}
+/* 今足した行や、今入れた行 */
+.srow.fresh {
+  animation: fresh 1.6s;
+}
+@keyframes fresh {
+  0%,
+  60% {
+    box-shadow: 0 0 0 2px var(--mark);
+  }
+}
+#gto b {
+  flex: 0 0 100%;
+  font-size: 14px;
+}
+#gto button.main {
+  background: var(--y);
 }
 
 /* ==== 一覧と検索欄 ==== */
@@ -1276,38 +1302,42 @@ p + .crumb {
   opacity: 1;
   background: none;
 }
-/* 左へは、絵が隠れるまでしかずらさない。名前が残るので、どれを変えるのか分かる */
+/* 行もボタンも、同じ「ずらす」だけで動かす。片方の幅を変えて見せると、速く払ったときに
+   2つの動きが食い違って、行の上に白い所が出る */
 .it.swiping > :is(.row, .mo) {
-  transform: translateX(max(var(--sx, 0px), -56px)) !important;
+  transform: translateX(var(--rx, 0px)) !important;
 }
-.it.swiping:has(> .sw.r) > .mo {
+/* 指で動かしている間は、遅れずに付いてこさせる。ボタンに元から付いている、押したときの動きも止める */
+.it.swiping > :is(.row, .mo, .sw) {
+  transition: none !important;
+  will-change: transform;
+}
+.an .it.swiping:not(.free) > :is(.row, .mo, .sw) {
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+/* 左へ払ったときは、長い名前がボタンに重ならない所で切る（ボタンの幅 140 − ずらす分 56 − 「…」の 44） */
+.it.swiping.left > .row {
+  padding-right: 40px;
+}
+.it.swiping.left > .mo {
   visibility: hidden;
 }
-.an .it.swiping:not(.free) > :is(.row, .mo) {
-  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
-}
+/* 払う前は行の外側に隠れている。行き過ぎたときは、ボタンはその場に残り、行だけが伸びる */
 .sw {
   position: absolute;
   inset-block: 5px;
   display: flex;
   gap: 6px;
-  /* ずれた分だけ見せる。長い名前の上に重なるので、下を隠す */
-  background: var(--bg);
-  overflow: hidden;
-  width: max(0px, calc(var(--sx, 0px) * var(--d)));
-  pointer-events: auto;
+  width: var(--w);
 }
 .sw.r {
-  --d: -1;
-  right: 0;
+  right: calc(-1 * var(--w));
   justify-content: flex-end;
+  transform: translateX(max(var(--sx, 0px), -1 * var(--w)));
 }
 .sw.l {
-  --d: 1;
-  left: 0;
-}
-.an .it.swiping:not(.free) > .sw {
-  transition: width 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+  left: calc(-1 * var(--w));
+  transform: translateX(min(var(--sx, 0px), var(--w)));
 }
 .sw button {
   flex: none;
@@ -2531,7 +2561,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 55,
+  APP_VERSION = 56,
   APP_DATE = '2026年12月31日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -4955,7 +4985,7 @@ function sendRowsAway(destination = null) {
   Object.assign(layer.style, { top: scroller.offsetTop + 'px', height: scroller.offsetHeight + 'px' });
   /* 位置は、画面に付けて親が変わる前に測ったものを使う */
   gone.forEach(({ li, top, bottom, left, width }) => {
-    li.classList.remove('hl', 'mark', 'lifted', 'drop', 'swiping');
+    li.classList.remove('hl', 'mark', 'lifted', 'drop', 'swiping', 'left');
     li.querySelector('.sw')?.remove();
     li.style.cssText = `top:${top - box.top}px;left:${left - box.left}px;width:${width}px;height:${bottom - top}px`;
     list.append(li);
@@ -5066,21 +5096,64 @@ function makeSwitch() {
   sw.addEventListener('click', e => e.stopPropagation());
   return sw;
 }
-/* 並べ替えで順番が入れ替わったときの、ちょん。押したのではない振動は、iPhoneでは iOS 26.4 までしか鳴らせない */
-let tickLabel = null;
-function tick() {
-  if (!hapticsEnabled) return;
-  if (!isIOS) {
-    try {
-      navigator.vibrate?.(8);
-    } catch {}
-    return;
+/**
+ * 指で動かしている間の、ちょん。
+ * iPhoneでは、プログラムから振動させる方法がなく、本物のスイッチを指でなぞって切り替えたときだけ鳴る
+ * （指がスイッチの真ん中を越えると切り替わる）。そこで、つまみに見えないスイッチを重ねておき、
+ * 鳴らしたいときに、スイッチのほうを指の反対側へずらす。
+ * @returns {start(x), move(x), tick(), end()}  x は指の横の位置
+ */
+const TRACK_WIDTH = 120,
+  /* スイッチは、触れてから0.2秒たつまで指を追わない。それより前にずらすと、数え間違える */
+  TRACK_WAIT_MS = 240;
+function dragHaptics(grip) {
+  const sw = isIOS ? makeSwitch() : null;
+  let left = 0,
+    since = 0,
+    isOn = false,
+    lastX = 0;
+  const place = () => {
+    const at = TRACK_WIDTH * (isOn ? 0.75 : 0.25);
+    sw.style.transform = `translateX(${lastX - left - at}px)`;
+  };
+  if (sw) {
+    sw.className = 'gsw';
+    /* 見えないスイッチの切り替わりを、入力の変更と間違えないようにする */
+    for (const n of ['input', 'change']) sw.addEventListener(n, e => e.stopPropagation());
+    grip.append(sw);
   }
-  if (!tickLabel) {
-    tickLabel = el('label', { class: 'tickhid', 'aria-hidden': 'true' }, makeSwitch());
-    document.body.append(tickLabel);
-  }
-  tickLabel.click();
+  return {
+    start(x) {
+      if (!sw) return;
+      sw.disabled = !hapticsEnabled;
+      left = grip.getBoundingClientRect().left;
+      since = performance.now();
+      isOn = sw.checked;
+      lastX = x;
+      sw.style.width = TRACK_WIDTH + 'px';
+      place();
+    },
+    move(x) {
+      lastX = x;
+      if (sw) place();
+    },
+    tick() {
+      if (!hapticsEnabled) return;
+      if (!sw) {
+        try {
+          navigator.vibrate?.(8);
+        } catch {}
+        return;
+      }
+      if (performance.now() - since < TRACK_WAIT_MS) return;
+      isOn = !isOn;
+      place();
+    },
+    end() {
+      /* 指を離したときの、スイッチ自身の後始末が済んでから戻す */
+      if (sw) setTimeout(() => sw.removeAttribute('style'), 60);
+    },
+  };
 }
 function setUpHaptics() {
   for (const b of [...$('tabs').querySelectorAll('button'), $('plus')]) {
@@ -6640,6 +6713,19 @@ const SWIPE_BUTTON = 66,
   /* 画面の左端は「戻る」の払いに使うので、そこから始めた指は見ない */
   SWIPE_EDGE = 24;
 let openSwipe = null;
+/**
+ * 行を x だけ払った形にする。
+ * 左へ払ったときの行は、ボタンより短くずらす（全部で LEFT_SHIFT）。名前が残るので、どれを消すのか分かる。
+ * 行き過ぎた分は、左右どちらも同じだけ伸びる
+ */
+const LEFT_SHIFT = 56;
+function placeSwipe(li, x, width) {
+  const over = Math.max(0, -x - width),
+    rowX = x < 0 ? (-LEFT_SHIFT * Math.min(-x, width)) / width - over : x;
+  if (x) li.classList.toggle('left', x < 0);
+  li.style.setProperty('--sx', x + 'px');
+  li.style.setProperty('--rx', rowX + 'px');
+}
 const swipeButton = ({ id, label, icon, cls, go }) =>
   el(
     'button',
@@ -6647,8 +6733,13 @@ const swipeButton = ({ id, label, icon, cls, go }) =>
     lineIcon(icon, 22),
     label,
   );
-/* 行の裏に置くボタンの並び。side は 'l' か 'r' */
-const swipeButtons = (side, actions) => el('div', { class: 'sw ' + side }, ...actions.map(swipeButton));
+const swipeWidth = actions => actions.length * SWIPE_BUTTON + 8;
+/* 行の外側に付けておくボタンの並び。行と一緒に滑り込む。side は 'l' か 'r' */
+const swipeButtons = (side, actions) => {
+  const box = el('div', { class: 'sw ' + side }, ...actions.map(swipeButton));
+  box.style.setProperty('--w', swipeWidth(actions) + 'px');
+  return box;
+};
 function swipeActions(key) {
   const isFolder = key[0] == 'f',
     path = key.slice(2),
@@ -6672,11 +6763,11 @@ function closeSwipe(quick) {
   const me = openSwipe;
   openSwipe = null;
   if (!me) return;
-  me.li.style.setProperty('--sx', '0px');
+  placeSwipe(me.li, 0, 1);
   const end = () => {
     if (openSwipe?.li == me.li) return;
-    me.li.classList.remove('swiping', 'free');
-    me.li.style.removeProperty('--sx');
+    me.li.classList.remove('swiping', 'free', 'left');
+    me.li.removeAttribute('style');
     me.li.querySelector('.sw')?.remove();
   };
   me.li.classList.remove('free');
@@ -6703,7 +6794,7 @@ function enableSwipe(list) {
       );
     }
     me.x = x;
-    me.li.style.setProperty('--sx', x + 'px');
+    placeSwipe(me.li, x, swipeWidth(me.actions[side]));
   };
   list.addEventListener(
     'touchstart',
@@ -6749,7 +6840,7 @@ function enableSwipe(list) {
       e.preventDefault();
       const moved = f.base + dx - f.start;
       const raw = f.side * Math.max(0, f.side * moved),
-        max = openSwipe.actions[f.side < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+        max = swipeWidth(openSwipe.actions[f.side < 0 ? 'r' : 'l']),
         over = Math.abs(raw) - max;
       setX(openSwipe, over > 0 ? Math.sign(raw) * (max + over * 0.22) : raw);
       f.track.push([performance.now(), t.clientX]);
@@ -6766,7 +6857,7 @@ function enableSwipe(list) {
     const [t0, x0] = f.track[0] || [0, 0],
       [t1, x1] = f.track.at(-1) || [0, 0],
       speed = (x1 - x0) / Math.max(1, t1 - t0),
-      width = me.actions[me.x < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+      width = swipeWidth(me.actions[me.x < 0 ? 'r' : 'l']),
       outward = Math.sign(me.x) * speed,
       stay =
         e.type == 'touchend' && me.x && (outward > 0.3 || (outward > -0.3 && Math.abs(me.x) > width * 0.45));
@@ -8275,7 +8366,7 @@ function generatePassword(length, withSymbols) {
   }
 }
 /* 「パスワードを自動で作る」の囲み */
-function passwordGenerator(use) {
+function passwordGenerator(use, ...extra) {
   const length = el('input', {
       id: 'len',
       type: 'range',
@@ -8293,13 +8384,14 @@ function passwordGenerator(use) {
     el('summary', { id: 'gopen' }, 'パスワードを自動で作る'),
     el('div', { class: 'chk' }, lengthText, length),
     el('label', { class: 'chk' }, symbols, '記号を入れる'),
+    ...extra,
     el(
       'button',
       {
         id: 'gen',
         type: 'button',
         class: 'wide',
-        onclick: () => use(generatePassword(+length.value, symbols.checked)),
+        onclick: guard(() => use(generatePassword(+length.value, symbols.checked))),
       },
       '作って入れる',
     ),
@@ -8615,7 +8707,13 @@ function secretsEditor(item) {
     linkedHint = ' ',
     /* 「作って入れる」の行き先。最後に触った行 */
     target = null;
-  const names = except => rows.filter(r => r != except).map(r => r.name),
+  const flash = ({ li }) => {
+      li.classList.remove('fresh');
+      li.offsetWidth;
+      li.classList.add('fresh');
+      setTimeout(() => li.classList.remove('fresh'), 1600);
+    },
+    names = except => rows.filter(r => r != except).map(r => r.name),
     refresh = () => {
       const single = rows.length < 2;
       box.classList.toggle('single', single);
@@ -8629,8 +8727,26 @@ function secretsEditor(item) {
         r.grip.hidden = r.remove.hidden = single;
       }
       generator.hidden = !target;
-      generator.querySelector('#gen').textContent =
-        single || !target ? '作って入れる' : '「' + shortName(target.name) + '」に作って入れる';
+      /* いくつもあるときは、どれに入れるかを選べるようにする */
+      targets.hidden = single;
+      targets.replaceChildren(
+        el('b', {}, '入れる所'),
+        ...rows.map(r =>
+          el(
+            'button',
+            {
+              type: 'button',
+              class: r == target ? 'main' : '',
+              'aria-pressed': String(r == target),
+              onclick: () => {
+                target = r;
+                refresh();
+              },
+            },
+            r.name,
+          ),
+        ),
+      );
     },
     addRow = (name, value, main) => {
       const id = main ? 'p' : 'p' + (++count + 1),
@@ -8653,8 +8769,13 @@ function secretsEditor(item) {
           input,
           nameText,
           grip: el(
-            'button',
-            { type: 'button', class: 'grip', 'aria-label': '並べ替え。上下の矢印キーでも動かせます' },
+            'div',
+            {
+              class: 'grip',
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': '並べ替え。上下の矢印キーでも動かせます',
+            },
             lineIcon('grip', 22),
           ),
           nameButton: el(
@@ -8703,16 +8824,34 @@ function secretsEditor(item) {
       )
         return;
       if (!session) return;
-      rows.splice(rows.indexOf(row), 1);
+      const at = rows.indexOf(row);
+      rows.splice(at, 1);
+      /* 消したものに作るつもりだったなら、隣に移す */
+      if (target == row) target = rows[Math.min(at, rows.length - 1)];
       row.li.remove();
       dirty = true;
       refresh();
     },
-    generator = passwordGenerator(password => {
-      if (!target) return;
-      target.input.value = password;
-      target.input.dispatchEvent(new Event('input', { bubbles: true }));
-    }),
+    targets = el('div', { class: 'names', id: 'gto', role: 'group', 'aria-label': '入れる所' }),
+    generator = passwordGenerator(async password => {
+      const row = target;
+      if (!row) return;
+      /* 手で入れたものや保存してあるものは、黙って置き換えない */
+      if (
+        row.input.value &&
+        row.input.value != row.made &&
+        !(await confirmYes(
+          '「' + row.name + '」を置き換えますか？',
+          '今入っているものは、新しく作ったものに変わります。',
+        ))
+      )
+        return;
+      if (!session || !rows.includes(row)) return;
+      row.input.value = row.made = password;
+      row.input.dispatchEvent(new Event('input', { bubbles: true }));
+      flash(row);
+      if (rows.length > 1) toast('「' + shortName(row.name) + '」に入れました');
+    }, targets),
     addButton = el(
       'button',
       {
@@ -8723,8 +8862,9 @@ function secretsEditor(item) {
             row = addRow(nextSecretName(names()), '', main);
           target = row;
           refresh();
-          row.input.focus({ preventScroll: true });
+          /* 自動で作ることもあるので、キーボードは出さない */
           row.li.scrollIntoView({ block: 'nearest' });
+          flash(row);
         },
       },
       lineIcon('plus', 20),
@@ -8758,6 +8898,7 @@ function secretsEditor(item) {
  */
 function enableRowDrag(grip, li, box, move) {
   let drag = null;
+  const haptics = dragHaptics(grip);
   const place = () => {
       const d = drag,
         dy = d.y - d.y0 + scroller.scrollTop - d.scroll0,
@@ -8773,7 +8914,7 @@ function enableRowDrag(grip, li, box, move) {
       });
       if (to == d.to) return;
       d.to = to;
-      tick();
+      haptics.tick();
       d.list.forEach((e, i) => {
         if (e == li) return;
         const up = i > d.from && i <= to,
@@ -8801,6 +8942,7 @@ function enableRowDrag(grip, li, box, move) {
       if (!d) return;
       drag = null;
       cancelAnimationFrame(d.id);
+      haptics.end();
       setTimeout(() => (dragSelect.active = false));
       box.classList.remove('sorting');
       li.classList.remove('held');
@@ -8840,6 +8982,7 @@ function enableRowDrag(grip, li, box, move) {
       last: performance.now(),
     };
     dragSelect.active = true;
+    haptics.start(e.clientX);
     box.classList.add('sorting');
     li.classList.add('held');
     drag.id = requestAnimationFrame(step);
@@ -8848,6 +8991,7 @@ function enableRowDrag(grip, li, box, move) {
     if (!drag) return;
     drag.y = e.clientY;
     if (Math.abs(drag.y - drag.y0) > 3) drag.moved = true;
+    haptics.move(e.clientX);
     place();
   };
   grip.onpointerup = () => finish(true);
@@ -10631,9 +10775,9 @@ function showHelp() {
     /* 横に払って、ボタンが出ている行 */
     swiped = (side, actions) => {
       const li = it('Twitter', 'sample_id'),
-        width = actions.length * SWIPE_BUTTON + 8;
+        width = swipeWidth(actions);
       li.classList.add('swiping');
-      li.style.setProperty('--sx', (side == 'r' ? -width : width) + 'px');
+      placeSwipe(li, side == 'r' ? -width : width, width);
       li.append(swipeButtons(side, actions));
       return el('div', { class: 'swp' }, li);
     },

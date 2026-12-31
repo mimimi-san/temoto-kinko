@@ -43,7 +43,13 @@ function secretsEditor(item) {
     linkedHint = ' ',
     /* 「作って入れる」の行き先。最後に触った行 */
     target = null;
-  const names = except => rows.filter(r => r != except).map(r => r.name),
+  const flash = ({ li }) => {
+      li.classList.remove('fresh');
+      li.offsetWidth;
+      li.classList.add('fresh');
+      setTimeout(() => li.classList.remove('fresh'), 1600);
+    },
+    names = except => rows.filter(r => r != except).map(r => r.name),
     refresh = () => {
       const single = rows.length < 2;
       box.classList.toggle('single', single);
@@ -57,8 +63,26 @@ function secretsEditor(item) {
         r.grip.hidden = r.remove.hidden = single;
       }
       generator.hidden = !target;
-      generator.querySelector('#gen').textContent =
-        single || !target ? '作って入れる' : '「' + shortName(target.name) + '」に作って入れる';
+      /* いくつもあるときは、どれに入れるかを選べるようにする */
+      targets.hidden = single;
+      targets.replaceChildren(
+        el('b', {}, '入れる所'),
+        ...rows.map(r =>
+          el(
+            'button',
+            {
+              type: 'button',
+              class: r == target ? 'main' : '',
+              'aria-pressed': String(r == target),
+              onclick: () => {
+                target = r;
+                refresh();
+              },
+            },
+            r.name,
+          ),
+        ),
+      );
     },
     addRow = (name, value, main) => {
       const id = main ? 'p' : 'p' + (++count + 1),
@@ -81,8 +105,13 @@ function secretsEditor(item) {
           input,
           nameText,
           grip: el(
-            'button',
-            { type: 'button', class: 'grip', 'aria-label': '並べ替え。上下の矢印キーでも動かせます' },
+            'div',
+            {
+              class: 'grip',
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': '並べ替え。上下の矢印キーでも動かせます',
+            },
             lineIcon('grip', 22),
           ),
           nameButton: el(
@@ -131,16 +160,34 @@ function secretsEditor(item) {
       )
         return;
       if (!session) return;
-      rows.splice(rows.indexOf(row), 1);
+      const at = rows.indexOf(row);
+      rows.splice(at, 1);
+      /* 消したものに作るつもりだったなら、隣に移す */
+      if (target == row) target = rows[Math.min(at, rows.length - 1)];
       row.li.remove();
       dirty = true;
       refresh();
     },
-    generator = passwordGenerator(password => {
-      if (!target) return;
-      target.input.value = password;
-      target.input.dispatchEvent(new Event('input', { bubbles: true }));
-    }),
+    targets = el('div', { class: 'names', id: 'gto', role: 'group', 'aria-label': '入れる所' }),
+    generator = passwordGenerator(async password => {
+      const row = target;
+      if (!row) return;
+      /* 手で入れたものや保存してあるものは、黙って置き換えない */
+      if (
+        row.input.value &&
+        row.input.value != row.made &&
+        !(await confirmYes(
+          '「' + row.name + '」を置き換えますか？',
+          '今入っているものは、新しく作ったものに変わります。',
+        ))
+      )
+        return;
+      if (!session || !rows.includes(row)) return;
+      row.input.value = row.made = password;
+      row.input.dispatchEvent(new Event('input', { bubbles: true }));
+      flash(row);
+      if (rows.length > 1) toast('「' + shortName(row.name) + '」に入れました');
+    }, targets),
     addButton = el(
       'button',
       {
@@ -151,8 +198,9 @@ function secretsEditor(item) {
             row = addRow(nextSecretName(names()), '', main);
           target = row;
           refresh();
-          row.input.focus({ preventScroll: true });
+          /* 自動で作ることもあるので、キーボードは出さない */
           row.li.scrollIntoView({ block: 'nearest' });
+          flash(row);
         },
       },
       lineIcon('plus', 20),
@@ -186,6 +234,7 @@ function secretsEditor(item) {
  */
 function enableRowDrag(grip, li, box, move) {
   let drag = null;
+  const haptics = dragHaptics(grip);
   const place = () => {
       const d = drag,
         dy = d.y - d.y0 + scroller.scrollTop - d.scroll0,
@@ -201,7 +250,7 @@ function enableRowDrag(grip, li, box, move) {
       });
       if (to == d.to) return;
       d.to = to;
-      tick();
+      haptics.tick();
       d.list.forEach((e, i) => {
         if (e == li) return;
         const up = i > d.from && i <= to,
@@ -229,6 +278,7 @@ function enableRowDrag(grip, li, box, move) {
       if (!d) return;
       drag = null;
       cancelAnimationFrame(d.id);
+      haptics.end();
       setTimeout(() => (dragSelect.active = false));
       box.classList.remove('sorting');
       li.classList.remove('held');
@@ -268,6 +318,7 @@ function enableRowDrag(grip, li, box, move) {
       last: performance.now(),
     };
     dragSelect.active = true;
+    haptics.start(e.clientX);
     box.classList.add('sorting');
     li.classList.add('held');
     drag.id = requestAnimationFrame(step);
@@ -276,6 +327,7 @@ function enableRowDrag(grip, li, box, move) {
     if (!drag) return;
     drag.y = e.clientY;
     if (Math.abs(drag.y - drag.y0) > 3) drag.moved = true;
+    haptics.move(e.clientX);
     place();
   };
   grip.onpointerup = () => finish(true);

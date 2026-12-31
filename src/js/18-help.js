@@ -56,9 +56,9 @@ function showHelp() {
     /* 横に払って、ボタンが出ている行 */
     swiped = (side, actions) => {
       const li = it('Twitter', 'sample_id'),
-        width = actions.length * SWIPE_BUTTON + 8;
+        width = swipeWidth(actions);
       li.classList.add('swiping');
-      li.style.setProperty('--sx', (side == 'r' ? -width : width) + 'px');
+      placeSwipe(li, side == 'r' ? -width : width, width);
       li.append(swipeButtons(side, actions));
       return el('div', { class: 'swp' }, li);
     },
