@@ -212,9 +212,14 @@ p + .crumb {
 .it.swiping {
   position: relative;
 }
+/* 押したときに縮む見た目が、横にずらす動きを打ち消さないようにする */
+.it.swiping > :is(.row, .mo):is(:active, :not(:active)) {
+  opacity: 1;
+  background: none;
+}
 /* 左へは、絵が隠れるまでしかずらさない。名前が残るので、どれを変えるのか分かる */
 .it.swiping > :is(.row, .mo) {
-  transform: translateX(max(var(--sx, 0px), -56px));
+  transform: translateX(max(var(--sx, 0px), -56px)) !important;
 }
 .it.swiping:has(> .sw.r) > .mo {
   visibility: hidden;
@@ -231,6 +236,7 @@ p + .crumb {
   background: var(--bg);
   overflow: hidden;
   width: max(0px, calc(var(--sx, 0px) * var(--d)));
+  pointer-events: auto;
 }
 .sw.r {
   --d: -1;

@@ -108,12 +108,15 @@ function enableSwipe(list) {
         if (openSwipe && openSwipe.li != f.li) closeSwipe();
         f.on = true;
         f.start = dx;
+        /* 1回の動きでは、反対側のボタンまで出さない。出ているときに戻す動きは、閉じるだけ */
+        f.side = Math.sign(f.base || dx);
         openSwipe = { li: f.li, x: f.base, actions };
         f.li.classList.add('swiping', 'free');
       }
       e.preventDefault();
-      const raw = f.base + dx - f.start,
-        max = openSwipe.actions[raw < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+      const moved = f.base + dx - f.start;
+      const raw = f.side * Math.max(0, f.side * moved),
+        max = openSwipe.actions[f.side < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
         over = Math.abs(raw) - max;
       setX(openSwipe, over > 0 ? Math.sign(raw) * (max + over * 0.22) : raw);
       f.track.push([performance.now(), t.clientX]);
@@ -175,43 +178,48 @@ const deleteFolderFromList = guard(async path => {
   showList();
   reportChange(done);
 });
-/* 名前だけを、その場で変える */
+/* 名前とよみがなを、その場で変える */
 function renameRow(key) {
   const isFolder = key[0] == 'f',
     id = key.slice(2),
     item = isFolder ? null : itemById(id),
+    info = isFolder ? folderMap.get(id) || {} : item,
     old = isFolder ? leafName(id) : item.name,
+    /* 自動と同じよみがなは、空として扱う。名前を変えたら、よみがなも付いてくる */
+    oldYomi = isManualYomi(old, info.yomi) ? info.yomi : '',
     input = textBox({ id: 'rname', value: old, 'aria-label': '新しい名前' }),
+    yomiInput = textBox({ id: 'ryomi', value: oldYomi, 'aria-label': 'よみがな' }),
+    showAutoYomi = () => {
+      const { y } = predictYomi(input.value.trim());
+      yomiInput.placeholder = y ? '空なら自動: ' + y : '例: ついったー';
+    },
     save = guard(async () => {
-      requireText(input, '名前を入力してください。');
-      const name = isFolder ? normalizePath(input.value) : input.value.trim();
+      const name = isFolder ? normalizePath(input.value) : input.value.trim(),
+        yomi = yomiInput.value.trim();
       if (!name) throw fieldError(input, '名前を入力してください。');
-      if (name == old) return closeDialog();
+      if (name == old && yomi == oldYomi) return closeDialog();
       const place = isFolder ? parentPath(id) : item.folder,
         useName = free => ({
           label: '「' + leafName(free) + '」にする',
-          go: () => (input.value = leafName(free)),
+          go: () => {
+            input.value = leafName(free);
+            showAutoYomi();
+          },
         });
       if (isFolder) {
         if (name.includes(PATH_SEPARATOR))
           throw fieldError(input, '名前に「>」や「›」は使えません。場所を変えるときは「移動」を使います。');
         const target = joinPath(place, name);
-        if (folderMap.has(target))
+        if (target != id && folderMap.has(target))
           throw fieldError(
             input,
             placeText(place) + 'には、もう「' + name + '」があります。',
             useName(numberedFolder(target, p => folderMap.has(p))),
           );
         closeDialog();
-        const { url = '', yomi = '' } = folderMap.get(id) || {},
-          answer = yomi ? await askYomiChange(name, yomi) : 'keep';
-        if (!answer || !session) return;
-        await saveFolder(id, target, { url, yomi: answer == 'auto' ? '' : yomi }, new Set());
-        if (answer == 'edit') showFolderForm(target);
-        return;
+        return saveFolder(id, target, { url: info.url || '', yomi }, new Set());
       }
-      const entry = { ...item, name, up: Date.now() },
-        next = [...items.filter(x => x.id != id), entry];
+      const next = [...items.filter(x => x.id != id), { ...item, name, yomi, up: Date.now() }];
       if (hasNameClash(next)) {
         const taken = new Set(items.map(nameKey));
         throw fieldError(
@@ -221,14 +229,18 @@ function renameRow(key) {
         );
       }
       closeDialog();
-      const yomi = await confirmYomi(entry, item);
-      if (!yomi || !session) return;
-      await commit(next, { label: '「' + name + '」の名前の変更' });
+      await commit(next, { label: '「' + name + '」の' + (name == old ? 'よみがな' : '名前') + 'の変更' });
       markChanged();
       view.kind == 'list' ? showList() : backToList();
-      reportChange('「' + shortName(old) + '」を「' + shortName(name) + '」に変えました', { marked: [key] });
-      if (yomi == 'edit') showEditForm(entry);
+      reportChange(
+        name == old
+          ? '「' + shortName(name) + '」のよみがなを変えました'
+          : '「' + shortName(old) + '」を「' + shortName(name) + '」に変えました',
+        { marked: [key] },
+      );
     });
+  input.addEventListener('input', showAutoYomi);
+  showAutoYomi();
   openSheet(
     '',
     el(
@@ -236,6 +248,7 @@ function renameRow(key) {
       { noValidate: true, onsubmit: save },
       el('p', { id: 'dmsg', class: 'st1' }, isFolder ? 'フォルダの名前を変える' : '名前を変える'),
       withClearButton(input, { canRestore: true, what: '名前' }),
+      el('label', {}, 'よみがな', withClearButton(yomiInput, { canRestore: true, what: 'よみがな' })),
       el(
         'div',
         { class: 'two' },
@@ -282,8 +295,8 @@ function showInfo(key) {
     ['よみがな', x.yomi || predictYomi(x.name).y],
     [
       '入れてあるもの',
-      FIELD_KEYS.filter(k => x[k] && !['name', 'yomi'].includes(k))
-        .map(k => KIND_NAMES[k])
+      BASE_KEYS.filter(k => (x[k] || k == 'pw') && !['name', 'yomi'].includes(k))
+        .flatMap(k => (k == 'pw' ? secretsOf(x).map(s => s.n) : [KIND_NAMES[k]]))
         .join('、') || 'なし',
     ],
     ['サイトURL', x.url || siteOfFolder(x.folder)],

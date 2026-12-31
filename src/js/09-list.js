@@ -200,15 +200,20 @@ const breadcrumb = (f, go) => {
     ]),
   );
 };
+/* IDのないクレジットカードは、番号の下4桁で見分けられるようにする */
+const cardTail = x => {
+  const digits = secretsOf(x)
+    .find(s => /カード番号/.test(s.n))
+    ?.v.replace(/\D/g, '');
+  return digits?.length >= 12 ? 'カード 末尾' + digits.slice(-4) : '';
+};
 const itemSubtitle = x =>
     loginId(x) ||
     (linkedAccounts(x).length
       ? linkedAccounts(x)
           .map(y => y.name)
           .join('・') + 'でログイン'
-      : x.card
-        ? 'カード 末尾' + x.card.slice(-4)
-        : 'ID未登録'),
+      : cardTail(x) || 'ID未登録'),
   folderSummary = p => {
     const n = vaultIndex().counts.get(p) || 0,
       k = childFolders(p).length;

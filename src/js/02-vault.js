@@ -48,9 +48,7 @@ const normalizeItems = a =>
     lid: String(x.lid || ''),
     mail: String(x.mail || ''),
     tel: String(x.tel || ''),
-    pw: String(x.pw || ''),
-    /* 足した項目は、入っているものだけを持つ */
-    ...Object.fromEntries(extrasOf(x).map(k => [k, String(x[k])])),
+    ...readSecrets(x),
     url: String(x.url || ''),
     memo: String(x.memo || ''),
     folder: String(x.folder || '').trim(),

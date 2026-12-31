@@ -137,14 +137,118 @@
   padding: 6px 14px;
   font-size: 15px;
 }
-/* パスワードの下に足す、暗証番号やカード番号など */
-.xf {
+/* パスワードの囲み。いくつでも足せる */
+.sbox {
   display: grid;
-  gap: 14px;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--field);
 }
-#xadd {
+.sbox .lbt {
+  margin: 0;
+}
+.sbox .lbt:has(+ .srows.single) {
+  display: none;
+}
+.srows {
+  display: grid;
+  gap: 8px;
+}
+.srow {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.srow input {
+  background: var(--field);
+}
+.srows.single .srow {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.srows.single .srow input {
+  background: var(--bg);
+}
+.shd {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.shd button {
+  min-height: 40px;
+  background: none;
+}
+.grip {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--mut);
+  touch-action: none;
+  cursor: grab;
+}
+.snm {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 15px;
+  text-align: left;
+}
+.snm b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.snm .li {
+  flex: none;
+  color: var(--mut);
+}
+.srm {
+  flex: none;
+  padding: 0 8px;
+  font-size: 14px;
+}
+.sbox #xadd {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  background: var(--bg);
+}
+.sbox .gen {
+  background: none;
+  padding: 0;
+}
+.sbox .gen button {
+  background: var(--bg);
+}
+/* 並べ替えている間 */
+.an .sorting .srow:not(.held) {
+  transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.srow.held {
+  position: relative;
+  z-index: 1;
+  border-color: var(--mark);
+  box-shadow: 0 6px 18px #0004;
+}
+/* 項目名の候補 */
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.names button {
+  min-height: 40px;
+  padding: 4px 12px;
+  font-size: 14px;
 }

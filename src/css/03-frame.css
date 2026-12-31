@@ -391,3 +391,11 @@ html.tap :is(header, #tabs) {
 .lifting #snack {
   opacity: 0;
 }
+/* 押したのではない振動に使う、見えないスイッチ */
+.tickhid {
+  position: fixed;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+}

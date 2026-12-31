@@ -7,30 +7,86 @@ const PATH_SEPARATOR = ' › ',
       .map(x => x.trim())
       .filter(Boolean)
       .join(PATH_SEPARATOR);
+/**
+ * パスワードは、1件にいくつでも入る。1つ目は pw（連携で受け継ぐのもこれ）、残りは more に [{n: 項目名, v: 中身}] で持つ。
+ * pwn は pw の項目名（「パスワード」のままなら持たない）、pwi は pw を何番目に見せるか（一番上なら持たない）
+ */
+const SECRET_LABELS = {
+    暗証番号: '暗証番号|PIN ?コード|ピンコード|PIN ?番号|PIN',
+    カード番号: 'クレジットカード番号|クレジット番号|カード番号|card ?number',
+    有効期限: 'カードの有効期限|有効期限',
+    セキュリティコード: 'カードのセキュリティコード|セキュリティコード|セキュリティ番号|CVC2?|CVV2?',
+    取引パスワード:
+      '取引用パスワード|取引パスワード|取引暗証番号|決済用パスワード|決済パスワード|第二パスワード|第2パスワード',
+    秘密の質問の答え: '秘密の質問の答え|秘密の質問|秘密の答え|合言葉',
+    復元コード:
+      '復元コード|リカバリーコード|バックアップコード|回復コード|回復キー|recovery ?code|backup ?codes?',
+  },
+  /* 項目名の候補 */
+  SECRET_NAMES = Object.keys(SECRET_LABELS),
+  secretNameMatchers = Object.entries(SECRET_LABELS).map(([name, p]) => [
+    name,
+    new RegExp(`^(?:${p})$`, 'i'),
+  ]),
+  /* 見出しに合う項目名。知らない見出しなら、そのまま使う */
+  secretNameOf = label => secretNameMatchers.find(([, m]) => m.test(label))?.[0] || label,
+  MAIN_SECRET = 'パスワード',
+  nextSecretName = taken => {
+    if (!taken.includes(MAIN_SECRET)) return MAIN_SECRET;
+    let n = 2;
+    while (taken.includes(MAIN_SECRET + n)) n++;
+    return MAIN_SECRET + n;
+  },
+  /* 見せる順に並べた [{n, v, main}] */
+  secretsOf = x => {
+    const list = (x.more || []).map(({ n, v }) => ({ n, v }));
+    if (x.pw)
+      list.splice(Math.min(x.pwi || 0, list.length), 0, { n: x.pwn || MAIN_SECRET, v: x.pw, main: true });
+    return list;
+  },
+  /* 並び → 保存する形。空の行は捨てる */
+  secretFieldsFrom = rows => {
+    const filled = rows.filter(r => r.v),
+      at = filled.findIndex(r => r.main),
+      main = filled[at],
+      more = filled.filter(r => r != main).map(({ n, v }) => ({ n, v }));
+    return {
+      pw: main?.v || '',
+      ...(main && main.n && main.n != MAIN_SECRET ? { pwn: main.n } : {}),
+      ...(more.length ? { more } : {}),
+      ...(at > 0 ? { pwi: at } : {}),
+    };
+  },
+  /* 第54版では、種類ごとに決まった場所に入れていた。読み込むときに、今の形に直す */
+  OLD_SECRETS = {
+    pin: '暗証番号',
+    card: 'カード番号',
+    exp: '有効期限',
+    cvc: 'セキュリティコード',
+    pw2: '取引パスワード',
+    ans: '秘密の質問の答え',
+    rec: '復元コード',
+  },
+  readSecrets = x => {
+    const old = Object.keys(OLD_SECRETS).filter(k => x[k] && typeof x[k] == 'string'),
+      more = [
+        ...(Array.isArray(x.more) ? x.more : []).map(s => ({
+          n: String(s?.n || MAIN_SECRET),
+          v: String(s?.v || ''),
+        })),
+        ...old.map(k => ({ n: OLD_SECRETS[k], v: x[k] })),
+      ];
+    more.splice(Math.max(0, +x.pwi || 0), 0, { n: String(x.pwn || ''), v: String(x.pw || ''), main: true });
+    return secretFieldsFrom(more);
+  };
 /* 半角の英数字と記号で作られている項目。全角で打たれた英数字は、同じ意味の半角に直す。
    パスワードは1文字違うだけで使えなくなるので、勝手には直さない */
-/* パスワードのほかに、サイトで聞かれる番号や合言葉。名前は自由に付けられないようにして、探しやすさを保つ。
-   1件に、それぞれ1つずつ入る。secret は、押すまで伏せておくもの */
-const EXTRA_KINDS = {
-    pin: { name: '暗証番号', full: '暗証番号（PIN）', secret: true },
-    card: { name: 'カード番号', full: 'カード番号', secret: true, icon: 'card' },
-    exp: { name: '有効期限', full: 'カードの有効期限', icon: 'card' },
-    cvc: { name: 'セキュリティコード', full: 'カードのセキュリティコード', secret: true, icon: 'card' },
-    pw2: { name: '取引パスワード', full: '取引・決済用のパスワード', secret: true },
-    ans: { name: '秘密の質問', full: '秘密の質問の答え', secret: true },
-    rec: { name: '復元コード', full: '復元コード（予備のコード）', secret: true },
-  },
-  EXTRA_KEYS = Object.keys(EXTRA_KINDS),
-  extrasOf = x => EXTRA_KEYS.filter(k => x[k]);
-const HALF_KINDS = ['user', 'lid', 'mail', 'tel', 'url', 'pin', 'card', 'exp', 'cvc'],
+const HALF_KINDS = ['user', 'lid', 'mail', 'tel', 'url'],
   toHalfWidth = s =>
     s.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\u3000/g, ' '),
   fitValue = (kind, v) => {
     if (!HALF_KINDS.includes(kind)) return v;
     const h = toHalfWidth(v);
-    /* カード番号は、区切りを取って数字だけで持つ。貼り付け先で受け付けられないことがあるため */
-    if (kind == 'card' && /^[\d\s-]+$/.test(h)) return h.replace(/\D/g, '');
-    if (kind == 'exp') return h.replace(/^(0[1-9]|1[0-2])\s*[\/-]?\s*(\d{2}|\d{4})$/, '$1/$2');
     return kind == 'tel' ? h.replace(/[‐‑‒–—―−ー]/g, '-') : h;
   },
   /* その項目には、ふつう入らない文字があるか。使っている所もあり得るので、止めずに尋ねるだけにする */
@@ -46,13 +102,8 @@ const LABEL_PATTERNS = {
   user: 'ユーザーID|ユーザー|アカウントID|アカウント|user ?id|user|id',
   mail: 'メールアドレス|メアド|メール|e-?mail|mail',
   tel: '電話番号|電話|携帯電話番号|携帯電話|携帯番号|携帯|tel|phone ?number|phone',
-  pin: '暗証番号|PIN ?コード|ピンコード|PIN ?番号|PIN',
-  card: 'クレジットカード番号|クレジット番号|カード番号|card ?number',
-  exp: 'カードの有効期限|有効期限',
-  cvc: 'カードのセキュリティコード|セキュリティコード|セキュリティ番号|CVC2?|CVV2?',
-  pw2: '取引用パスワード|取引パスワード|取引暗証番号|決済用パスワード|決済パスワード|第二パスワード|第2パスワード',
-  ans: '秘密の質問の答え|秘密の質問|秘密の答え|合言葉',
-  rec: '復元コード|リカバリーコード|バックアップコード|回復コード|回復キー|recovery ?code|backup ?codes?',
+  /* 見出しが何であっても種類は1つ。項目名は secretNameOf で決める */
+  sec: Object.values(SECRET_LABELS).join('|'),
   pw: 'ログインパスワード|パスワード|パスコード|パス|password|pass|pwd|pw',
   url: 'サイト ?url|サイト|url|リンク',
   memo: 'メモ|備考|memo|note',
@@ -89,7 +140,7 @@ const KIND_NAMES = {
   mail: 'メール',
   tel: '電話番号',
   pw: 'パスワード',
-  ...Object.fromEntries(EXTRA_KEYS.map(k => [k, EXTRA_KINDS[k].name])),
+  sec: 'パスワード2',
   url: 'サイトURL',
   memo: 'メモ',
   folder: 'フォルダ',
@@ -150,9 +201,10 @@ function parseCards(text) {
       return;
     }
     const has = (...k) => c.lines.some(l => k.includes(l.k)),
-      push = (k, v, raw, lab) => c.lines.push({ k, v, raw, lab });
+      push = (k, v, raw, lab) =>
+        c.lines.push({ k, v, raw, lab, ...(k == 'sec' ? { n: secretNameOf(lab) } : {}) });
     /* 1件にふつう1つの、パスワードか暗証番号がもう入っているか */
-    const hasSecret = () => has('pw', 'pin');
+    const hasSecret = () => has('pw', 'sec');
     const next = same => {
       const n = c.lines.find(l => l.k == 'name')?.v;
       out.push(c);
@@ -181,16 +233,20 @@ function parseCards(text) {
       }
       if (k == 'folder') {
         v = normalizePath(v);
-        if (has('user', 'lid', 'uname', 'mail', 'tel', 'pw', ...EXTRA_KEYS) && v != folder) next();
+        if (has('user', 'lid', 'uname', 'mail', 'tel', 'pw', 'sec') && v != folder) next();
       } else if (k == 'name') {
-        if (has('name', 'user', 'lid', 'uname', 'mail', 'tel', 'pw', ...EXTRA_KEYS)) next();
+        if (has('name', 'user', 'lid', 'uname', 'mail', 'tel', 'pw', 'sec')) next();
       } else if (k == 'user') {
         if (hasSecret() && c.lines.some(x => x.k == 'user' && x.lab == l)) next(1);
       } else if (k == 'mail' || k == 'uname' || k == 'lid') {
         if (has(k) && hasSecret()) next(1);
       } else if (k == 'tel') {
         if (has('tel') && hasSecret() && !has('user', 'lid', 'uname', 'mail')) next(1);
-      } else if ((k == 'pw' || EXTRA_KEYS.includes(k)) && has(k)) next(1);
+      } else if (
+        (k == 'pw' && has('pw')) ||
+        (k == 'sec' && c.lines.some(x => x.k == 'sec' && x.n == secretNameOf(l)))
+      )
+        next(1);
       if (v) push(k, v, raw, l);
       any = true;
     }
@@ -214,6 +270,24 @@ function parseCards(text) {
   for (const c of out) for (const l of c.lines) l.v = fitValue(l.k, l.v);
   return out.filter(c => c.lines.length);
 }
+/* パスワードの行の項目名。付けていない行には、元の文章の見出しか、空いている番号を使う */
+function secretLineNames(card) {
+  const lines = card.lines.filter(l => l.k == 'pw' || l.k == 'sec'),
+    names = new Map(),
+    taken = lines.map(l => l.n).filter(Boolean);
+  for (const l of lines) {
+    let name = l.n;
+    if (!name && l.k == 'sec') {
+      const label = l.lab || String(l.raw || '').match(/^([^:：]{1,14})(?:：|:\s)/)?.[1];
+      if (label && parseLabel(label + ':', false)?.[0] != 'pw') name = secretNameOf(label.trim());
+      if (name && taken.includes(name)) name = '';
+    }
+    name ||= nextSecretName(l.k == 'pw' ? taken : [MAIN_SECRET, ...taken]);
+    taken.push(name);
+    names.set(l, name);
+  }
+  return names;
+}
 /* カード → 登録する1件。同じ種類が2つあれば、あとのものはメモへ */
 function cardToEntry(c) {
   const e = {
@@ -229,10 +303,16 @@ function cardToEntry(c) {
       folder: c.folder,
     },
     memo = [],
+    secrets = [],
+    names = secretLineNames(c),
     warn = [...c.note];
   const id = c.lines.find(l => l.k == 'user' && /id$/i.test(l.lab || ''));
   for (const l of c.lines) {
     if (l.k == 'skip' || !l.v) continue;
+    if (l.k == 'pw' || l.k == 'sec') {
+      secrets.push({ n: names.get(l), v: l.v, main: l.k == 'pw' && !secrets.some(x => x.main) });
+      continue;
+    }
     if (l.k == 'memo') {
       memo.push(l.v);
       continue;
@@ -248,19 +328,20 @@ function cardToEntry(c) {
     }
     e[l.k] = l.v;
   }
+  Object.assign(e, secretFieldsFrom(secrets));
   e.memo = memo.join('\n');
   const who = e.user || e.lid || e.uname || e.mail || e.tel;
   if (!e.name) {
     e.name = e.url ? e.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : e.uname || who || '名前なし';
     warn.push('名前がないので、仮の名前を付けます');
   }
-  if (!e.pw && !extrasOf(e).length) warn.push('パスワードがありません');
+  if (!e.pw && !e.more) warn.push('パスワードがありません');
   if (/[^\x21-\x7e]/.test(e.pw)) warn.push('パスワードに全角文字か空白が入っています');
   for (const k of HALF_KINDS)
     if (e[k] && hasOddLetters(k, e[k]))
       warn.push('「' + KIND_NAMES[k] + '」に、ふつうは使わない文字が入っています');
-  if (!who && !extrasOf(e).length) warn.push('ID・ユーザー名・メール・電話番号がありません');
-  return { ...e, warn, ok: !!(e.pw || who || extrasOf(e).length) };
+  if (!who && !e.more) warn.push('ID・ユーザー名・メール・電話番号がありません');
+  return { ...e, warn, ok: !!(e.pw || who || e.more) };
 }
 /* 読み取れる書き方の例。使い方と取り込みの両方で見せる */
 const FORMAT_EXAMPLES = [
@@ -282,7 +363,7 @@ const LABEL_HELP = [
   ['有効期限', '有効期限、カードの有効期限'],
   ['セキュリティコード', 'セキュリティコード、セキュリティ番号、CVC、CVV'],
   ['取引パスワード', '取引パスワード、取引用パスワード、決済用パスワード、第二パスワード'],
-  ['秘密の質問', '秘密の質問、秘密の質問の答え、合言葉'],
+  ['秘密の質問の答え', '秘密の質問、秘密の質問の答え、合言葉'],
   ['復元コード', '復元コード、リカバリーコード、バックアップコード、回復キー'],
   ['サイトURL', 'サイト、サイトURL、URL、リンク'],
   ['メモ', 'メモ、備考、memo、note'],

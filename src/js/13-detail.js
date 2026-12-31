@@ -69,24 +69,24 @@ function secretRow(label, value, id, shown = value) {
   return [row];
 }
 /* カード番号は、読みやすいように区切って見せる */
-const readableExtra = (k, v) =>
-  k == 'card' && /^\d{12,19}$/.test(v)
+const readableSecret = ({ n, v }) =>
+  /カード番号/.test(n) && /^\d{14,19}$/.test(v)
     ? v.length == 15
       ? v.replace(/^(\d{4})(\d{6})(\d{5})$/, '$1 $2 $3')
       : v.replace(/(\d{4})(?=\d)/g, '$1 ')
     : v;
-/* パスワードのほかに足した、暗証番号やカード番号など */
-const extraRows = x =>
-  extrasOf(x).flatMap(k =>
-    EXTRA_KINDS[k].secret
-      ? secretRow(EXTRA_KINDS[k].full, x[k], '', readableExtra(k, x[k]))
-      : fieldRow(EXTRA_KINDS[k].full, x[k]),
-  );
 /* ログインに使う項目。入力されているものだけを、いつも同じ順で出す。連携先では、skip の持つ項目を省く */
-const loginRows = (x, skip = {}, showId) =>
+const loginRows = (x, skip = null, showId) =>
   Object.keys(LINK_FIELDS)
-    .filter(k => !skip[k])
-    .flatMap(k => (k == 'pw' ? passwordRow(x.pw, showId) : fieldRow(LINK_FIELDS[k], x[k])));
+    .filter(k => !skip?.[k])
+    .flatMap(k =>
+      k == 'pw'
+        ? secretsOf(x)
+            /* 連携先のものは、ログインに使うパスワードだけを出す */
+            .filter(s => !skip || s.main)
+            .flatMap((s, i) => secretRow(s.n, s.v, i ? '' : showId, readableSecret(s)))
+        : fieldRow(LINK_FIELDS[k], x[k]),
+    );
 /* 連携の相手を、一覧と同じ見た目の行で出す。押すと開く */
 const accountRow = (y, open) =>
   el(
@@ -149,8 +149,7 @@ function showDetail(id, goBack = backToList) {
       'div',
       { class: 'stack' },
       ...(isLongName ? [el('p', { class: 'fn' }, item.name)] : []),
-      ...loginRows(item, {}, 'show'),
-      ...extraRows(item),
+      ...loginRows(item, null, 'show'),
       ...linkIds(item).map(linkedId => linkedSection(item, linkedId, open)),
       ...fieldRow('サイトURL', effectiveSite(item)),
       ...fieldRow('メモ', item.memo),

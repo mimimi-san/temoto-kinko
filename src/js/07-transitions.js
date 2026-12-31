@@ -156,9 +156,22 @@ function fadeOutDialog() {
     y = d.firstElementChild.scrollTop;
   for (const n of [g, ...g.querySelectorAll('[id]')]) n.removeAttribute('id');
   g.classList.add('dg');
+  const at = d.firstElementChild.getBoundingClientRect();
   g.inert = true;
   g.setAttribute('aria-hidden', 'true');
   document.body.append(g);
+  /* キーボードが閉じると画面の高さが変わる。写しがずり落ちないよう、今の場所に止めておく */
+  Object.assign(g.style, { top: 0, height: '100lvh' });
+  if (!d.className.includes('menu'))
+    Object.assign(box.style, {
+      position: 'absolute',
+      margin: 0,
+      left: at.left + 'px',
+      top: at.top + 'px',
+      width: at.width + 'px',
+      height: at.height + 'px',
+      maxHeight: 'none',
+    });
   box.scrollTop = y;
   dialogGhost = g;
   const end = () => dialogGhost == g && dropDialogGhost();
@@ -426,6 +439,22 @@ function makeSwitch() {
   /* ラベルから渡される2つ目のクリックで、ボタンが2回押されたことにならないようにする */
   sw.addEventListener('click', e => e.stopPropagation());
   return sw;
+}
+/* 並べ替えで順番が入れ替わったときの、ちょん。押したのではない振動は、iPhoneでは iOS 26.4 までしか鳴らせない */
+let tickLabel = null;
+function tick() {
+  if (!hapticsEnabled) return;
+  if (!isIOS) {
+    try {
+      navigator.vibrate?.(8);
+    } catch {}
+    return;
+  }
+  if (!tickLabel) {
+    tickLabel = el('label', { class: 'tickhid', 'aria-hidden': 'true' }, makeSwitch());
+    document.body.append(tickLabel);
+  }
+  tickLabel.click();
 }
 function setUpHaptics() {
   for (const b of [...$('tabs').querySelectorAll('button'), $('plus')]) {

@@ -52,6 +52,9 @@ async function loadAllDrafts() {
     b = await loadDraft('-edit');
   importDraft = typeof d?.text == 'string' ? d : null;
   bulkDraft = Array.isArray(b?.cards) ? b : null;
+  /* 第54版の下書きにある、暗証番号などの行を今の形に直す */
+  for (const c of [...(importDraft?.cards || []), ...(bulkDraft?.cards || [])])
+    for (const l of c.lines || []) if (OLD_SECRETS[l.k]) Object.assign(l, { n: OLD_SECRETS[l.k], k: 'sec' });
   for (const c of bulkDraft?.cards || [])
     if (c.f) {
       const a = JSON.parse(c.f);
@@ -59,6 +62,17 @@ async function loadAllDrafts() {
         a.splice(3, 0, '');
         a.splice(1, 0, '');
         c.f = JSON.stringify(a);
+      }
+      /* 第54版は、番号を「pin:1234」の形で後ろに付けていた */
+      const tail = a.slice(BASE_KEYS.length + 1);
+      if (typeof tail[0] == 'string') {
+        const old = Object.fromEntries(
+          tail.map(t => [t.slice(0, t.indexOf(':')), t.slice(t.indexOf(':') + 1)]),
+        );
+        c.f = JSON.stringify([
+          ...a.slice(0, BASE_KEYS.length + 1),
+          secretFields(readSecrets({ ...old, pw: a[BASE_KEYS.indexOf('pw')] })),
+        ]);
       }
     }
 }

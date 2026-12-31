@@ -8,12 +8,7 @@ const INPUT_MODES = {
     pw: 'email',
     tel: 'tel',
     url: 'url',
-    pin: 'email',
-    card: 'numeric',
-    exp: 'numeric',
-    cvc: 'numeric',
-    pw2: 'email',
-    rec: 'email',
+    sec: 'email',
   },
   setKeyboard = (i, k) => {
     i.inputMode = INPUT_MODES[k] || 'text';

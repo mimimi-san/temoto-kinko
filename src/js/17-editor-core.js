@@ -1,7 +1,7 @@
 /* 「整える」と「まとめて編集」で共通の、カードの編集。状態と、元に戻す・やり直す
    ed は編集中の1画面分の状態。17-editor-*.js の関数は、これを受け取って読み書きする */
 const EDITOR_HISTORY_LIMIT = 100,
-  SINGLE_USE = kind => kind != 'memo' && kind != 'skip';
+  SINGLE_USE = kind => kind != 'memo' && kind != 'skip' && kind != 'sec';
 function createEditor(isBulk) {
   const draft = isBulk ? bulkDraft : importDraft,
     history = editorHistories.get(draft) || { past: [], next: [] };
@@ -13,8 +13,6 @@ function createEditor(isBulk) {
     /* 選んでいる行と、文字を直している行。[カードの番号, 行の番号] */
     selected: null,
     editing: null,
-    /* 種類のボタンに、暗証番号やカード番号なども出しているか */
-    showsExtraKinds: false,
     /* 項目を足しているカードの番号 */
     addingTo: null,
     /* 位置を保つ目印にするカードの番号 */

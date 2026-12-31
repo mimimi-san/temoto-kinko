@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hUy9pqLAs/TesUqdAjZRTn4e6OPxoXIWtcfjrO1s588='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-e46UjwQ9EyNXcs+YEJoqjeninjpbUtT0LtZX+dA8oO4='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -793,6 +793,14 @@ html.tap :is(header, #tabs) {
 .lifting #snack {
   opacity: 0;
 }
+/* 押したのではない振動に使う、見えないスイッチ */
+.tickhid {
+  position: fixed;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 
 /* ==== 文字を入れる欄と、選ぶ行 ==== */
 .sr {
@@ -933,16 +941,120 @@ html.tap :is(header, #tabs) {
   padding: 6px 14px;
   font-size: 15px;
 }
-/* パスワードの下に足す、暗証番号やカード番号など */
-.xf {
+/* パスワードの囲み。いくつでも足せる */
+.sbox {
   display: grid;
-  gap: 14px;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--field);
 }
-#xadd {
+.sbox .lbt {
+  margin: 0;
+}
+.sbox .lbt:has(+ .srows.single) {
+  display: none;
+}
+.srows {
+  display: grid;
+  gap: 8px;
+}
+.srow {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.srow input {
+  background: var(--field);
+}
+.srows.single .srow {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.srows.single .srow input {
+  background: var(--bg);
+}
+.shd {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.shd button {
+  min-height: 40px;
+  background: none;
+}
+.grip {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--mut);
+  touch-action: none;
+  cursor: grab;
+}
+.snm {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 15px;
+  text-align: left;
+}
+.snm b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.snm .li {
+  flex: none;
+  color: var(--mut);
+}
+.srm {
+  flex: none;
+  padding: 0 8px;
+  font-size: 14px;
+}
+.sbox #xadd {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  background: var(--bg);
+}
+.sbox .gen {
+  background: none;
+  padding: 0;
+}
+.sbox .gen button {
+  background: var(--bg);
+}
+/* 並べ替えている間 */
+.an .sorting .srow:not(.held) {
+  transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.srow.held {
+  position: relative;
+  z-index: 1;
+  border-color: var(--mark);
+  box-shadow: 0 6px 18px #0004;
+}
+/* 項目名の候補 */
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.names button {
+  min-height: 40px;
+  padding: 4px 12px;
+  font-size: 14px;
 }
 
 /* ==== 一覧と検索欄 ==== */
@@ -1159,9 +1271,14 @@ p + .crumb {
 .it.swiping {
   position: relative;
 }
+/* 押したときに縮む見た目が、横にずらす動きを打ち消さないようにする */
+.it.swiping > :is(.row, .mo):is(:active, :not(:active)) {
+  opacity: 1;
+  background: none;
+}
 /* 左へは、絵が隠れるまでしかずらさない。名前が残るので、どれを変えるのか分かる */
 .it.swiping > :is(.row, .mo) {
-  transform: translateX(max(var(--sx, 0px), -56px));
+  transform: translateX(max(var(--sx, 0px), -56px)) !important;
 }
 .it.swiping:has(> .sw.r) > .mo {
   visibility: hidden;
@@ -1178,6 +1295,7 @@ p + .crumb {
   background: var(--bg);
   overflow: hidden;
   width: max(0px, calc(var(--sx, 0px) * var(--d)));
+  pointer-events: auto;
 }
 .sw.r {
   --d: -1;
@@ -2292,6 +2410,13 @@ main > .stack > .lk {
 .pic .sw button {
   width: 62px;
 }
+.gripd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  font-weight: 700;
+}
 
 /* ==== 画面の動き ==== */
 .an #plus {
@@ -2406,7 +2531,7 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 54,
+  APP_VERSION = 55,
   APP_DATE = '2026年12月31日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
@@ -2629,9 +2754,7 @@ const normalizeItems = a =>
     lid: String(x.lid || ''),
     mail: String(x.mail || ''),
     tel: String(x.tel || ''),
-    pw: String(x.pw || ''),
-    /* 足した項目は、入っているものだけを持つ */
-    ...Object.fromEntries(extrasOf(x).map(k => [k, String(x[k])])),
+    ...readSecrets(x),
     url: String(x.url || ''),
     memo: String(x.memo || ''),
     folder: String(x.folder || '').trim(),
@@ -2711,12 +2834,7 @@ const INPUT_MODES = {
     pw: 'email',
     tel: 'tel',
     url: 'url',
-    pin: 'email',
-    card: 'numeric',
-    exp: 'numeric',
-    cvc: 'numeric',
-    pw2: 'email',
-    rec: 'email',
+    sec: 'email',
   },
   setKeyboard = (i, k) => {
     i.inputMode = INPUT_MODES[k] || 'text';
@@ -3983,30 +4101,86 @@ const PATH_SEPARATOR = ' › ',
       .map(x => x.trim())
       .filter(Boolean)
       .join(PATH_SEPARATOR);
+/**
+ * パスワードは、1件にいくつでも入る。1つ目は pw（連携で受け継ぐのもこれ）、残りは more に [{n: 項目名, v: 中身}] で持つ。
+ * pwn は pw の項目名（「パスワード」のままなら持たない）、pwi は pw を何番目に見せるか（一番上なら持たない）
+ */
+const SECRET_LABELS = {
+    暗証番号: '暗証番号|PIN ?コード|ピンコード|PIN ?番号|PIN',
+    カード番号: 'クレジットカード番号|クレジット番号|カード番号|card ?number',
+    有効期限: 'カードの有効期限|有効期限',
+    セキュリティコード: 'カードのセキュリティコード|セキュリティコード|セキュリティ番号|CVC2?|CVV2?',
+    取引パスワード:
+      '取引用パスワード|取引パスワード|取引暗証番号|決済用パスワード|決済パスワード|第二パスワード|第2パスワード',
+    秘密の質問の答え: '秘密の質問の答え|秘密の質問|秘密の答え|合言葉',
+    復元コード:
+      '復元コード|リカバリーコード|バックアップコード|回復コード|回復キー|recovery ?code|backup ?codes?',
+  },
+  /* 項目名の候補 */
+  SECRET_NAMES = Object.keys(SECRET_LABELS),
+  secretNameMatchers = Object.entries(SECRET_LABELS).map(([name, p]) => [
+    name,
+    new RegExp(`^(?:${p})$`, 'i'),
+  ]),
+  /* 見出しに合う項目名。知らない見出しなら、そのまま使う */
+  secretNameOf = label => secretNameMatchers.find(([, m]) => m.test(label))?.[0] || label,
+  MAIN_SECRET = 'パスワード',
+  nextSecretName = taken => {
+    if (!taken.includes(MAIN_SECRET)) return MAIN_SECRET;
+    let n = 2;
+    while (taken.includes(MAIN_SECRET + n)) n++;
+    return MAIN_SECRET + n;
+  },
+  /* 見せる順に並べた [{n, v, main}] */
+  secretsOf = x => {
+    const list = (x.more || []).map(({ n, v }) => ({ n, v }));
+    if (x.pw)
+      list.splice(Math.min(x.pwi || 0, list.length), 0, { n: x.pwn || MAIN_SECRET, v: x.pw, main: true });
+    return list;
+  },
+  /* 並び → 保存する形。空の行は捨てる */
+  secretFieldsFrom = rows => {
+    const filled = rows.filter(r => r.v),
+      at = filled.findIndex(r => r.main),
+      main = filled[at],
+      more = filled.filter(r => r != main).map(({ n, v }) => ({ n, v }));
+    return {
+      pw: main?.v || '',
+      ...(main && main.n && main.n != MAIN_SECRET ? { pwn: main.n } : {}),
+      ...(more.length ? { more } : {}),
+      ...(at > 0 ? { pwi: at } : {}),
+    };
+  },
+  /* 第54版では、種類ごとに決まった場所に入れていた。読み込むときに、今の形に直す */
+  OLD_SECRETS = {
+    pin: '暗証番号',
+    card: 'カード番号',
+    exp: '有効期限',
+    cvc: 'セキュリティコード',
+    pw2: '取引パスワード',
+    ans: '秘密の質問の答え',
+    rec: '復元コード',
+  },
+  readSecrets = x => {
+    const old = Object.keys(OLD_SECRETS).filter(k => x[k] && typeof x[k] == 'string'),
+      more = [
+        ...(Array.isArray(x.more) ? x.more : []).map(s => ({
+          n: String(s?.n || MAIN_SECRET),
+          v: String(s?.v || ''),
+        })),
+        ...old.map(k => ({ n: OLD_SECRETS[k], v: x[k] })),
+      ];
+    more.splice(Math.max(0, +x.pwi || 0), 0, { n: String(x.pwn || ''), v: String(x.pw || ''), main: true });
+    return secretFieldsFrom(more);
+  };
 /* 半角の英数字と記号で作られている項目。全角で打たれた英数字は、同じ意味の半角に直す。
    パスワードは1文字違うだけで使えなくなるので、勝手には直さない */
-/* パスワードのほかに、サイトで聞かれる番号や合言葉。名前は自由に付けられないようにして、探しやすさを保つ。
-   1件に、それぞれ1つずつ入る。secret は、押すまで伏せておくもの */
-const EXTRA_KINDS = {
-    pin: { name: '暗証番号', full: '暗証番号（PIN）', secret: true },
-    card: { name: 'カード番号', full: 'カード番号', secret: true, icon: 'card' },
-    exp: { name: '有効期限', full: 'カードの有効期限', icon: 'card' },
-    cvc: { name: 'セキュリティコード', full: 'カードのセキュリティコード', secret: true, icon: 'card' },
-    pw2: { name: '取引パスワード', full: '取引・決済用のパスワード', secret: true },
-    ans: { name: '秘密の質問', full: '秘密の質問の答え', secret: true },
-    rec: { name: '復元コード', full: '復元コード（予備のコード）', secret: true },
-  },
-  EXTRA_KEYS = Object.keys(EXTRA_KINDS),
-  extrasOf = x => EXTRA_KEYS.filter(k => x[k]);
-const HALF_KINDS = ['user', 'lid', 'mail', 'tel', 'url', 'pin', 'card', 'exp', 'cvc'],
+const HALF_KINDS = ['user', 'lid', 'mail', 'tel', 'url'],
   toHalfWidth = s =>
     s.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\u3000/g, ' '),
   fitValue = (kind, v) => {
     if (!HALF_KINDS.includes(kind)) return v;
     const h = toHalfWidth(v);
-    /* カード番号は、区切りを取って数字だけで持つ。貼り付け先で受け付けられないことがあるため */
-    if (kind == 'card' && /^[\d\s-]+$/.test(h)) return h.replace(/\D/g, '');
-    if (kind == 'exp') return h.replace(/^(0[1-9]|1[0-2])\s*[\/-]?\s*(\d{2}|\d{4})$/, '$1/$2');
     return kind == 'tel' ? h.replace(/[‐‑‒–—―−ー]/g, '-') : h;
   },
   /* その項目には、ふつう入らない文字があるか。使っている所もあり得るので、止めずに尋ねるだけにする */
@@ -4022,13 +4196,8 @@ const LABEL_PATTERNS = {
   user: 'ユーザーID|ユーザー|アカウントID|アカウント|user ?id|user|id',
   mail: 'メールアドレス|メアド|メール|e-?mail|mail',
   tel: '電話番号|電話|携帯電話番号|携帯電話|携帯番号|携帯|tel|phone ?number|phone',
-  pin: '暗証番号|PIN ?コード|ピンコード|PIN ?番号|PIN',
-  card: 'クレジットカード番号|クレジット番号|カード番号|card ?number',
-  exp: 'カードの有効期限|有効期限',
-  cvc: 'カードのセキュリティコード|セキュリティコード|セキュリティ番号|CVC2?|CVV2?',
-  pw2: '取引用パスワード|取引パスワード|取引暗証番号|決済用パスワード|決済パスワード|第二パスワード|第2パスワード',
-  ans: '秘密の質問の答え|秘密の質問|秘密の答え|合言葉',
-  rec: '復元コード|リカバリーコード|バックアップコード|回復コード|回復キー|recovery ?code|backup ?codes?',
+  /* 見出しが何であっても種類は1つ。項目名は secretNameOf で決める */
+  sec: Object.values(SECRET_LABELS).join('|'),
   pw: 'ログインパスワード|パスワード|パスコード|パス|password|pass|pwd|pw',
   url: 'サイト ?url|サイト|url|リンク',
   memo: 'メモ|備考|memo|note',
@@ -4065,7 +4234,7 @@ const KIND_NAMES = {
   mail: 'メール',
   tel: '電話番号',
   pw: 'パスワード',
-  ...Object.fromEntries(EXTRA_KEYS.map(k => [k, EXTRA_KINDS[k].name])),
+  sec: 'パスワード2',
   url: 'サイトURL',
   memo: 'メモ',
   folder: 'フォルダ',
@@ -4126,9 +4295,10 @@ function parseCards(text) {
       return;
     }
     const has = (...k) => c.lines.some(l => k.includes(l.k)),
-      push = (k, v, raw, lab) => c.lines.push({ k, v, raw, lab });
+      push = (k, v, raw, lab) =>
+        c.lines.push({ k, v, raw, lab, ...(k == 'sec' ? { n: secretNameOf(lab) } : {}) });
     /* 1件にふつう1つの、パスワードか暗証番号がもう入っているか */
-    const hasSecret = () => has('pw', 'pin');
+    const hasSecret = () => has('pw', 'sec');
     const next = same => {
       const n = c.lines.find(l => l.k == 'name')?.v;
       out.push(c);
@@ -4157,16 +4327,20 @@ function parseCards(text) {
       }
       if (k == 'folder') {
         v = normalizePath(v);
-        if (has('user', 'lid', 'uname', 'mail', 'tel', 'pw', ...EXTRA_KEYS) && v != folder) next();
+        if (has('user', 'lid', 'uname', 'mail', 'tel', 'pw', 'sec') && v != folder) next();
       } else if (k == 'name') {
-        if (has('name', 'user', 'lid', 'uname', 'mail', 'tel', 'pw', ...EXTRA_KEYS)) next();
+        if (has('name', 'user', 'lid', 'uname', 'mail', 'tel', 'pw', 'sec')) next();
       } else if (k == 'user') {
         if (hasSecret() && c.lines.some(x => x.k == 'user' && x.lab == l)) next(1);
       } else if (k == 'mail' || k == 'uname' || k == 'lid') {
         if (has(k) && hasSecret()) next(1);
       } else if (k == 'tel') {
         if (has('tel') && hasSecret() && !has('user', 'lid', 'uname', 'mail')) next(1);
-      } else if ((k == 'pw' || EXTRA_KEYS.includes(k)) && has(k)) next(1);
+      } else if (
+        (k == 'pw' && has('pw')) ||
+        (k == 'sec' && c.lines.some(x => x.k == 'sec' && x.n == secretNameOf(l)))
+      )
+        next(1);
       if (v) push(k, v, raw, l);
       any = true;
     }
@@ -4190,6 +4364,24 @@ function parseCards(text) {
   for (const c of out) for (const l of c.lines) l.v = fitValue(l.k, l.v);
   return out.filter(c => c.lines.length);
 }
+/* パスワードの行の項目名。付けていない行には、元の文章の見出しか、空いている番号を使う */
+function secretLineNames(card) {
+  const lines = card.lines.filter(l => l.k == 'pw' || l.k == 'sec'),
+    names = new Map(),
+    taken = lines.map(l => l.n).filter(Boolean);
+  for (const l of lines) {
+    let name = l.n;
+    if (!name && l.k == 'sec') {
+      const label = l.lab || String(l.raw || '').match(/^([^:：]{1,14})(?:：|:\s)/)?.[1];
+      if (label && parseLabel(label + ':', false)?.[0] != 'pw') name = secretNameOf(label.trim());
+      if (name && taken.includes(name)) name = '';
+    }
+    name ||= nextSecretName(l.k == 'pw' ? taken : [MAIN_SECRET, ...taken]);
+    taken.push(name);
+    names.set(l, name);
+  }
+  return names;
+}
 /* カード → 登録する1件。同じ種類が2つあれば、あとのものはメモへ */
 function cardToEntry(c) {
   const e = {
@@ -4205,10 +4397,16 @@ function cardToEntry(c) {
       folder: c.folder,
     },
     memo = [],
+    secrets = [],
+    names = secretLineNames(c),
     warn = [...c.note];
   const id = c.lines.find(l => l.k == 'user' && /id$/i.test(l.lab || ''));
   for (const l of c.lines) {
     if (l.k == 'skip' || !l.v) continue;
+    if (l.k == 'pw' || l.k == 'sec') {
+      secrets.push({ n: names.get(l), v: l.v, main: l.k == 'pw' && !secrets.some(x => x.main) });
+      continue;
+    }
     if (l.k == 'memo') {
       memo.push(l.v);
       continue;
@@ -4224,19 +4422,20 @@ function cardToEntry(c) {
     }
     e[l.k] = l.v;
   }
+  Object.assign(e, secretFieldsFrom(secrets));
   e.memo = memo.join('\n');
   const who = e.user || e.lid || e.uname || e.mail || e.tel;
   if (!e.name) {
     e.name = e.url ? e.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : e.uname || who || '名前なし';
     warn.push('名前がないので、仮の名前を付けます');
   }
-  if (!e.pw && !extrasOf(e).length) warn.push('パスワードがありません');
+  if (!e.pw && !e.more) warn.push('パスワードがありません');
   if (/[^\x21-\x7e]/.test(e.pw)) warn.push('パスワードに全角文字か空白が入っています');
   for (const k of HALF_KINDS)
     if (e[k] && hasOddLetters(k, e[k]))
       warn.push('「' + KIND_NAMES[k] + '」に、ふつうは使わない文字が入っています');
-  if (!who && !extrasOf(e).length) warn.push('ID・ユーザー名・メール・電話番号がありません');
-  return { ...e, warn, ok: !!(e.pw || who || extrasOf(e).length) };
+  if (!who && !e.more) warn.push('ID・ユーザー名・メール・電話番号がありません');
+  return { ...e, warn, ok: !!(e.pw || who || e.more) };
 }
 /* 読み取れる書き方の例。使い方と取り込みの両方で見せる */
 const FORMAT_EXAMPLES = [
@@ -4258,7 +4457,7 @@ const LABEL_HELP = [
   ['有効期限', '有効期限、カードの有効期限'],
   ['セキュリティコード', 'セキュリティコード、セキュリティ番号、CVC、CVV'],
   ['取引パスワード', '取引パスワード、取引用パスワード、決済用パスワード、第二パスワード'],
-  ['秘密の質問', '秘密の質問、秘密の質問の答え、合言葉'],
+  ['秘密の質問の答え', '秘密の質問、秘密の質問の答え、合言葉'],
   ['復元コード', '復元コード、リカバリーコード、バックアップコード、回復キー'],
   ['サイトURL', 'サイト、サイトURL、URL、リンク'],
   ['メモ', 'メモ、備考、memo、note'],
@@ -4583,9 +4782,22 @@ function fadeOutDialog() {
     y = d.firstElementChild.scrollTop;
   for (const n of [g, ...g.querySelectorAll('[id]')]) n.removeAttribute('id');
   g.classList.add('dg');
+  const at = d.firstElementChild.getBoundingClientRect();
   g.inert = true;
   g.setAttribute('aria-hidden', 'true');
   document.body.append(g);
+  /* キーボードが閉じると画面の高さが変わる。写しがずり落ちないよう、今の場所に止めておく */
+  Object.assign(g.style, { top: 0, height: '100lvh' });
+  if (!d.className.includes('menu'))
+    Object.assign(box.style, {
+      position: 'absolute',
+      margin: 0,
+      left: at.left + 'px',
+      top: at.top + 'px',
+      width: at.width + 'px',
+      height: at.height + 'px',
+      maxHeight: 'none',
+    });
   box.scrollTop = y;
   dialogGhost = g;
   const end = () => dialogGhost == g && dropDialogGhost();
@@ -4853,6 +5065,22 @@ function makeSwitch() {
   /* ラベルから渡される2つ目のクリックで、ボタンが2回押されたことにならないようにする */
   sw.addEventListener('click', e => e.stopPropagation());
   return sw;
+}
+/* 並べ替えで順番が入れ替わったときの、ちょん。押したのではない振動は、iPhoneでは iOS 26.4 までしか鳴らせない */
+let tickLabel = null;
+function tick() {
+  if (!hapticsEnabled) return;
+  if (!isIOS) {
+    try {
+      navigator.vibrate?.(8);
+    } catch {}
+    return;
+  }
+  if (!tickLabel) {
+    tickLabel = el('label', { class: 'tickhid', 'aria-hidden': 'true' }, makeSwitch());
+    document.body.append(tickLabel);
+  }
+  tickLabel.click();
 }
 function setUpHaptics() {
   for (const b of [...$('tabs').querySelectorAll('button'), $('plus')]) {
@@ -5983,7 +6211,14 @@ const LINK_FIELDS = {
     pw: 'パスワード',
   },
   sameAsLinked = x => Object.keys(LINK_FIELDS).filter(k => x[k] && linkedAccounts(x).some(y => y[k] == x[k])),
-  clearSameAsLinked = x => ({ ...x, ...Object.fromEntries(sameAsLinked(x).map(k => [k, ''])) });
+  clearSameAsLinked = x => {
+    const cleared = { ...x, ...Object.fromEntries(sameAsLinked(x).map(k => [k, ''])) };
+    if (!cleared.pw) {
+      delete cleared.pwn;
+      delete cleared.pwi;
+    }
+    return cleared;
+  };
 
 /* ===== 08-menus.js ===== */
 /* 下から出るメニュー、追加の＋、コピーの流れ。よく押すものを、親指の届く画面の下に集める */
@@ -6002,7 +6237,7 @@ const ICON_PATHS = {
   info: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 11v5.500M12 7.800v.010',
   name: 'M11 6H3.500v12H11M15 6h5.500v12H15M13 4v16M11 4h4M11 20h4',
   plus: 'M12 5v14M5 12h14',
-  card: 'M3 6h18v12.500H3zM3 10h18M6.500 15h4',
+  grip: 'M5 9h14M5 15h14',
   more: 'M5 12h.010M12 12h.010M19 12h.010',
 };
 const lineIcon = (name, size = 24) => {
@@ -6147,15 +6382,15 @@ function showItemMenu(x, details) {
       },
       value.pw && {
         id: 'mpw',
-        label: whose(owner.pw) + 'パスワードをコピー',
+        label: whose(owner.pw) + (owner.pw.pwn || MAIN_SECRET) + 'をコピー',
         icon: 'key',
-        go: () => copyText(value.pw, 'パスワード'),
+        go: () => copyText(value.pw, owner.pw.pwn || MAIN_SECRET),
       },
-      ...extrasOf(x).map(k => ({
-        id: 'mx-' + k,
-        label: KIND_NAMES[k] + 'をコピー',
+      ...(x.more || []).map((m, i) => ({
+        id: 'mx-' + i,
+        label: m.n + 'をコピー',
         icon: 'copy',
-        go: () => copyText(x[k], KIND_NAMES[k]),
+        go: () => copyText(m.v, m.n),
       })),
       { id: 'mrn', label: '名前を変える', icon: 'name', go: () => renameRow('i:' + x.id) },
       { id: 'med', label: '編集', icon: 'edit', go: () => showEditForm(x) },
@@ -6506,12 +6741,15 @@ function enableSwipe(list) {
         if (openSwipe && openSwipe.li != f.li) closeSwipe();
         f.on = true;
         f.start = dx;
+        /* 1回の動きでは、反対側のボタンまで出さない。出ているときに戻す動きは、閉じるだけ */
+        f.side = Math.sign(f.base || dx);
         openSwipe = { li: f.li, x: f.base, actions };
         f.li.classList.add('swiping', 'free');
       }
       e.preventDefault();
-      const raw = f.base + dx - f.start,
-        max = openSwipe.actions[raw < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
+      const moved = f.base + dx - f.start;
+      const raw = f.side * Math.max(0, f.side * moved),
+        max = openSwipe.actions[f.side < 0 ? 'r' : 'l'].length * SWIPE_BUTTON + 8,
         over = Math.abs(raw) - max;
       setX(openSwipe, over > 0 ? Math.sign(raw) * (max + over * 0.22) : raw);
       f.track.push([performance.now(), t.clientX]);
@@ -6573,43 +6811,48 @@ const deleteFolderFromList = guard(async path => {
   showList();
   reportChange(done);
 });
-/* 名前だけを、その場で変える */
+/* 名前とよみがなを、その場で変える */
 function renameRow(key) {
   const isFolder = key[0] == 'f',
     id = key.slice(2),
     item = isFolder ? null : itemById(id),
+    info = isFolder ? folderMap.get(id) || {} : item,
     old = isFolder ? leafName(id) : item.name,
+    /* 自動と同じよみがなは、空として扱う。名前を変えたら、よみがなも付いてくる */
+    oldYomi = isManualYomi(old, info.yomi) ? info.yomi : '',
     input = textBox({ id: 'rname', value: old, 'aria-label': '新しい名前' }),
+    yomiInput = textBox({ id: 'ryomi', value: oldYomi, 'aria-label': 'よみがな' }),
+    showAutoYomi = () => {
+      const { y } = predictYomi(input.value.trim());
+      yomiInput.placeholder = y ? '空なら自動: ' + y : '例: ついったー';
+    },
     save = guard(async () => {
-      requireText(input, '名前を入力してください。');
-      const name = isFolder ? normalizePath(input.value) : input.value.trim();
+      const name = isFolder ? normalizePath(input.value) : input.value.trim(),
+        yomi = yomiInput.value.trim();
       if (!name) throw fieldError(input, '名前を入力してください。');
-      if (name == old) return closeDialog();
+      if (name == old && yomi == oldYomi) return closeDialog();
       const place = isFolder ? parentPath(id) : item.folder,
         useName = free => ({
           label: '「' + leafName(free) + '」にする',
-          go: () => (input.value = leafName(free)),
+          go: () => {
+            input.value = leafName(free);
+            showAutoYomi();
+          },
         });
       if (isFolder) {
         if (name.includes(PATH_SEPARATOR))
           throw fieldError(input, '名前に「>」や「›」は使えません。場所を変えるときは「移動」を使います。');
         const target = joinPath(place, name);
-        if (folderMap.has(target))
+        if (target != id && folderMap.has(target))
           throw fieldError(
             input,
             placeText(place) + 'には、もう「' + name + '」があります。',
             useName(numberedFolder(target, p => folderMap.has(p))),
           );
         closeDialog();
-        const { url = '', yomi = '' } = folderMap.get(id) || {},
-          answer = yomi ? await askYomiChange(name, yomi) : 'keep';
-        if (!answer || !session) return;
-        await saveFolder(id, target, { url, yomi: answer == 'auto' ? '' : yomi }, new Set());
-        if (answer == 'edit') showFolderForm(target);
-        return;
+        return saveFolder(id, target, { url: info.url || '', yomi }, new Set());
       }
-      const entry = { ...item, name, up: Date.now() },
-        next = [...items.filter(x => x.id != id), entry];
+      const next = [...items.filter(x => x.id != id), { ...item, name, yomi, up: Date.now() }];
       if (hasNameClash(next)) {
         const taken = new Set(items.map(nameKey));
         throw fieldError(
@@ -6619,14 +6862,18 @@ function renameRow(key) {
         );
       }
       closeDialog();
-      const yomi = await confirmYomi(entry, item);
-      if (!yomi || !session) return;
-      await commit(next, { label: '「' + name + '」の名前の変更' });
+      await commit(next, { label: '「' + name + '」の' + (name == old ? 'よみがな' : '名前') + 'の変更' });
       markChanged();
       view.kind == 'list' ? showList() : backToList();
-      reportChange('「' + shortName(old) + '」を「' + shortName(name) + '」に変えました', { marked: [key] });
-      if (yomi == 'edit') showEditForm(entry);
+      reportChange(
+        name == old
+          ? '「' + shortName(name) + '」のよみがなを変えました'
+          : '「' + shortName(old) + '」を「' + shortName(name) + '」に変えました',
+        { marked: [key] },
+      );
     });
+  input.addEventListener('input', showAutoYomi);
+  showAutoYomi();
   openSheet(
     '',
     el(
@@ -6634,6 +6881,7 @@ function renameRow(key) {
       { noValidate: true, onsubmit: save },
       el('p', { id: 'dmsg', class: 'st1' }, isFolder ? 'フォルダの名前を変える' : '名前を変える'),
       withClearButton(input, { canRestore: true, what: '名前' }),
+      el('label', {}, 'よみがな', withClearButton(yomiInput, { canRestore: true, what: 'よみがな' })),
       el(
         'div',
         { class: 'two' },
@@ -6680,8 +6928,8 @@ function showInfo(key) {
     ['よみがな', x.yomi || predictYomi(x.name).y],
     [
       '入れてあるもの',
-      FIELD_KEYS.filter(k => x[k] && !['name', 'yomi'].includes(k))
-        .map(k => KIND_NAMES[k])
+      BASE_KEYS.filter(k => (x[k] || k == 'pw') && !['name', 'yomi'].includes(k))
+        .flatMap(k => (k == 'pw' ? secretsOf(x).map(s => s.n) : [KIND_NAMES[k]]))
         .join('、') || 'なし',
     ],
     ['サイトURL', x.url || siteOfFolder(x.folder)],
@@ -6894,15 +7142,20 @@ const breadcrumb = (f, go) => {
     ]),
   );
 };
+/* IDのないクレジットカードは、番号の下4桁で見分けられるようにする */
+const cardTail = x => {
+  const digits = secretsOf(x)
+    .find(s => /カード番号/.test(s.n))
+    ?.v.replace(/\D/g, '');
+  return digits?.length >= 12 ? 'カード 末尾' + digits.slice(-4) : '';
+};
 const itemSubtitle = x =>
     loginId(x) ||
     (linkedAccounts(x).length
       ? linkedAccounts(x)
           .map(y => y.name)
           .join('・') + 'でログイン'
-      : x.card
-        ? 'カード 末尾' + x.card.slice(-4)
-        : 'ID未登録'),
+      : cardTail(x) || 'ID未登録'),
   folderSummary = p => {
     const n = vaultIndex().counts.get(p) || 0,
       k = childFolders(p).length;
@@ -7898,24 +8151,24 @@ function secretRow(label, value, id, shown = value) {
   return [row];
 }
 /* カード番号は、読みやすいように区切って見せる */
-const readableExtra = (k, v) =>
-  k == 'card' && /^\d{12,19}$/.test(v)
+const readableSecret = ({ n, v }) =>
+  /カード番号/.test(n) && /^\d{14,19}$/.test(v)
     ? v.length == 15
       ? v.replace(/^(\d{4})(\d{6})(\d{5})$/, '$1 $2 $3')
       : v.replace(/(\d{4})(?=\d)/g, '$1 ')
     : v;
-/* パスワードのほかに足した、暗証番号やカード番号など */
-const extraRows = x =>
-  extrasOf(x).flatMap(k =>
-    EXTRA_KINDS[k].secret
-      ? secretRow(EXTRA_KINDS[k].full, x[k], '', readableExtra(k, x[k]))
-      : fieldRow(EXTRA_KINDS[k].full, x[k]),
-  );
 /* ログインに使う項目。入力されているものだけを、いつも同じ順で出す。連携先では、skip の持つ項目を省く */
-const loginRows = (x, skip = {}, showId) =>
+const loginRows = (x, skip = null, showId) =>
   Object.keys(LINK_FIELDS)
-    .filter(k => !skip[k])
-    .flatMap(k => (k == 'pw' ? passwordRow(x.pw, showId) : fieldRow(LINK_FIELDS[k], x[k])));
+    .filter(k => !skip?.[k])
+    .flatMap(k =>
+      k == 'pw'
+        ? secretsOf(x)
+            /* 連携先のものは、ログインに使うパスワードだけを出す */
+            .filter(s => !skip || s.main)
+            .flatMap((s, i) => secretRow(s.n, s.v, i ? '' : showId, readableSecret(s)))
+        : fieldRow(LINK_FIELDS[k], x[k]),
+    );
 /* 連携の相手を、一覧と同じ見た目の行で出す。押すと開く */
 const accountRow = (y, open) =>
   el(
@@ -7978,8 +8231,7 @@ function showDetail(id, goBack = backToList) {
       'div',
       { class: 'stack' },
       ...(isLongName ? [el('p', { class: 'fn' }, item.name)] : []),
-      ...loginRows(item, {}, 'show'),
-      ...extraRows(item),
+      ...loginRows(item, null, 'show'),
       ...linkIds(item).map(linkedId => linkedSection(item, linkedId, open)),
       ...fieldRow('サイトURL', effectiveSite(item)),
       ...fieldRow('メモ', item.memo),
@@ -8095,16 +8347,12 @@ const EDIT_FIELDS = {
   name: { id: 'n', label: '名前', free: true },
   user: { id: 'u', label: 'ユーザーID' },
   mail: { id: 'em', label: 'メールアドレス' },
-  pw: { id: 'p', label: 'パスワード' },
   url: { id: 'w', label: 'サイトURL' },
   memo: { id: 'm', label: 'メモ', area: true },
   yomi: { id: 'yo', label: 'よみがな（検索用）', free: true },
   uname: { id: 'un', label: 'ユーザー名', free: true },
   lid: { id: 'ld', label: 'ログインID' },
   tel: { id: 'tl', label: '電話番号' },
-  ...Object.fromEntries(
-    EXTRA_KEYS.map(k => [k, { id: 'x-' + k, label: EXTRA_KINDS[k].full, free: k == 'ans' }]),
-  ),
 };
 function editField(kind, value) {
   const { id, label, free, area } = EDIT_FIELDS[kind],
@@ -8118,44 +8366,10 @@ function editField(kind, value) {
           spellcheck: !!area,
         });
   if (INPUT_MODES[kind]) setKeyboard(input, kind);
-  if (['pw', 'pw2', 'rec'].includes(kind)) input.classList.add('mono');
   /* 全角で打たれた英数字は、欄を離れたときに半角へ直す */
   if (HALF_KINDS.includes(kind))
     input.addEventListener('change', () => (input.value = fitValue(kind, input.value)));
   return { input, label: el('label', {}, label, withClearButton(input, { canRestore: true, what: label })) };
-}
-/* パスワードのほかの番号や合言葉。使うものだけを、種類から選んで足す */
-function extraFields(fields) {
-  const box = el('div', { class: 'xf' }),
-    hidden = () => EXTRA_KEYS.filter(k => fields[k].label.hidden),
-    addButton = el(
-      'button',
-      {
-        type: 'button',
-        id: 'xadd',
-        onclick: () =>
-          showMenu(
-            '何を足しますか？',
-            '1件に、それぞれ1つずつ入れられます',
-            hidden().map(k => ({
-              id: 'xa-' + k,
-              label: EXTRA_KINDS[k].full,
-              icon: EXTRA_KINDS[k].icon || 'key',
-              go: () => {
-                fields[k].label.hidden = false;
-                addButton.hidden = !hidden().length;
-                fields[k].input.focus({ preventScroll: true });
-              },
-            })),
-          ),
-      },
-      lineIcon('plus', 20),
-      '暗証番号・カード番号などを足す',
-    );
-  for (const k of EXTRA_KEYS) fields[k].label.hidden = !fields[k].input.value;
-  addButton.hidden = !hidden().length;
-  box.append(...EXTRA_KEYS.map(k => fields[k].label), addButton);
-  return box;
 }
 /* ふつうは使わない文字があれば、保存の前に1回だけ確かめる。入力に戻るなら false */
 async function confirmLetters(entry, item) {
@@ -8166,7 +8380,7 @@ async function confirmLetters(entry, item) {
   const canFix = odd.includes('pw') && !hasOddLetters('pw', toHalfWidth(entry.pw)),
     answer = await showDialog(
       '打ち間違いではありませんか？',
-      odd.map(k => EDIT_FIELDS[k].label).join('・') +
+      odd.map(k => (k == 'pw' ? entry.pwn || MAIN_SECRET : EDIT_FIELDS[k].label)).join('・') +
         'に、ふつうは使わない文字（全角の文字など）が入っています。サイトで本当にこの文字を使っているなら、そのまま保存できます。',
       [
         ...(canFix ? [['パスワードを半角に直して保存', 'half', 'main']] : []),
@@ -8220,13 +8434,13 @@ function showEditForm(item) {
       { title: '入れるフォルダ', current: currentPlace },
       showInheritedSite,
     ),
+    secrets = secretsEditor(item),
     /* 空の欄には、連携先のどれが使われるかを薄く出す */
     links = linkChooser(item, linked => {
       for (const k of Object.keys(LINK_FIELDS)) {
         const from = linked.find(x => x[k]);
-        input[k].placeholder = from
-          ? '空なら' + from.name + 'のもの' + (k == 'pw' ? '' : ': ' + from[k])
-          : ' ';
+        if (k == 'pw') secrets.setLinkedHint(from ? '空なら' + from.name + 'のもの' : ' ');
+        else input[k].placeholder = from ? '空なら' + from.name + 'のもの: ' + from[k] : ' ';
       }
     }),
     showAutoYomi = () => {
@@ -8270,10 +8484,9 @@ function showEditForm(item) {
         up: Date.now(),
       };
       /* パスワードとメモは、前後の空白も含めてそのまま残す */
-      for (const k of FIELD_KEYS)
-        entry[k] = k == 'pw' || k == 'memo' ? input[k].value : fitValue(k, input[k].value.trim());
-      /* 足せる項目は、入れたものだけを残す */
-      for (const k of EXTRA_KEYS) if (!entry[k]) delete entry[k];
+      for (const k of BASE_KEYS)
+        if (k != 'pw') entry[k] = k == 'memo' ? input[k].value : fitValue(k, input[k].value.trim());
+      Object.assign(entry, secrets.value());
       return entry;
     },
     save = async () => {
@@ -8336,12 +8549,7 @@ function showEditForm(item) {
       links.box,
       fields.user.label,
       fields.mail.label,
-      fields.pw.label,
-      passwordGenerator(password => {
-        input.pw.value = password;
-        dirty = true;
-      }),
-      extraFields(fields),
+      secrets.box,
       fields.url.label,
       el('div', { class: 'flabel' }, el('b', {}, 'フォルダ'), folder),
       fields.memo.label,
@@ -8359,6 +8567,291 @@ function showEditForm(item) {
     ),
   );
   view = { kind: 'edit', re: () => showEditForm(item && itemById(item.id)) };
+}
+
+/* ===== 13-secrets.js ===== */
+/**
+ * 編集画面の「パスワード」の囲み。いくつでも足せて、項目名を付け替え、つまみで上下に並べ替えられる。
+ * 1つだけのときは、つまみや「消す」を出さず、ふつうの欄と同じに見せる。
+ */
+/* 項目名を選ぶ。よくある名前は押すだけで付く。同じ名前がばらばらの書き方にならないようにするため */
+function chooseSecretName(current, taken) {
+  const input = textBox({ id: 'sname', value: current, 'aria-label': '項目名' }),
+    submit = e => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name) return showFieldError(input, '項目名を入力してください。');
+      if (taken.includes(name)) return showFieldError(input, 'もう「' + name + '」があります。');
+      closeDialog(name);
+    };
+  return openSheet(
+    '',
+    el(
+      'form',
+      { noValidate: true, onsubmit: submit },
+      el('p', { id: 'dmsg', class: 'st1' }, '項目名を変える'),
+      withClearButton(input, { focus: false, canRestore: true, what: '項目名' }),
+      mutedText('よくある名前は、押すとすぐ付きます。'),
+      el(
+        'div',
+        { class: 'names' },
+        ...['パスワード', ...SECRET_NAMES]
+          .filter(name => name != current && !taken.includes(name))
+          .map(name => el('button', { type: 'button', onclick: () => closeDialog(name) }, name)),
+      ),
+      el(
+        'div',
+        { class: 'two' },
+        el('button', { type: 'button', id: 'sno', onclick: () => closeDialog() }, 'やめる'),
+        el('button', { id: 'sok', class: 'main' }, '変える'),
+      ),
+    ),
+  );
+}
+function secretsEditor(item) {
+  const box = el('div', { class: 'srows' }),
+    rows = [];
+  let count = 0,
+    linkedHint = ' ',
+    /* 「作って入れる」の行き先。最後に触った行 */
+    target = null;
+  const names = except => rows.filter(r => r != except).map(r => r.name),
+    refresh = () => {
+      const single = rows.length < 2;
+      box.classList.toggle('single', single);
+      if (!rows.includes(target)) target = rows.find(r => r.main) || rows[0] || null;
+      for (const r of rows) {
+        r.nameText.textContent = r.name;
+        r.nameButton.setAttribute('aria-label', '項目名「' + r.name + '」を変える');
+        r.input.setAttribute('aria-label', r.name);
+        r.input.placeholder = r.main ? linkedHint : ' ';
+        r.input.inputMode = /質問|答え|合言葉/.test(r.name) ? 'text' : INPUT_MODES.pw;
+        r.grip.hidden = r.remove.hidden = single;
+      }
+      generator.hidden = !target;
+      generator.querySelector('#gen').textContent =
+        single || !target ? '作って入れる' : '「' + shortName(target.name) + '」に作って入れる';
+    },
+    addRow = (name, value, main) => {
+      const id = main ? 'p' : 'p' + (++count + 1),
+        input = el('input', {
+          id,
+          value,
+          class: 'mono',
+          autocomplete: 'off',
+          autocapitalize: 'off',
+          spellcheck: false,
+          onfocus: () => {
+            target = row;
+            refresh();
+          },
+        }),
+        nameText = el('b', {}),
+        row = {
+          name,
+          main,
+          input,
+          nameText,
+          grip: el(
+            'button',
+            { type: 'button', class: 'grip', 'aria-label': '並べ替え。上下の矢印キーでも動かせます' },
+            lineIcon('grip', 22),
+          ),
+          nameButton: el(
+            'button',
+            { type: 'button', class: 'snm', onclick: () => rename(row) },
+            nameText,
+            lineIcon('edit', 16),
+          ),
+          remove: el('button', { type: 'button', class: 'srm del', onclick: () => remove(row) }, '消す'),
+        };
+      row.li = el(
+        'div',
+        { class: 'srow' },
+        el('div', { class: 'shd' }, row.grip, row.nameButton, row.remove),
+        withClearButton(input, { canRestore: true, what: name }),
+      );
+      row.grip.onkeydown = e => {
+        const step = { ArrowUp: -1, ArrowDown: 1 }[e.key],
+          from = rows.indexOf(row);
+        if (!step || !rows[from + step]) return;
+        e.preventDefault();
+        moveRow(from, from + step);
+        row.grip.focus();
+      };
+      enableRowDrag(row.grip, row.li, box, moveRow);
+      rows.push(row);
+      box.append(row.li);
+      return row;
+    },
+    moveRow = (from, to) => {
+      rows.splice(to, 0, ...rows.splice(from, 1));
+      box.append(...rows.map(r => r.li));
+      dirty = true;
+    },
+    rename = async row => {
+      const name = await chooseSecretName(row.name, names(row));
+      if (!name || !session || name == row.name) return;
+      row.name = name;
+      dirty = true;
+      refresh();
+    },
+    remove = async row => {
+      if (
+        row.input.value &&
+        !(await confirmYes('「' + row.name + '」を消しますか？', '保存するまでは、元に戻せます。'))
+      )
+        return;
+      if (!session) return;
+      rows.splice(rows.indexOf(row), 1);
+      row.li.remove();
+      dirty = true;
+      refresh();
+    },
+    generator = passwordGenerator(password => {
+      if (!target) return;
+      target.input.value = password;
+      target.input.dispatchEvent(new Event('input', { bubbles: true }));
+    }),
+    addButton = el(
+      'button',
+      {
+        type: 'button',
+        id: 'xadd',
+        onclick: () => {
+          const main = !rows.some(r => r.main),
+            row = addRow(nextSecretName(names()), '', main);
+          target = row;
+          refresh();
+          row.input.focus({ preventScroll: true });
+          row.li.scrollIntoView({ block: 'nearest' });
+        },
+      },
+      lineIcon('plus', 20),
+      'パスワードを追加',
+    );
+  for (const s of secretsOf(item || {})) addRow(s.n, s.v, !!s.main);
+  if (!rows.length) addRow('パスワード', '', true);
+  refresh();
+  return {
+    box: el(
+      'section',
+      { class: 'sbox' },
+      el('p', { class: 'lbt' }, 'パスワード'),
+      box,
+      addButton,
+      mutedText('暗証番号やカード番号も入れられます。項目名を押すと、名前を変えられます。'),
+      generator,
+    ),
+    value: () => secretFieldsFrom(rows.map(r => ({ n: r.name, v: r.input.value, main: r.main }))),
+    /* 連携先のパスワードが使われるときに、薄く出す文 */
+    setLinkedHint: text => {
+      linkedHint = text;
+      refresh();
+    },
+  };
+}
+/**
+ * つまみを持って、上下にだけ動かす。ほかの行は、通り過ぎたら場所を空ける。
+ * 並びを本当に入れ替えるのは、指を離したとき
+ * @param move (元の番号, 新しい番号) で並べ替える関数
+ */
+function enableRowDrag(grip, li, box, move) {
+  let drag = null;
+  const place = () => {
+      const d = drag,
+        dy = d.y - d.y0 + scroller.scrollTop - d.scroll0,
+        /* 上下の端では、少しだけ行き過ぎて止まる */
+        top = Math.max(d.min - 10, Math.min(d.max + 10, dy));
+      li.style.transform = `translateY(${top}px)`;
+      const middle = d.tops[d.from] + top + d.heights[d.from] / 2;
+      let to = d.from;
+      d.tops.forEach((t, i) => {
+        const half = t + d.heights[i] / 2;
+        if (i < d.from && middle < half + 4) to = Math.min(to, i);
+        if (i > d.from && middle > half - 4) to = Math.max(to, i);
+      });
+      if (to == d.to) return;
+      d.to = to;
+      tick();
+      d.list.forEach((e, i) => {
+        if (e == li) return;
+        const up = i > d.from && i <= to,
+          down = i < d.from && i >= to;
+        e.style.transform = up || down ? `translateY(${(up ? -1 : 1) * d.step}px)` : '';
+      });
+    },
+    step = now => {
+      const d = drag;
+      if (!d) return;
+      if (!li.isConnected || !session) return finish(false);
+      const dt = Math.min(32, now - d.last) / 1000,
+        { speed } = edgeScrollSpeed(d.y);
+      d.last = now;
+      /* 端の行まで来ていたら、それ以上は流さない */
+      const atEnd = speed < 0 ? d.to == 0 : d.to == d.list.length - 1;
+      if (speed && d.moved && !atEnd && speed * (d.y - d.y0) > 0) {
+        scroller.scrollTop += speed * dt;
+        place();
+      }
+      d.id = requestAnimationFrame(step);
+    },
+    finish = ok => {
+      const d = drag;
+      if (!d) return;
+      drag = null;
+      cancelAnimationFrame(d.id);
+      setTimeout(() => (dragSelect.active = false));
+      box.classList.remove('sorting');
+      li.classList.remove('held');
+      const before = li.getBoundingClientRect().top;
+      for (const e of d.list) e.style.transform = '';
+      if (ok && d.to != d.from) move(d.from, d.to);
+      const after = li.getBoundingClientRect().top;
+      if (canAnimate() && Math.abs(before - after) > 1)
+        li.animate([{ transform: `translateY(${before - after}px)` }, { transform: 'none' }], {
+          duration: 200,
+          easing: SLIDE_EASE,
+        });
+    };
+  grip.onpointerdown = e => {
+    if (e.button || drag || pressBlocked) return;
+    e.preventDefault();
+    document.activeElement?.blur?.();
+    const list = [...box.children],
+      rects = list.map(x => x.getBoundingClientRect()),
+      from = list.indexOf(li),
+      gap = rects.length > 1 ? rects[1].top - rects[0].bottom : 0;
+    try {
+      grip.setPointerCapture(e.pointerId);
+    } catch {}
+    drag = {
+      list,
+      from,
+      to: from,
+      y: e.clientY,
+      y0: e.clientY,
+      scroll0: scroller.scrollTop,
+      tops: rects.map(r => r.top),
+      heights: rects.map(r => r.height),
+      step: rects[from].height + gap,
+      min: rects[0].top - rects[from].top,
+      max: rects.at(-1).bottom - rects[from].bottom,
+      last: performance.now(),
+    };
+    dragSelect.active = true;
+    box.classList.add('sorting');
+    li.classList.add('held');
+    drag.id = requestAnimationFrame(step);
+  };
+  grip.onpointermove = e => {
+    if (!drag) return;
+    drag.y = e.clientY;
+    if (Math.abs(drag.y - drag.y0) > 3) drag.moved = true;
+    place();
+  };
+  grip.onpointerup = () => finish(true);
+  grip.onpointercancel = () => finish(false);
 }
 
 /* ===== 14-drafts.js ===== */
@@ -8416,6 +8909,9 @@ async function loadAllDrafts() {
     b = await loadDraft('-edit');
   importDraft = typeof d?.text == 'string' ? d : null;
   bulkDraft = Array.isArray(b?.cards) ? b : null;
+  /* 第54版の下書きにある、暗証番号などの行を今の形に直す */
+  for (const c of [...(importDraft?.cards || []), ...(bulkDraft?.cards || [])])
+    for (const l of c.lines || []) if (OLD_SECRETS[l.k]) Object.assign(l, { n: OLD_SECRETS[l.k], k: 'sec' });
   for (const c of bulkDraft?.cards || [])
     if (c.f) {
       const a = JSON.parse(c.f);
@@ -8424,19 +8920,46 @@ async function loadAllDrafts() {
         a.splice(1, 0, '');
         c.f = JSON.stringify(a);
       }
+      /* 第54版は、番号を「pin:1234」の形で後ろに付けていた */
+      const tail = a.slice(BASE_KEYS.length + 1);
+      if (typeof tail[0] == 'string') {
+        const old = Object.fromEntries(
+          tail.map(t => [t.slice(0, t.indexOf(':')), t.slice(t.indexOf(':') + 1)]),
+        );
+        c.f = JSON.stringify([
+          ...a.slice(0, BASE_KEYS.length + 1),
+          secretFields(readSecrets({ ...old, pw: a[BASE_KEYS.indexOf('pw')] })),
+        ]);
+      }
     }
 }
 
 /* ===== 15-cards.js ===== */
 /* まとめて編集: 登録済みのものをカードに直す */
 const BASE_KEYS = ['name', 'yomi', 'uname', 'user', 'lid', 'mail', 'tel', 'pw', 'url', 'memo'],
-  FIELD_KEYS = [...BASE_KEYS.slice(0, 8), ...EXTRA_KEYS, 'url', 'memo'],
+  FIELD_KEYS = [...BASE_KEYS.slice(0, 8), 'sec', 'url', 'memo'],
+  secretFields = x => Object.fromEntries(['pwn', 'more', 'pwi'].filter(k => x[k]).map(k => [k, x[k]])),
   /* 前の版の下書きと比べられるよう、足した項目は、入っているときだけ後ろに付ける */
   fieldsSignature = x =>
-    JSON.stringify([...[...BASE_KEYS, 'folder'].map(k => x[k]), ...extrasOf(x).map(k => k + ':' + x[k])]);
+    JSON.stringify([
+      ...[...BASE_KEYS, 'folder'].map(k => x[k]),
+      ...(x.pwn || x.more ? [secretFields(x)] : []),
+    ]);
 const itemToCard = x => {
   const c = createCard(x.folder);
-  c.lines = FIELD_KEYS.filter(k => x[k]).map(k => ({ k, v: x[k], raw: x[k], set: 1 }));
+  c.lines = BASE_KEYS.flatMap(k =>
+    k == 'pw'
+      ? secretsOf(x).map(({ n, v, main }) => ({
+          k: main ? 'pw' : 'sec',
+          v,
+          raw: v,
+          set: 1,
+          ...(main && n == MAIN_SECRET ? {} : { n }),
+        }))
+      : x[k]
+        ? [{ k, v: x[k], raw: x[k], set: 1 }]
+        : [],
+  );
   c.id = x.id;
   c.up = x.up;
   c.links = x.links || '';
@@ -8524,6 +9047,8 @@ function lineBaseValue(line) {
 function setLineKind(line, kind) {
   const isMemoLabel = line.lab && parseLabel(line.raw, false)?.[0] == 'memo';
   line.k = kind;
+  /* 1つ目のパスワードにしたら、「パスワード2」のような番号の名前は外す */
+  if (kind == 'pw' && /^パスワード\d*$/.test(line.n || '')) delete line.n;
   line.v = fitValue(kind, (kind != 'memo' && kind != 'skip') || isMemoLabel ? lineBaseValue(line) : line.raw);
   line.set = 1;
 }
@@ -8626,7 +9151,7 @@ function evaluateImportCard(e, card, names, contents) {
 function entryToItem(e, up, id = crypto.randomUUID(), links = '') {
   const x = { id };
   for (const k of BASE_KEYS) x[k] = e[k];
-  for (const k of extrasOf(e)) x[k] = e[k];
+  Object.assign(x, secretFields(e));
   return { ...x, folder: e.folder, links, up };
 }
 /* まとめて編集の内容を、保存する形に直す */
@@ -8896,6 +9421,7 @@ function showImport() {
 
 /* ===== 17-editor-cards.js ===== */
 /* カード1件の表示 */
+const lineName = (card, line) => secretLineNames(card).get(line) || KIND_NAMES[line.k];
 /* 文字を直している行 */
 function lineEditor(ed, cardIndex, lineIndex) {
   const card = ed.draft.cards[cardIndex],
@@ -8947,7 +9473,7 @@ function lineEditor(ed, cardIndex, lineIndex) {
   return el(
     'div',
     { class: 'edl k-' + line.k },
-    el('i', {}, KIND_NAMES[line.k]),
+    el('i', {}, lineName(card, line)),
     withClearButton(input, { canRestore: true }),
   );
 }
@@ -8983,7 +9509,7 @@ function lineRow(ed, cardIndex, lineIndex) {
         renderEditor(ed);
       },
     },
-    el('i', {}, KIND_NAMES[line.k]),
+    el('i', {}, lineName(ed.draft.cards[cardIndex], line)),
     el('span', {}, line.v),
   );
 }
@@ -9101,9 +9627,7 @@ function cardHead(ed, card, entry) {
     ...(ed.isBulk ? [] : [include]),
     ...(card.fp ? [el('i', { class: 'fic', 'aria-hidden': 'true' }, folderIcon())] : []),
     el('b', {}, entry.name),
-    ...(card.fp
-      ? []
-      : [el('small', { class: 'yo' }, entry.yomi || predictYomi(entry.name).y || 'よみがななし')]),
+    el('small', { class: 'yo' }, entry.yomi || predictYomi(entry.name).y || 'よみがななし'),
     ...(ed.isBulk && entry.ch
       ? [el('small', { class: 'tagc' }, card.del ? '削除' : card.id ? '変更あり' : '新しい1件')]
       : []),
@@ -9117,10 +9641,14 @@ function isCardShown(ed, cardIndex, entry, words) {
   if (active.includes(cardIndex)) return true;
   if (ed.viewFilter == 'w' && !entry.warn.length) return false;
   if (ed.viewFilter == 'c' && !entry.ch) return false;
-  if (ed.viewFilter == 'y' && (card.fp || entry.yomi || predictYomi(entry.name).ok)) return false;
+  if (ed.viewFilter == 'y' && (entry.yomi || predictYomi(entry.name).ok)) return false;
   return (
     !words ||
-    normalizeText([...FIELD_KEYS, 'folder'].map(k => entry[k]).join(' ')).includes(words) ||
+    normalizeText(
+      [...[...BASE_KEYS, 'folder'].map(k => entry[k]), ...secretsOf(entry).flatMap(s => [s.n, s.v])].join(
+        ' ',
+      ),
+    ).includes(words) ||
     matchesQuery(entry, ed.filterText)
   );
 }
@@ -9183,7 +9711,7 @@ function renderCard(ed, cardIndex, entry, words) {
 /* 「整える」と「まとめて編集」で共通の、カードの編集。状態と、元に戻す・やり直す
    ed は編集中の1画面分の状態。17-editor-*.js の関数は、これを受け取って読み書きする */
 const EDITOR_HISTORY_LIMIT = 100,
-  SINGLE_USE = kind => kind != 'memo' && kind != 'skip';
+  SINGLE_USE = kind => kind != 'memo' && kind != 'skip' && kind != 'sec';
 function createEditor(isBulk) {
   const draft = isBulk ? bulkDraft : importDraft,
     history = editorHistories.get(draft) || { past: [], next: [] };
@@ -9195,8 +9723,6 @@ function createEditor(isBulk) {
     /* 選んでいる行と、文字を直している行。[カードの番号, 行の番号] */
     selected: null,
     editing: null,
-    /* 種類のボタンに、暗証番号やカード番号なども出しているか */
-    showsExtraKinds: false,
     /* 項目を足しているカードの番号 */
     addingTo: null,
     /* 位置を保つ目印にするカードの番号 */
@@ -9424,25 +9950,6 @@ const panelHead = (ed, title, close) =>
     ...(title ? [el('b', {}, title), ...undoButtons(ed)] : [...undoButtons(ed), el('b', {})]),
     close,
   );
-/* ふだん使わない種類は畳んでおく。全部並べると、パネルが大きくなって選んだ行が隠れる */
-const moreKindsButton = ed =>
-  keepFocus(
-    el(
-      'button',
-      {
-        type: 'button',
-        id: 'kmore',
-        onclick: () => {
-          ed.showsExtraKinds = true;
-          const box = $('kmore').parentElement;
-          if (ed.addingTo == null) return renderEditor(ed);
-          for (const b of box.querySelectorAll('[hidden]')) b.hidden = false;
-          $('kmore').remove();
-        },
-      },
-      'ほかの種類',
-    ),
-  );
 /* 項目を足すとき */
 function addPanel(ed) {
   const { kinds, pickKind, add } = ed.addForm,
@@ -9459,14 +9966,12 @@ function addPanel(ed) {
               type: 'button',
               class: k == first ? 'main' : '',
               'data-k': k,
-              hidden: !ed.showsExtraKinds && EXTRA_KEYS.includes(k),
               onclick: () => pickKind(k),
             },
             KIND_NAMES[k],
           ),
         ),
       ),
-      ...(ed.showsExtraKinds || !kinds.some(k => EXTRA_KEYS.includes(k)) ? [] : [moreKindsButton(ed)]),
     ),
     el(
       'div',
@@ -9577,7 +10082,8 @@ function joinWithAbove(ed, cardIndex) {
   applyEdit(ed, '上の1件とつなげる', () => {
     const joinedAt = above.lines.length;
     for (const line of card.lines)
-      if (SINGLE_USE(line.k) && above.lines.some(x => x.k == line.k)) setLineKind(line, 'memo');
+      if (SINGLE_USE(line.k) && above.lines.some(x => x.k == line.k))
+        setLineKind(line, line.k == 'pw' ? 'sec' : 'memo');
     above.lines.push(...card.lines);
     card.lines = [];
     resetChecks(above);
@@ -9609,6 +10115,20 @@ function copyShape(ed, card, others) {
     toast(others.length + '件に同じ並びを使いました。手で直したものは変えていません。');
   });
 }
+async function renameSecretLine(ed, card, line) {
+  const names = secretLineNames(card),
+    current = names.get(line),
+    name = await chooseSecretName(
+      current,
+      [...names].filter(([l]) => l != line).map(([, n]) => n),
+    );
+  if (!name || !session || name == current || !card.lines.includes(line)) return;
+  applyEdit(ed, '項目名の変更', () => {
+    line.n = name;
+    line.hand = 1;
+    resetChecks(card);
+  });
+}
 /* 行を選んだとき: 種類の変更、分割、つなげる */
 function kindPanel(ed, close) {
   const [cardIndex, lineIndex] = ed.selected,
@@ -9625,8 +10145,7 @@ function kindPanel(ed, close) {
       panelHead(ed, '', close),
       el('button', { id: 'aed', onclick: startEditing }, KIND_NAMES[line.k] + 'を直す'),
     ];
-  const showsExtras = ed.showsExtraKinds || EXTRA_KEYS.includes(line.k),
-    parts = partsOfLine(line.v),
+  const parts = partsOfLine(line.v),
     sameShape = sameShapeCards(ed, card),
     kindButton = k => {
       const isUsed = SINGLE_USE(k) && card.lines.some(x => x.k == k);
@@ -9642,16 +10161,14 @@ function kindPanel(ed, close) {
     };
   return [
     panelHead(ed, '', close),
-    el(
-      'div',
-      { class: 'kinds' },
-      ...[...FIELD_KEYS, 'skip'].filter(k => showsExtras || !EXTRA_KEYS.includes(k)).map(kindButton),
-      ...(showsExtras ? [] : [moreKindsButton(ed)]),
-    ),
+    el('div', { class: 'kinds' }, ...[...FIELD_KEYS, 'skip'].map(kindButton)),
     el(
       'div',
       { class: 'acts' },
       el('button', { id: 'aed', onclick: startEditing }, '文字を直す'),
+      ...(line.k == 'pw' || line.k == 'sec'
+        ? [el('button', { id: 'anm', onclick: () => renameSecretLine(ed, card, line) }, '項目名を変える')]
+        : []),
       ...(lineIndex ? [el('button', { id: 'acut', onclick: () => cutHere(ed) }, 'ここから別の1件')] : []),
       ...(!lineIndex && cardIndex && !ed.isBulk
         ? [el('button', { id: 'ajoin', onclick: () => joinWithAbove(ed, cardIndex) }, '上の1件とつなげる')]
@@ -10258,38 +10775,33 @@ function showHelp() {
         ],
       ),
       h(
-        '暗証番号やカード番号も入れる',
-        '1件に、パスワードのほかの番号も一緒に入れられます。MicrosoftのPINや、クレジットカードに使います。',
+        'パスワードをいくつも入れる',
+        '1件に、パスワードをいくつでも入れられます。MicrosoftのPINや、クレジットカードの番号に使います。',
         [
           [
-            '追加や編集の画面で「暗証番号・カード番号などを足す」を押します。',
-            mk(bt('暗証番号・カード番号などを足す')),
+            '追加や編集の画面で「パスワードを追加」を押すと、「パスワード2」ができます。',
+            mk(bt('パスワードを追加')),
           ],
           [
-            '足したいものを選びます。',
-            menu(
-              [
-                ['暗証番号（PIN）', 'key'],
-                ['カード番号', 'card'],
-                ['カードの有効期限', 'card'],
-                ['カードのセキュリティコード', 'card'],
-              ],
-              0,
-            ),
+            '項目名を押すと、名前を変えられます。よくある名前は、押すだけで付きます。',
+            two(mk(bt('暗証番号')), bt('カード番号')),
           ],
-          ['出てきた欄に入れて、保存します。', mk(inp('暗証番号（PIN）', '0000'))],
           [
-            '開くと、パスワードと同じように伏せて出ます。押すとコピーできます。',
+            '左のつまみを持って上下に動かすと、順番を変えられます。',
+            mk(el('div', { class: 'gripd' }, lineIcon('grip', 24), '暗証番号')),
+          ],
+          [
+            '開くと、決めた順番で、伏せて出ます。押すとコピーできます。',
             passwordRow('Abcd-1234')[0],
-            secretRow('暗証番号（PIN）', '0000')[0],
+            secretRow('暗証番号', '0000')[0],
           ],
         ],
         '追加を開く',
         () => openInTab('list', 'edit', () => showEditForm()),
         [
-          'ほかに、取引・決済用のパスワード、秘密の質問の答え、復元コードも足せます。',
-          'やめるときは、その欄を空にして保存します。',
-          '同じ種類は、1件に1つずつです。2つ目があるときは、「〇〇（署名用）」のように別の1件にして、同じフォルダに入れると探しやすくなります。',
+          'いらなくなったものは「消す」で消せます。',
+          '一覧の「…」からも、それぞれコピーできます。',
+          'ほかのものと連携しているときに使われるのは、はじめからある「パスワード」です。順番や名前を変えても変わりません。',
         ],
       ),
       h(
@@ -10341,7 +10853,7 @@ function showHelp() {
             mk(line('memo', 'さんぷる')),
           ],
           [
-            '下に出るボタンから、正しい種類を選びます。いらない行は「使わない」を選びます。暗証番号やカード番号は「ほかの種類」を押すと出ます。',
+            '下に出るボタンから、正しい種類を選びます。いらない行は「使わない」を選びます。2つ目からのパスワードや暗証番号は「パスワード2」を選び、「項目名を変える」で名前を付けます。',
             el(
               'div',
               { class: 'kinds' },

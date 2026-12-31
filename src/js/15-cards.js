@@ -1,12 +1,28 @@
 /* まとめて編集: 登録済みのものをカードに直す */
 const BASE_KEYS = ['name', 'yomi', 'uname', 'user', 'lid', 'mail', 'tel', 'pw', 'url', 'memo'],
-  FIELD_KEYS = [...BASE_KEYS.slice(0, 8), ...EXTRA_KEYS, 'url', 'memo'],
+  FIELD_KEYS = [...BASE_KEYS.slice(0, 8), 'sec', 'url', 'memo'],
+  secretFields = x => Object.fromEntries(['pwn', 'more', 'pwi'].filter(k => x[k]).map(k => [k, x[k]])),
   /* 前の版の下書きと比べられるよう、足した項目は、入っているときだけ後ろに付ける */
   fieldsSignature = x =>
-    JSON.stringify([...[...BASE_KEYS, 'folder'].map(k => x[k]), ...extrasOf(x).map(k => k + ':' + x[k])]);
+    JSON.stringify([
+      ...[...BASE_KEYS, 'folder'].map(k => x[k]),
+      ...(x.pwn || x.more ? [secretFields(x)] : []),
+    ]);
 const itemToCard = x => {
   const c = createCard(x.folder);
-  c.lines = FIELD_KEYS.filter(k => x[k]).map(k => ({ k, v: x[k], raw: x[k], set: 1 }));
+  c.lines = BASE_KEYS.flatMap(k =>
+    k == 'pw'
+      ? secretsOf(x).map(({ n, v, main }) => ({
+          k: main ? 'pw' : 'sec',
+          v,
+          raw: v,
+          set: 1,
+          ...(main && n == MAIN_SECRET ? {} : { n }),
+        }))
+      : x[k]
+        ? [{ k, v: x[k], raw: x[k], set: 1 }]
+        : [],
+  );
   c.id = x.id;
   c.up = x.up;
   c.links = x.links || '';
@@ -94,6 +110,8 @@ function lineBaseValue(line) {
 function setLineKind(line, kind) {
   const isMemoLabel = line.lab && parseLabel(line.raw, false)?.[0] == 'memo';
   line.k = kind;
+  /* 1つ目のパスワードにしたら、「パスワード2」のような番号の名前は外す */
+  if (kind == 'pw' && /^パスワード\d*$/.test(line.n || '')) delete line.n;
   line.v = fitValue(kind, (kind != 'memo' && kind != 'skip') || isMemoLabel ? lineBaseValue(line) : line.raw);
   line.set = 1;
 }
@@ -196,7 +214,7 @@ function evaluateImportCard(e, card, names, contents) {
 function entryToItem(e, up, id = crypto.randomUUID(), links = '') {
   const x = { id };
   for (const k of BASE_KEYS) x[k] = e[k];
-  for (const k of extrasOf(e)) x[k] = e[k];
+  Object.assign(x, secretFields(e));
   return { ...x, folder: e.folder, links, up };
 }
 /* まとめて編集の内容を、保存する形に直す */

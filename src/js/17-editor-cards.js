@@ -1,4 +1,5 @@
 /* カード1件の表示 */
+const lineName = (card, line) => secretLineNames(card).get(line) || KIND_NAMES[line.k];
 /* 文字を直している行 */
 function lineEditor(ed, cardIndex, lineIndex) {
   const card = ed.draft.cards[cardIndex],
@@ -50,7 +51,7 @@ function lineEditor(ed, cardIndex, lineIndex) {
   return el(
     'div',
     { class: 'edl k-' + line.k },
-    el('i', {}, KIND_NAMES[line.k]),
+    el('i', {}, lineName(card, line)),
     withClearButton(input, { canRestore: true }),
   );
 }
@@ -86,7 +87,7 @@ function lineRow(ed, cardIndex, lineIndex) {
         renderEditor(ed);
       },
     },
-    el('i', {}, KIND_NAMES[line.k]),
+    el('i', {}, lineName(ed.draft.cards[cardIndex], line)),
     el('span', {}, line.v),
   );
 }
@@ -204,9 +205,7 @@ function cardHead(ed, card, entry) {
     ...(ed.isBulk ? [] : [include]),
     ...(card.fp ? [el('i', { class: 'fic', 'aria-hidden': 'true' }, folderIcon())] : []),
     el('b', {}, entry.name),
-    ...(card.fp
-      ? []
-      : [el('small', { class: 'yo' }, entry.yomi || predictYomi(entry.name).y || 'よみがななし')]),
+    el('small', { class: 'yo' }, entry.yomi || predictYomi(entry.name).y || 'よみがななし'),
     ...(ed.isBulk && entry.ch
       ? [el('small', { class: 'tagc' }, card.del ? '削除' : card.id ? '変更あり' : '新しい1件')]
       : []),
@@ -220,10 +219,14 @@ function isCardShown(ed, cardIndex, entry, words) {
   if (active.includes(cardIndex)) return true;
   if (ed.viewFilter == 'w' && !entry.warn.length) return false;
   if (ed.viewFilter == 'c' && !entry.ch) return false;
-  if (ed.viewFilter == 'y' && (card.fp || entry.yomi || predictYomi(entry.name).ok)) return false;
+  if (ed.viewFilter == 'y' && (entry.yomi || predictYomi(entry.name).ok)) return false;
   return (
     !words ||
-    normalizeText([...FIELD_KEYS, 'folder'].map(k => entry[k]).join(' ')).includes(words) ||
+    normalizeText(
+      [...[...BASE_KEYS, 'folder'].map(k => entry[k]), ...secretsOf(entry).flatMap(s => [s.n, s.v])].join(
+        ' ',
+      ),
+    ).includes(words) ||
     matchesQuery(entry, ed.filterText)
   );
 }

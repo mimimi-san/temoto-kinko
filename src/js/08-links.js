@@ -120,4 +120,11 @@ const LINK_FIELDS = {
     pw: 'パスワード',
   },
   sameAsLinked = x => Object.keys(LINK_FIELDS).filter(k => x[k] && linkedAccounts(x).some(y => y[k] == x[k])),
-  clearSameAsLinked = x => ({ ...x, ...Object.fromEntries(sameAsLinked(x).map(k => [k, ''])) });
+  clearSameAsLinked = x => {
+    const cleared = { ...x, ...Object.fromEntries(sameAsLinked(x).map(k => [k, ''])) };
+    if (!cleared.pw) {
+      delete cleared.pwn;
+      delete cleared.pwi;
+    }
+    return cleared;
+  };

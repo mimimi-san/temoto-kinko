@@ -11,25 +11,6 @@ const panelHead = (ed, title, close) =>
     ...(title ? [el('b', {}, title), ...undoButtons(ed)] : [...undoButtons(ed), el('b', {})]),
     close,
   );
-/* ふだん使わない種類は畳んでおく。全部並べると、パネルが大きくなって選んだ行が隠れる */
-const moreKindsButton = ed =>
-  keepFocus(
-    el(
-      'button',
-      {
-        type: 'button',
-        id: 'kmore',
-        onclick: () => {
-          ed.showsExtraKinds = true;
-          const box = $('kmore').parentElement;
-          if (ed.addingTo == null) return renderEditor(ed);
-          for (const b of box.querySelectorAll('[hidden]')) b.hidden = false;
-          $('kmore').remove();
-        },
-      },
-      'ほかの種類',
-    ),
-  );
 /* 項目を足すとき */
 function addPanel(ed) {
   const { kinds, pickKind, add } = ed.addForm,
@@ -46,14 +27,12 @@ function addPanel(ed) {
               type: 'button',
               class: k == first ? 'main' : '',
               'data-k': k,
-              hidden: !ed.showsExtraKinds && EXTRA_KEYS.includes(k),
               onclick: () => pickKind(k),
             },
             KIND_NAMES[k],
           ),
         ),
       ),
-      ...(ed.showsExtraKinds || !kinds.some(k => EXTRA_KEYS.includes(k)) ? [] : [moreKindsButton(ed)]),
     ),
     el(
       'div',
@@ -164,7 +143,8 @@ function joinWithAbove(ed, cardIndex) {
   applyEdit(ed, '上の1件とつなげる', () => {
     const joinedAt = above.lines.length;
     for (const line of card.lines)
-      if (SINGLE_USE(line.k) && above.lines.some(x => x.k == line.k)) setLineKind(line, 'memo');
+      if (SINGLE_USE(line.k) && above.lines.some(x => x.k == line.k))
+        setLineKind(line, line.k == 'pw' ? 'sec' : 'memo');
     above.lines.push(...card.lines);
     card.lines = [];
     resetChecks(above);
@@ -196,6 +176,20 @@ function copyShape(ed, card, others) {
     toast(others.length + '件に同じ並びを使いました。手で直したものは変えていません。');
   });
 }
+async function renameSecretLine(ed, card, line) {
+  const names = secretLineNames(card),
+    current = names.get(line),
+    name = await chooseSecretName(
+      current,
+      [...names].filter(([l]) => l != line).map(([, n]) => n),
+    );
+  if (!name || !session || name == current || !card.lines.includes(line)) return;
+  applyEdit(ed, '項目名の変更', () => {
+    line.n = name;
+    line.hand = 1;
+    resetChecks(card);
+  });
+}
 /* 行を選んだとき: 種類の変更、分割、つなげる */
 function kindPanel(ed, close) {
   const [cardIndex, lineIndex] = ed.selected,
@@ -212,8 +206,7 @@ function kindPanel(ed, close) {
       panelHead(ed, '', close),
       el('button', { id: 'aed', onclick: startEditing }, KIND_NAMES[line.k] + 'を直す'),
     ];
-  const showsExtras = ed.showsExtraKinds || EXTRA_KEYS.includes(line.k),
-    parts = partsOfLine(line.v),
+  const parts = partsOfLine(line.v),
     sameShape = sameShapeCards(ed, card),
     kindButton = k => {
       const isUsed = SINGLE_USE(k) && card.lines.some(x => x.k == k);
@@ -229,16 +222,14 @@ function kindPanel(ed, close) {
     };
   return [
     panelHead(ed, '', close),
-    el(
-      'div',
-      { class: 'kinds' },
-      ...[...FIELD_KEYS, 'skip'].filter(k => showsExtras || !EXTRA_KEYS.includes(k)).map(kindButton),
-      ...(showsExtras ? [] : [moreKindsButton(ed)]),
-    ),
+    el('div', { class: 'kinds' }, ...[...FIELD_KEYS, 'skip'].map(kindButton)),
     el(
       'div',
       { class: 'acts' },
       el('button', { id: 'aed', onclick: startEditing }, '文字を直す'),
+      ...(line.k == 'pw' || line.k == 'sec'
+        ? [el('button', { id: 'anm', onclick: () => renameSecretLine(ed, card, line) }, '項目名を変える')]
+        : []),
       ...(lineIndex ? [el('button', { id: 'acut', onclick: () => cutHere(ed) }, 'ここから別の1件')] : []),
       ...(!lineIndex && cardIndex && !ed.isBulk
         ? [el('button', { id: 'ajoin', onclick: () => joinWithAbove(ed, cardIndex) }, '上の1件とつなげる')]
