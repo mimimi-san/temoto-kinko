@@ -177,9 +177,10 @@ function markSelected(rows, selected) {
   }
 }
 const toggleKey = (selected, key) => (selected.has(key) ? selected.delete(key) : selected.add(key));
-/* 全部選んであれば全部外し、そうでなければ全部選ぶ */
+/* 何か選んでいれば全部外し、何も選んでいなければ全部選ぶ */
 function toggleAll(selected, keys) {
-  const isAll = selected.size == keys.length;
+  const hasAny = selected.size > 0;
   selected.clear();
-  if (!isAll) for (const k of keys) selected.add(k);
+  if (!hasAny) for (const k of keys) selected.add(k);
 }
+const toggleAllText = count => (count ? '選択を解除' : 'すべて選択');

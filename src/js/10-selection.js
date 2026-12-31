@@ -72,7 +72,10 @@ function showSelection(folder) {
         id: 'sdel',
         class: 'del',
         onclick: guard(async () => {
-          if (await deleteSelection(selection().folders, selection().ids)) showList();
+          const done = await deleteSelection(selection().folders, selection().ids);
+          if (!done) return;
+          showList();
+          reportChange(done);
         }),
       },
       '削除',
@@ -81,7 +84,7 @@ function showSelection(folder) {
       const count = selectedKeys.size;
       markSelected(rows, selectedKeys);
       $('ttl').textContent = count ? count + '個を選択中' : '選択';
-      allButton.textContent = count == keys.length ? '全部外す' : '全部選ぶ';
+      allButton.textContent = toggleAllText(count);
       moveButton.disabled = deleteButton.disabled = !count;
       linkButton.disabled = !selection().ids.length;
     };
@@ -139,9 +142,9 @@ async function linkSelection(itemIds) {
   );
   markChanged();
   showList();
-  toast(ids.size + '件に連携を設定しました');
+  reportChange(ids.size + '件に連携を設定しました', { marked: itemIds.map(id => 'i:' + id) });
 }
-/* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら true */
+/* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら、知らせる文を返す */
 async function deleteSelection(folderPaths, itemIds) {
   const ids = new Set([
       ...itemIds,
@@ -158,7 +161,7 @@ async function deleteSelection(folderPaths, itemIds) {
     )) ||
     !session
   )
-    return false;
+    return '';
   await commit(
     items.filter(x => !ids.has(x.id)),
     {
@@ -167,8 +170,9 @@ async function deleteSelection(folderPaths, itemIds) {
     },
   );
   markChanged();
-  toast('削除しました');
-  return true;
+  return folderPaths.length
+    ? 'フォルダ' + folderPaths.length + '個を中身ごと削除しました'
+    : ids.size + '件を削除しました';
 }
 /* 移動先を選んで移す。source は今の場所 */
 async function showMovePicker(folderPaths, itemIds, source) {
@@ -283,7 +287,7 @@ async function planFolderMoves(folderPaths, destination, itemCount) {
   }
   return moves;
 }
-async function moveSelection(folderPaths, itemIds, destination, source, { label, done } = {}) {
+async function moveSelection(folderPaths, itemIds, destination, source, { isNewFolder = false } = {}) {
   const up = Date.now(),
     moves = await planFolderMoves(folderPaths, destination, itemIds.length);
   if (!moves) return;
@@ -318,13 +322,16 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
   const movingSet = new Set(moving),
     target = { items: items.filter(x => !movingSet.has(x)), overwritten: [], reserved: planned },
     clashState = { skip: planned.length + moves.size > 1 ? 'これは移動しない' : '' };
+  const movedKeys = [...moves.values()].map(path => 'f:' + path);
   let moved = 0;
   for (let i = 0; i < planned.length; i++) {
     const remaining = () => countClashes(planned.slice(i + 1), target),
       result = await placeItem(target, planned[i], clashState, remaining);
     if (!result) return;
-    if (result == 'placed') moved++;
-    else addPlaced(target, moving[i]);
+    if (result == 'placed') {
+      moved++;
+      if (movedIds.has(planned[i].id)) movedKeys.push('i:' + planned[i].id);
+    } else addPlaced(target, moving[i]);
   }
   if (!moved && !moves.size) {
     showList(source || null);
@@ -334,13 +341,13 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
   const isSingle = moved + moves.size == 1,
     singleName = moving[0]?.name || leafName([...moves.keys()][0] || '');
   await commit(target.items, {
-    label:
-      label ||
-      (isSingle
+    label: isNewFolder
+      ? 'フォルダ「' + destination + '」の作成'
+      : isSingle
         ? '「' + singleName + '」の移動'
         : folderPaths.length
           ? 'フォルダを含む移動'
-          : moved + '件の移動'),
+          : moved + '件の移動',
     folders,
     trash: [
       ...target.overwritten,
@@ -349,5 +356,21 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
   });
   markChanged();
   showList(source || null);
-  toast(done || (destination ? '「' + destination + '」' : '一覧（フォルダなし）') + 'に移動しました');
+  const [onlyKey] = movedKeys,
+    { folders: movedFolders, ids: movedItems } = splitKeys([onlyKey]),
+    what =
+      movedKeys.length == 1
+        ? '「' +
+          shortName(movedFolders.length ? leafName(movedFolders[0]) : itemById(movedItems[0]).name) +
+          '」'
+        : movedKeys.length + '個';
+  if (isNewFolder)
+    reportChange('フォルダ' + placeQuoted(destination) + 'を作って、' + movedKeys.length + '個を入れました', {
+      action: showPlaceAction('フォルダを開く', destination, movedKeys),
+      marked: ['f:' + destination],
+    });
+  else
+    reportChange(what + 'を' + placeQuoted(destination) + 'に移動しました', {
+      action: showPlaceAction('移動先を表示', destination, movedKeys),
+    });
 }

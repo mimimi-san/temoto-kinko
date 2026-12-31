@@ -305,10 +305,7 @@ const dropOn = (targetKey, keys, folder) =>
     if (targetKey[0] == 'f') return moveSelection(folders, ids, targetKey.slice(2), folder);
     const path = await askNewFolder(folder, keys.length + 1);
     if (!path || !session) return;
-    await moveSelection(folders, [...ids, targetKey.slice(2)], path, folder, {
-      label: 'フォルダ「' + path + '」の作成',
-      done: 'フォルダ「' + leafName(path) + '」を作って、' + (keys.length + 1) + '個を入れました',
-    });
+    await moveSelection(folders, [...ids, targetKey.slice(2)], path, folder, { isNewFolder: true });
   })();
 /* 新しいフォルダの名前を聞く。空のままなら「名称未設定フォルダ」にする */
 async function askNewFolder(folder, count) {

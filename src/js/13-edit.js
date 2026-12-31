@@ -250,6 +250,15 @@ function showEditForm(item) {
       assertNoNameClash(next);
       await commit(next, { label: '「' + entry.name + '」の' + (item ? '変更' : '追加') });
       markChanged();
+      /* 新しく作ったら、それがある場所の一覧に戻って示す */
+      if (!item) {
+        query = '';
+        showList(path || null);
+        return reportChange('「' + shortName(entry.name) + '」を' + placeQuoted(path) + 'に追加しました', {
+          action: { id: 'sgo', label: '開く', go: () => showDetail(entry.id) },
+          marked: ['i:' + entry.id],
+        });
+      }
       if (!query && path != (currentFolder || '')) currentFolder = path || null;
       showDetail(entry.id);
       const users = linkUsers(entry).length;

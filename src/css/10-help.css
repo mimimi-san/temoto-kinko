@@ -265,3 +265,7 @@
   border: 0;
   padding: 0;
 }
+/* 図の中では、枠を消さずに出しておく */
+.pic .it.mark::after {
+  animation: none;
+}

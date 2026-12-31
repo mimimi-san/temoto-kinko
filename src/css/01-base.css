@@ -12,6 +12,7 @@
   /* 選んだ印とつまみ。白い印を重ねても見える濃さの黄色 */
   --mark: #a87900;
   /* 選んだ行の地の色 */
+  --mark: light-dark(#d99a00, #f5bd1a);
   --picked: light-dark(#fdf3d4, #44381b);
   --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500' fill='none' stroke='%23fff' stroke-width='2.500'/%3E%3C/svg%3E");
   /* 頭文字の四角と＋。暗い画面では黒と黄色を入れ替える */

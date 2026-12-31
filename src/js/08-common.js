@@ -80,28 +80,6 @@ const askYomiChange = (name, old) => {
     ],
   );
 };
-/* 直前の操作を戻す案内。一覧を押し下げないよう重ねて出し、しばらくすると消える */
-let snackTimer = 0;
-function showUndoSnack() {
-  const h = $('snack'),
-    u = undoStack[undoStack.length - 1],
-    left = u && !u.seen ? 12000 - (Date.now() - u.at) : 0;
-  clearTimeout(snackTimer);
-  document.body.classList.remove('sn');
-  if (left <= 0 || query) {
-    h.hidden = true;
-    h.replaceChildren();
-    return;
-  }
-  u.seen = true;
-  h.replaceChildren(
-    el('span', {}, u.label),
-    el('button', { id: 'uv', onclick: guard(undoVault) }, '元に戻す'),
-  );
-  h.hidden = false;
-  document.body.classList.add('sn');
-  snackTimer = setTimeout(hideSnack, left);
-}
 const folderIcon = () => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24');

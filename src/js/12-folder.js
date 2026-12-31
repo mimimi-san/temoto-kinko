@@ -42,10 +42,13 @@ async function releaseFolder(path) {
       const moved = rebasePath(child, path, parent);
       if (!folderMap.get(child).url && !folderMap.has(moved)) folders.set(moved, { url: lostSite, up });
     }
+  const inside = items.filter(x => isUnder(x.folder, path)).map(x => 'i:' + x.id);
   await commit(next, { label: 'フォルダ「' + path + '」の解除', folders });
   markChanged();
   showList(parent || null);
-  toast('フォルダを解除しました。中身は' + (parent ? '「' + parent + '」' : '一覧') + 'に残っています。');
+  reportChange('フォルダを解除しました。中身は' + placeQuoted(parent) + 'に残っています。', {
+    marked: inside,
+  });
 }
 /**
  * フォルダを作る、または名前・場所・サイトを変える
@@ -83,8 +86,13 @@ async function saveFolder(path, target, url, selectedKeys) {
   });
   markChanged();
   query = '';
-  showList(target);
-  toast('フォルダを保存しました');
+  /* フォルダのある場所に戻って、作ったものを示す。フォルダを開いてから設定を変えたときは、その中に戻る */
+  const isInside = path && currentFolder == path;
+  showList(isInside ? target : parentPath(target) || null);
+  reportChange('フォルダ' + placeQuoted(target) + (path ? 'の設定を変えました' : 'を作りました'), {
+    action: isInside ? undefined : showPlaceAction('フォルダを開く', target, []),
+    marked: isInside ? undefined : ['f:' + target],
+  });
 }
 /* 「入れるものを選ぶ」の並び。作る場所に今あるものだけを出す。選んだものは selectedKeys に入る */
 function contentsChooser(place, selectedKeys) {
@@ -181,9 +189,11 @@ function showFolderForm(path, parent = '') {
     );
   };
   const deleteWithContents = async () => {
-    if (!(await deleteSelection([path], []))) return;
+    const done = await deleteSelection([path], []);
+    if (!done) return;
     currentFolder = parentPath(path) || null;
     backToList();
+    reportChange(done);
   };
   renderPage(
     path ? 'フォルダ設定' : 'フォルダを作る',

@@ -20,6 +20,7 @@ async function saveBulkChanges(ed, result, count) {
     return;
   const total = count.changed + count.deleted,
     change = bulkChange(ed.draft.cards, result);
+  const before = new Set(items);
   await commit(change.items, {
     label: 'まとめて編集（' + total + '件）',
     folders: change.folders,
@@ -30,7 +31,9 @@ async function saveBulkChanges(ed, result, count) {
   saveBulkDraft();
   query = '';
   showList(change.movePath(ed.draft.scope) || null);
-  toast(total + '件の変更を保存しました');
+  reportChange(total + '件の変更を保存しました', {
+    marked: items.filter(x => !before.has(x)).map(x => 'i:' + x.id),
+  });
 }
 /* 取り込みの「追加する」。チェックのないものは下書きに残し、すでに同じものがあるカードは捨てる */
 async function addCheckedCards(ed, entries) {
@@ -41,7 +44,8 @@ async function addCheckedCards(ed, entries) {
     rest = ed.draft.cards.filter((_, i) => !entries[i].on && !entries[i].same);
   /* 貼り付けた文章にはパスワードが入っているので、コピーした内容を消しておく */
   if (importDraft.pasted) navigator.clipboard?.writeText('').catch(() => {});
-  await commit([...items, ...added.map(e => entryToItem(e, up))], {
+  const newItems = added.map(e => entryToItem(e, up));
+  await commit([...items, ...newItems], {
     label: added.length + '件の取り込み',
     undoDraft: draftBefore,
   });
@@ -52,11 +56,12 @@ async function addCheckedCards(ed, entries) {
   query = '';
   view.old = true;
   returnToList(null);
-  toast(
+  reportChange(
     added.length +
       '件を追加しました' +
       (skipped ? '。同じもの' + skipped + '件は省きました' : '') +
       (rest.length ? '。残り' + rest.length + '件は「取り込み」にあります' : ''),
+    { marked: newItems.map(x => 'i:' + x.id) },
   );
 }
 /* 件数の説明と、下の「保存」ボタン（まとめて編集） */

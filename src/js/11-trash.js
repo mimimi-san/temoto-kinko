@@ -22,10 +22,7 @@ async function restoreOne(d) {
       x.folder = picked.path;
     }
   }
-  const res = await restoreEntries([[d, x]], {});
-  if (!res) return;
-  showTrash();
-  toast((x.folder ? '「' + x.folder + '」' : '一覧') + 'に復元しました');
+  if (await restoreEntries([[d, x]], {})) reportRestore([x]);
 }
 /* entries は [控え, 戻す内容] の並び。戻した件数を返す */
 async function restoreEntries(entries, clashState) {
@@ -48,6 +45,21 @@ async function restoreEntries(entries, clashState) {
   });
   markChanged();
   return restored.size;
+}
+/* 復元したものが全部同じ場所なら、そこを開くボタンを出す */
+function reportRestore(restored) {
+  const folders = new Set(restored.map(x => itemById(x.id)?.folder ?? x.folder)),
+    folder = folders.size == 1 ? [...folders][0] : '',
+    keys = restored.map(x => 'i:' + x.id);
+  afterTrash();
+  /* 一覧に戻っていて、そこにあるものなら、開くボタンはいらない */
+  const isHere = view.kind == 'list' && !folder;
+  reportChange(
+    restored.length == 1
+      ? '「' + shortName(restored[0].name) + '」を' + placeQuoted(folder) + 'に戻しました'
+      : restored.length + '件を復元しました',
+    { action: isHere ? undefined : showPlaceAction('戻した場所を表示', folder, keys), marked: keys },
+  );
 }
 /* 完全に消すときは、元に戻す用の控えからも消す */
 async function purgeTrash(ds) {
@@ -93,9 +105,7 @@ async function restoreMany(records) {
     records.map(d => [d, d.x]),
     { skip: 'これは復元しない' },
   );
-  if (!restored) return;
-  afterTrash();
-  toast(restored + '件を復元しました');
+  if (restored) reportRestore(records.map(d => d.x).filter(x => itemById(x.id)));
 }
 /* 1件の行。toggle があれば、押して選べる */
 function trashItemRow(d, toggle) {
@@ -176,7 +186,7 @@ function showTrash(tab = view.tab || 'list') {
         what = count ? count + '件を' : 'すべて';
       markSelected(rows, selectedKeys);
       $('ttl').textContent = count ? count + '件を選択中' : '最近削除した項目';
-      allButton.textContent = count == records.length ? '全部外す' : '全部選ぶ';
+      allButton.textContent = toggleAllText(count);
       restoreButton.textContent = what + '復元';
       purgeButton.textContent = what + '完全に削除';
     };

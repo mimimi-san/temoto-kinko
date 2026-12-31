@@ -177,6 +177,28 @@ p + .crumb {
 .it.hl + .it {
   border-top-color: transparent;
 }
+/* 作ったものや移したものを示す枠。しばらくすると消える */
+.it.mark {
+  position: relative;
+}
+.it.mark::after {
+  content: '';
+  position: absolute;
+  inset: 1px -8px;
+  border: 2px solid var(--mark);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--y) 16%, transparent);
+  pointer-events: none;
+  animation: mark 3s both;
+}
+@keyframes mark {
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 .row:active {
   background: none;
 }

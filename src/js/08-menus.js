@@ -170,7 +170,10 @@ const showFolderMenu = p =>
       icon: 'del',
       danger: 1,
       go: guard(async () => {
-        if (await deleteSelection([p], [])) showList();
+        const done = await deleteSelection([p], []);
+        if (!done) return;
+        showList();
+        reportChange(done);
       }),
     },
   ]);
@@ -193,35 +196,15 @@ const deleteItem = guard(async x => {
   );
   markChanged();
   view.kind == 'list' ? showList() : backToList();
-  toast('削除しました');
+  reportChange('「' + shortName(x.name) + '」を削除しました');
 });
 /* IDをコピーしたら、次に要るパスワードのボタンを画面の下に残す。ほかのアプリに貼って戻ってきても、すぐ押せる */
 async function copyLoginId(name, id, pw) {
   if (!(await copyText(id, 'ID')) || !pw || !session) return;
-  const h = $('snack');
-  clearTimeout(snackTimer);
-  h.replaceChildren(
-    el('span', {}, '次は「' + name + '」のパスワード'),
-    el(
-      'button',
-      {
-        id: 'cpn',
-        onclick: () => {
-          hideSnack();
-          copyText(pw, 'パスワード');
-        },
-      },
-      'コピー',
-    ),
-  );
-  h.hidden = false;
-  document.body.classList.add('sn');
-  snackTimer = setTimeout(hideSnack, 120000);
+  showSnack({
+    text: '次は「' + shortName(name) + '」のパスワード',
+    buttons: [{ id: 'cpn', label: 'コピー', go: () => copyText(pw, 'パスワード') }],
+    ms: 120000,
+  });
 }
-function hideSnack() {
-  clearTimeout(snackTimer);
-  $('snack').hidden = true;
-  document.body.classList.remove('sn');
-}
-
 /* 連携先と全く同じ値が入っている欄。両方にあると、連携先を直してもこちらが古いまま残る */

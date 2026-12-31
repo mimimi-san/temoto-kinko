@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aiZW06UgKfTgfp4/eLs8TbN5bxW8nta/9mCTUJARy2c='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J7HVNqfo35iDMCjQtyryqBqRyzr4GocBYHlcB1/dRhU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -21,6 +21,7 @@
   /* 選んだ印とつまみ。白い印を重ねても見える濃さの黄色 */
   --mark: #a87900;
   /* 選んだ行の地の色 */
+  --mark: light-dark(#d99a00, #f5bd1a);
   --picked: light-dark(#fdf3d4, #44381b);
   --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500' fill='none' stroke='%23fff' stroke-width='2.500'/%3E%3C/svg%3E");
   /* 頭文字の四角と＋。暗い画面では黒と黄色を入れ替える */
@@ -467,28 +468,77 @@ main {
 /* 運んでいる間は、下の行が隠れないように案内を引っこめる */
 #snack {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  left: 10px;
+  right: 10px;
+  bottom: calc(env(safe-area-inset-bottom) + 70px);
   max-width: 560px;
   margin-inline: auto;
   z-index: 4;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   background: var(--k);
   color: #fff7e0;
-  border-radius: 12px;
-  padding: 8px 8px 8px 16px;
-  font-size: 15px;
-  box-shadow: 0 6px 24px #0005;
-  transition: opacity 0.18s;
+  border-radius: 14px;
+  padding: 0 10px 10px 16px;
+  box-shadow: 0 4px 18px #0005;
+  touch-action: none;
+}
+/* つまみ。中の明るい線が、消えるまでの残り時間に合わせて縮む */
+#snack .grab {
+  flex: 0 0 100%;
+  height: 14px;
+  display: grid;
+  place-items: center;
+}
+#snack .grab,
+#snack .left {
+  pointer-events: none;
+}
+#snack .left {
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: #fff7e0;
+  opacity: 0.75;
+  animation: drain linear both;
+}
+@keyframes drain {
+  to {
+    transform: scaleX(0);
+  }
 }
 #snack span {
   flex: 1;
+  overflow-wrap: anywhere;
+}
+#snack .sbtns {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+#snack.tall {
+  padding-left: 10px;
+}
+#snack.tall span {
+  flex: 0 0 100%;
+  padding: 2px 6px 6px;
+}
+#snack.tall .sbtns {
+  flex: 1;
+}
+#snack.tall .sbtns button {
+  flex: 1;
 }
 #snack button {
-  flex: none;
+  padding-inline: 10px;
+  font-size: 15px;
+  white-space: nowrap;
+  background: #46402f;
+  color: #fff7e0;
+}
+#snack .sbtns button:first-child {
   background: var(--y);
   color: var(--k);
 }
@@ -503,7 +553,7 @@ main:has(> .bar) > * {
   flex: none;
 }
 .sn main {
-  padding-bottom: 92px;
+  padding-bottom: calc(var(--snack, 72px) + 20px);
 }
 #sheet {
   z-index: 4;
@@ -631,14 +681,14 @@ body:not(.kb) #app:has(#search) #plus {
 }
 /* 「元に戻す」の案内が出ている間は、その上へよける */
 .sn #plus {
-  bottom: calc(env(safe-area-inset-bottom) + 154px);
+  bottom: calc(env(safe-area-inset-bottom) + 82px + var(--snack, 72px));
 }
 /* 最後の行の「…」が、＋に隠れないようにする */
 main:has(#search) {
   padding-bottom: 92px;
 }
 .sn main:has(#search) {
-  padding-bottom: 168px;
+  padding-bottom: calc(var(--snack, 72px) + 96px);
 }
 .lifting #plus {
   visibility: hidden;
@@ -1042,6 +1092,28 @@ p + .crumb {
 .it.hl,
 .it.hl + .it {
   border-top-color: transparent;
+}
+/* 作ったものや移したものを示す枠。しばらくすると消える */
+.it.mark {
+  position: relative;
+}
+.it.mark::after {
+  content: '';
+  position: absolute;
+  inset: 1px -8px;
+  border: 2px solid var(--mark);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--y) 16%, transparent);
+  pointer-events: none;
+  animation: mark 3s both;
+}
+@keyframes mark {
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 .row:active {
   background: none;
@@ -2053,6 +2125,10 @@ main > .stack > .lk {
   border: 0;
   padding: 0;
 }
+/* 図の中では、枠を消さずに出しておく */
+.pic .it.mark::after {
+  animation: none;
+}
 
 /* ==== 画面の動き ==== */
 .an #plus {
@@ -2167,8 +2243,8 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 50,
-  APP_DATE = '2026年12月30日',
+  APP_VERSION = 51,
+  APP_DATE = '2026年12月31日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
   isVolatile = false;
@@ -2493,7 +2569,8 @@ const textBox = props => {
 async function undoVault() {
   const last = undoStack[undoStack.length - 1];
   if (!last) return;
-  const now = Date.now(),
+  const before = { items: new Set(items), folders: folderMap },
+    now = Date.now(),
     current = new Map(items.map(x => [x.id, JSON.stringify(x)]));
   await commit(
     last.items.map(x => (current.get(x.id) === JSON.stringify(x) ? x : { ...x, up: now })),
@@ -2515,6 +2592,11 @@ async function undoVault() {
   markChanged();
   showList();
   toast('元に戻しました：' + last.label);
+  /* 戻ってきたものを示す */
+  markRows([
+    ...items.filter(x => !before.items.has(x)).map(x => 'i:' + x.id),
+    ...[...folderMap.keys()].filter(p => !before.folders.has(p)).map(p => 'f:' + p),
+  ]);
 }
 /* 中身を差し替える。前からあるものは動かさず、変わったところだけに触る */
 function replaceChanged(box, next) {
@@ -4488,28 +4570,6 @@ const askYomiChange = (name, old) => {
     ],
   );
 };
-/* 直前の操作を戻す案内。一覧を押し下げないよう重ねて出し、しばらくすると消える */
-let snackTimer = 0;
-function showUndoSnack() {
-  const h = $('snack'),
-    u = undoStack[undoStack.length - 1],
-    left = u && !u.seen ? 12000 - (Date.now() - u.at) : 0;
-  clearTimeout(snackTimer);
-  document.body.classList.remove('sn');
-  if (left <= 0 || query) {
-    h.hidden = true;
-    h.replaceChildren();
-    return;
-  }
-  u.seen = true;
-  h.replaceChildren(
-    el('span', {}, u.label),
-    el('button', { id: 'uv', onclick: guard(undoVault) }, '元に戻す'),
-  );
-  h.hidden = false;
-  document.body.classList.add('sn');
-  snackTimer = setTimeout(hideSnack, left);
-}
 const folderIcon = () => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24');
@@ -4765,12 +4825,13 @@ function markSelected(rows, selected) {
   }
 }
 const toggleKey = (selected, key) => (selected.has(key) ? selected.delete(key) : selected.add(key));
-/* 全部選んであれば全部外し、そうでなければ全部選ぶ */
+/* 何か選んでいれば全部外し、何も選んでいなければ全部選ぶ */
 function toggleAll(selected, keys) {
-  const isAll = selected.size == keys.length;
+  const hasAny = selected.size > 0;
   selected.clear();
-  if (!isAll) for (const k of keys) selected.add(k);
+  if (!hasAny) for (const k of keys) selected.add(k);
 }
+const toggleAllText = count => (count ? '選択を解除' : 'すべて選択');
 
 /* ===== 08-findbar.js ===== */
 /**
@@ -5369,10 +5430,7 @@ const dropOn = (targetKey, keys, folder) =>
     if (targetKey[0] == 'f') return moveSelection(folders, ids, targetKey.slice(2), folder);
     const path = await askNewFolder(folder, keys.length + 1);
     if (!path || !session) return;
-    await moveSelection(folders, [...ids, targetKey.slice(2)], path, folder, {
-      label: 'フォルダ「' + path + '」の作成',
-      done: 'フォルダ「' + leafName(path) + '」を作って、' + (keys.length + 1) + '個を入れました',
-    });
+    await moveSelection(folders, [...ids, targetKey.slice(2)], path, folder, { isNewFolder: true });
   })();
 /* 新しいフォルダの名前を聞く。空のままなら「名称未設定フォルダ」にする */
 async function askNewFolder(folder, count) {
@@ -5702,7 +5760,10 @@ const showFolderMenu = p =>
       icon: 'del',
       danger: 1,
       go: guard(async () => {
-        if (await deleteSelection([p], [])) showList();
+        const done = await deleteSelection([p], []);
+        if (!done) return;
+        showList();
+        reportChange(done);
       }),
     },
   ]);
@@ -5725,38 +5786,179 @@ const deleteItem = guard(async x => {
   );
   markChanged();
   view.kind == 'list' ? showList() : backToList();
-  toast('削除しました');
+  reportChange('「' + shortName(x.name) + '」を削除しました');
 });
 /* IDをコピーしたら、次に要るパスワードのボタンを画面の下に残す。ほかのアプリに貼って戻ってきても、すぐ押せる */
 async function copyLoginId(name, id, pw) {
   if (!(await copyText(id, 'ID')) || !pw || !session) return;
-  const h = $('snack');
+  showSnack({
+    text: '次は「' + shortName(name) + '」のパスワード',
+    buttons: [{ id: 'cpn', label: 'コピー', go: () => copyText(pw, 'パスワード') }],
+    ms: 120000,
+  });
+}
+/* 連携先と全く同じ値が入っている欄。両方にあると、連携先を直してもこちらが古いまま残る */
+
+/* ===== 08-snack.js ===== */
+/**
+ * 画面の下に出す案内。操作の結果と、次に押しそうなボタンを出す。
+ * 一覧を押し下げないよう重ねて出し、時間がたつか、下へ払うと消える。上の短い線は残り時間
+ */
+const SNACK_MS = 10000;
+let snackTimer = 0;
+/* buttons は {id, label, go} の並び */
+function showSnack({ text, buttons, ms = SNACK_MS }) {
+  const bar = el('i', { class: 'left' }),
+    box = $('snack');
   clearTimeout(snackTimer);
-  h.replaceChildren(
-    el('span', {}, '次は「' + name + '」のパスワード'),
+  bar.style.animationDuration = ms + 'ms';
+  box.className = buttons.length > 1 ? 'tall' : '';
+  box.style.transform = '';
+  box.replaceChildren(
+    el('div', { class: 'grab', 'aria-hidden': 'true' }, bar),
+    el('span', {}, text),
     el(
-      'button',
-      {
-        id: 'cpn',
-        onclick: () => {
-          hideSnack();
-          copyText(pw, 'パスワード');
-        },
-      },
-      'コピー',
+      'div',
+      { class: 'sbtns' },
+      ...buttons.map(({ id, label, go }) =>
+        el(
+          'button',
+          {
+            id,
+            onclick: () => {
+              hideSnack();
+              go();
+            },
+          },
+          label,
+        ),
+      ),
     ),
   );
-  h.hidden = false;
+  box.hidden = false;
   document.body.classList.add('sn');
-  snackTimer = setTimeout(hideSnack, 120000);
+  /* ＋ボタンと一覧の余白を、案内の高さに合わせる */
+  document.body.style.setProperty('--snack', box.offsetHeight + 'px');
+  snackTimer = setTimeout(hideSnack, ms);
 }
 function hideSnack() {
   clearTimeout(snackTimer);
   $('snack').hidden = true;
+  $('snack').replaceChildren();
   document.body.classList.remove('sn');
 }
-
-/* 連携先と全く同じ値が入っている欄。両方にあると、連携先を直してもこちらが古いまま残る */
+/* 直前の操作の案内。1つの操作につき1回だけ出す */
+function showUndoSnack(evenInSearch = false) {
+  const last = undoStack[undoStack.length - 1],
+    left = last && !last.seen ? SNACK_MS - (Date.now() - last.at) : 0;
+  hideSnack();
+  if (left <= 0 || (query && !evenInSearch)) return false;
+  last.seen = true;
+  showSnack({
+    text: last.text || last.label,
+    buttons: [...(last.action ? [last.action] : []), { id: 'uv', label: '元に戻す', go: guard(undoVault) }],
+    ms: left,
+  });
+  return true;
+}
+/**
+ * 操作の結果を知らせる。画面を作り直したあとに呼ぶ
+ * @param action 「移動先を表示」など、もう1つ出すボタン {id, label, go}
+ * @param marked 枠で示すもののキー
+ */
+function reportChange(text, { action, marked } = {}) {
+  const last = undoStack[undoStack.length - 1];
+  if (last) Object.assign(last, { text, action, seen: false, at: Date.now() });
+  /* 入力の途中の画面では、「元に戻す」などで入力が消えないよう、文だけを出す */
+  if (dirty || !last || !showUndoSnack(true)) toast(text);
+  if (marked) markRows(marked);
+}
+/* 案内の文に入れる名前。長すぎると案内が画面をふさぐので、途中で切る */
+const shortName = s => (s.length > 24 ? s.slice(0, 23) + '…' : s);
+const placeQuoted = path => (path ? '「' + shortName(leafName(path)) + '」' : '一覧');
+/* 「移動先を表示」など、別の場所の一覧を開いて、そこにあるものを枠で示すボタン */
+const showPlaceAction = (label, folder, marked) => ({
+  id: 'sgo',
+  label,
+  go: () => {
+    query = '';
+    if (currentTab != 'list' && tabPages.list?.d) return switchTab('list');
+    showList(folder || null);
+    markRows(marked);
+  },
+});
+/* そのキーのものが、今の一覧のどの行に当たるか。深い所にあれば、それが入っているフォルダの行 */
+function rowKeyOf(key, folder) {
+  if (query) return key;
+  const { folders, ids } = splitKeys([key]),
+    path = folders[0] ?? itemById(ids[0])?.folder;
+  if (path === undefined || !isUnder(path, folder)) return null;
+  if (ids.length ? path == folder : parentPath(path) == folder) return key;
+  if (path == folder) return null;
+  const rest = folder ? path.slice(folder.length + PATH_SEPARATOR.length) : path;
+  return 'f:' + joinPath(folder, rest.split(PATH_SEPARATOR)[0]);
+}
+/* 作ったものや移したものを、しばらく枠で示す。1つも見えていなければ、最初の1つが見える所まで送る */
+function markRows(keys) {
+  if (view.kind != 'list' || !keys.length) return;
+  const wanted = new Set(keys.map(k => rowKeyOf(k, view.f))),
+    rows = [...$('view').querySelectorAll('.row[data-k]')]
+      .filter(e => wanted.has(e.dataset.k))
+      .map(e => e.closest('li')),
+    area = scroller.getBoundingClientRect(),
+    isVisible = li => {
+      const r = li.getBoundingClientRect(),
+        bottom = $('snack').hidden ? area.bottom : $('snack').getBoundingClientRect().top;
+      return r.top >= findBarBottom() && r.bottom <= bottom;
+    };
+  if (!rows.length) return;
+  if (!rows.some(isVisible)) rows[0].scrollIntoView({ block: 'center' });
+  for (const li of rows) {
+    li.classList.remove('hl');
+    li.classList.add('mark');
+  }
+  setTimeout(() => rows.forEach(li => li.classList.remove('mark')), 3000);
+}
+/* 下へ払うと消える */
+{
+  const box = $('snack');
+  let start = null;
+  box.addEventListener(
+    'touchstart',
+    e => {
+      start = e.touches.length == 1 ? { y: e.touches[0].clientY, at: performance.now(), by: 0 } : null;
+    },
+    { passive: true },
+  );
+  box.addEventListener(
+    'touchmove',
+    e => {
+      if (!start) return;
+      if (e.cancelable) e.preventDefault();
+      start.by = Math.max(0, e.touches[0].clientY - start.y);
+      box.style.transform = `translateY(${start.by}px)`;
+    },
+    { passive: false },
+  );
+  const end = e => {
+    if (!start) return;
+    const { by, at } = start,
+      isFlick = by > 14 && by / (performance.now() - at) > 0.4;
+    start = null;
+    /* ボタンの上から払ったときに、押したことにしない */
+    if (by > 8 && e.cancelable) e.preventDefault();
+    box.style.transform = '';
+    if (e.type != 'touchend' || !(by > 36 || isFlick)) return;
+    if (!canAnimate()) return hideSnack();
+    const a = box.animate([{ transform: `translateY(${by}px)` }, { transform: 'translateY(160%)' }], {
+      duration: 180,
+      easing: 'ease-in',
+    });
+    a.finished.then(hideSnack, () => {});
+  };
+  box.addEventListener('touchend', end, { passive: false });
+  box.addEventListener('touchcancel', end);
+}
 
 /* ===== 09-list.js ===== */
 /* 一覧の画面 */
@@ -6048,7 +6250,10 @@ function showSelection(folder) {
         id: 'sdel',
         class: 'del',
         onclick: guard(async () => {
-          if (await deleteSelection(selection().folders, selection().ids)) showList();
+          const done = await deleteSelection(selection().folders, selection().ids);
+          if (!done) return;
+          showList();
+          reportChange(done);
         }),
       },
       '削除',
@@ -6057,7 +6262,7 @@ function showSelection(folder) {
       const count = selectedKeys.size;
       markSelected(rows, selectedKeys);
       $('ttl').textContent = count ? count + '個を選択中' : '選択';
-      allButton.textContent = count == keys.length ? '全部外す' : '全部選ぶ';
+      allButton.textContent = toggleAllText(count);
       moveButton.disabled = deleteButton.disabled = !count;
       linkButton.disabled = !selection().ids.length;
     };
@@ -6115,9 +6320,9 @@ async function linkSelection(itemIds) {
   );
   markChanged();
   showList();
-  toast(ids.size + '件に連携を設定しました');
+  reportChange(ids.size + '件に連携を設定しました', { marked: itemIds.map(id => 'i:' + id) });
 }
-/* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら true */
+/* 選んだものを、フォルダは中身ごと、確かめてから削除する。削除したら、知らせる文を返す */
 async function deleteSelection(folderPaths, itemIds) {
   const ids = new Set([
       ...itemIds,
@@ -6134,7 +6339,7 @@ async function deleteSelection(folderPaths, itemIds) {
     )) ||
     !session
   )
-    return false;
+    return '';
   await commit(
     items.filter(x => !ids.has(x.id)),
     {
@@ -6143,8 +6348,9 @@ async function deleteSelection(folderPaths, itemIds) {
     },
   );
   markChanged();
-  toast('削除しました');
-  return true;
+  return folderPaths.length
+    ? 'フォルダ' + folderPaths.length + '個を中身ごと削除しました'
+    : ids.size + '件を削除しました';
 }
 /* 移動先を選んで移す。source は今の場所 */
 async function showMovePicker(folderPaths, itemIds, source) {
@@ -6259,7 +6465,7 @@ async function planFolderMoves(folderPaths, destination, itemCount) {
   }
   return moves;
 }
-async function moveSelection(folderPaths, itemIds, destination, source, { label, done } = {}) {
+async function moveSelection(folderPaths, itemIds, destination, source, { isNewFolder = false } = {}) {
   const up = Date.now(),
     moves = await planFolderMoves(folderPaths, destination, itemIds.length);
   if (!moves) return;
@@ -6294,13 +6500,16 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
   const movingSet = new Set(moving),
     target = { items: items.filter(x => !movingSet.has(x)), overwritten: [], reserved: planned },
     clashState = { skip: planned.length + moves.size > 1 ? 'これは移動しない' : '' };
+  const movedKeys = [...moves.values()].map(path => 'f:' + path);
   let moved = 0;
   for (let i = 0; i < planned.length; i++) {
     const remaining = () => countClashes(planned.slice(i + 1), target),
       result = await placeItem(target, planned[i], clashState, remaining);
     if (!result) return;
-    if (result == 'placed') moved++;
-    else addPlaced(target, moving[i]);
+    if (result == 'placed') {
+      moved++;
+      if (movedIds.has(planned[i].id)) movedKeys.push('i:' + planned[i].id);
+    } else addPlaced(target, moving[i]);
   }
   if (!moved && !moves.size) {
     showList(source || null);
@@ -6310,13 +6519,13 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
   const isSingle = moved + moves.size == 1,
     singleName = moving[0]?.name || leafName([...moves.keys()][0] || '');
   await commit(target.items, {
-    label:
-      label ||
-      (isSingle
+    label: isNewFolder
+      ? 'フォルダ「' + destination + '」の作成'
+      : isSingle
         ? '「' + singleName + '」の移動'
         : folderPaths.length
           ? 'フォルダを含む移動'
-          : moved + '件の移動'),
+          : moved + '件の移動',
     folders,
     trash: [
       ...target.overwritten,
@@ -6325,7 +6534,23 @@ async function moveSelection(folderPaths, itemIds, destination, source, { label,
   });
   markChanged();
   showList(source || null);
-  toast(done || (destination ? '「' + destination + '」' : '一覧（フォルダなし）') + 'に移動しました');
+  const [onlyKey] = movedKeys,
+    { folders: movedFolders, ids: movedItems } = splitKeys([onlyKey]),
+    what =
+      movedKeys.length == 1
+        ? '「' +
+          shortName(movedFolders.length ? leafName(movedFolders[0]) : itemById(movedItems[0]).name) +
+          '」'
+        : movedKeys.length + '個';
+  if (isNewFolder)
+    reportChange('フォルダ' + placeQuoted(destination) + 'を作って、' + movedKeys.length + '個を入れました', {
+      action: showPlaceAction('フォルダを開く', destination, movedKeys),
+      marked: ['f:' + destination],
+    });
+  else
+    reportChange(what + 'を' + placeQuoted(destination) + 'に移動しました', {
+      action: showPlaceAction('移動先を表示', destination, movedKeys),
+    });
 }
 
 /* ===== 11-trash.js ===== */
@@ -6353,10 +6578,7 @@ async function restoreOne(d) {
       x.folder = picked.path;
     }
   }
-  const res = await restoreEntries([[d, x]], {});
-  if (!res) return;
-  showTrash();
-  toast((x.folder ? '「' + x.folder + '」' : '一覧') + 'に復元しました');
+  if (await restoreEntries([[d, x]], {})) reportRestore([x]);
 }
 /* entries は [控え, 戻す内容] の並び。戻した件数を返す */
 async function restoreEntries(entries, clashState) {
@@ -6379,6 +6601,21 @@ async function restoreEntries(entries, clashState) {
   });
   markChanged();
   return restored.size;
+}
+/* 復元したものが全部同じ場所なら、そこを開くボタンを出す */
+function reportRestore(restored) {
+  const folders = new Set(restored.map(x => itemById(x.id)?.folder ?? x.folder)),
+    folder = folders.size == 1 ? [...folders][0] : '',
+    keys = restored.map(x => 'i:' + x.id);
+  afterTrash();
+  /* 一覧に戻っていて、そこにあるものなら、開くボタンはいらない */
+  const isHere = view.kind == 'list' && !folder;
+  reportChange(
+    restored.length == 1
+      ? '「' + shortName(restored[0].name) + '」を' + placeQuoted(folder) + 'に戻しました'
+      : restored.length + '件を復元しました',
+    { action: isHere ? undefined : showPlaceAction('戻した場所を表示', folder, keys), marked: keys },
+  );
 }
 /* 完全に消すときは、元に戻す用の控えからも消す */
 async function purgeTrash(ds) {
@@ -6424,9 +6661,7 @@ async function restoreMany(records) {
     records.map(d => [d, d.x]),
     { skip: 'これは復元しない' },
   );
-  if (!restored) return;
-  afterTrash();
-  toast(restored + '件を復元しました');
+  if (restored) reportRestore(records.map(d => d.x).filter(x => itemById(x.id)));
 }
 /* 1件の行。toggle があれば、押して選べる */
 function trashItemRow(d, toggle) {
@@ -6507,7 +6742,7 @@ function showTrash(tab = view.tab || 'list') {
         what = count ? count + '件を' : 'すべて';
       markSelected(rows, selectedKeys);
       $('ttl').textContent = count ? count + '件を選択中' : '最近削除した項目';
-      allButton.textContent = count == records.length ? '全部外す' : '全部選ぶ';
+      allButton.textContent = toggleAllText(count);
       restoreButton.textContent = what + '復元';
       purgeButton.textContent = what + '完全に削除';
     };
@@ -6592,10 +6827,13 @@ async function releaseFolder(path) {
       const moved = rebasePath(child, path, parent);
       if (!folderMap.get(child).url && !folderMap.has(moved)) folders.set(moved, { url: lostSite, up });
     }
+  const inside = items.filter(x => isUnder(x.folder, path)).map(x => 'i:' + x.id);
   await commit(next, { label: 'フォルダ「' + path + '」の解除', folders });
   markChanged();
   showList(parent || null);
-  toast('フォルダを解除しました。中身は' + (parent ? '「' + parent + '」' : '一覧') + 'に残っています。');
+  reportChange('フォルダを解除しました。中身は' + placeQuoted(parent) + 'に残っています。', {
+    marked: inside,
+  });
 }
 /**
  * フォルダを作る、または名前・場所・サイトを変える
@@ -6633,8 +6871,13 @@ async function saveFolder(path, target, url, selectedKeys) {
   });
   markChanged();
   query = '';
-  showList(target);
-  toast('フォルダを保存しました');
+  /* フォルダのある場所に戻って、作ったものを示す。フォルダを開いてから設定を変えたときは、その中に戻る */
+  const isInside = path && currentFolder == path;
+  showList(isInside ? target : parentPath(target) || null);
+  reportChange('フォルダ' + placeQuoted(target) + (path ? 'の設定を変えました' : 'を作りました'), {
+    action: isInside ? undefined : showPlaceAction('フォルダを開く', target, []),
+    marked: isInside ? undefined : ['f:' + target],
+  });
 }
 /* 「入れるものを選ぶ」の並び。作る場所に今あるものだけを出す。選んだものは selectedKeys に入る */
 function contentsChooser(place, selectedKeys) {
@@ -6731,9 +6974,11 @@ function showFolderForm(path, parent = '') {
     );
   };
   const deleteWithContents = async () => {
-    if (!(await deleteSelection([path], []))) return;
+    const done = await deleteSelection([path], []);
+    if (!done) return;
     currentFolder = parentPath(path) || null;
     backToList();
+    reportChange(done);
   };
   renderPage(
     path ? 'フォルダ設定' : 'フォルダを作る',
@@ -7207,6 +7452,15 @@ function showEditForm(item) {
       assertNoNameClash(next);
       await commit(next, { label: '「' + entry.name + '」の' + (item ? '変更' : '追加') });
       markChanged();
+      /* 新しく作ったら、それがある場所の一覧に戻って示す */
+      if (!item) {
+        query = '';
+        showList(path || null);
+        return reportChange('「' + shortName(entry.name) + '」を' + placeQuoted(path) + 'に追加しました', {
+          action: { id: 'sgo', label: '開く', go: () => showDetail(entry.id) },
+          marked: ['i:' + entry.id],
+        });
+      }
       if (!query && path != (currentFolder || '')) currentFolder = path || null;
       showDetail(entry.id);
       const users = linkUsers(entry).length;
@@ -8554,6 +8808,7 @@ async function saveBulkChanges(ed, result, count) {
     return;
   const total = count.changed + count.deleted,
     change = bulkChange(ed.draft.cards, result);
+  const before = new Set(items);
   await commit(change.items, {
     label: 'まとめて編集（' + total + '件）',
     folders: change.folders,
@@ -8564,7 +8819,9 @@ async function saveBulkChanges(ed, result, count) {
   saveBulkDraft();
   query = '';
   showList(change.movePath(ed.draft.scope) || null);
-  toast(total + '件の変更を保存しました');
+  reportChange(total + '件の変更を保存しました', {
+    marked: items.filter(x => !before.has(x)).map(x => 'i:' + x.id),
+  });
 }
 /* 取り込みの「追加する」。チェックのないものは下書きに残し、すでに同じものがあるカードは捨てる */
 async function addCheckedCards(ed, entries) {
@@ -8575,7 +8832,8 @@ async function addCheckedCards(ed, entries) {
     rest = ed.draft.cards.filter((_, i) => !entries[i].on && !entries[i].same);
   /* 貼り付けた文章にはパスワードが入っているので、コピーした内容を消しておく */
   if (importDraft.pasted) navigator.clipboard?.writeText('').catch(() => {});
-  await commit([...items, ...added.map(e => entryToItem(e, up))], {
+  const newItems = added.map(e => entryToItem(e, up));
+  await commit([...items, ...newItems], {
     label: added.length + '件の取り込み',
     undoDraft: draftBefore,
   });
@@ -8586,11 +8844,12 @@ async function addCheckedCards(ed, entries) {
   query = '';
   view.old = true;
   returnToList(null);
-  toast(
+  reportChange(
     added.length +
       '件を追加しました' +
       (skipped ? '。同じもの' + skipped + '件は省きました' : '') +
       (rest.length ? '。残り' + rest.length + '件は「取り込み」にあります' : ''),
+    { marked: newItems.map(x => 'i:' + x.id) },
   );
 }
 /* 件数の説明と、下の「保存」ボタン（まとめて編集） */
@@ -8887,7 +9146,7 @@ function showHelp() {
         el('span', {}, el('b', {}, t), el('small', {}, s)),
       ),
     /* 一覧の1行。hit は 'row'（行）か 'more'（…）で、赤枠を付ける場所 */
-    it = (t, s, { folder, hit, checked } = {}) => {
+    it = (t, s, { folder, hit, checked, marked } = {}) => {
       const row = el(
           'div',
           { class: 'row' + (folder ? ' fo' : '') + (checked == null ? '' : ' sl') },
@@ -8899,7 +9158,12 @@ function showHelp() {
         more = el('span', { class: 'mo' }, lineIcon('more'));
       if (checked != null) row.setAttribute('aria-checked', String(checked));
       if (hit == 'more') mk(more);
-      const box = el('div', { class: 'it' }, row, ...(checked == null ? [more] : []));
+      const box = el(
+        'div',
+        { class: 'it' + (marked ? ' mark' : '') },
+        row,
+        ...(checked == null ? [more] : []),
+      );
       return hit == 'row' ? mk(box) : box;
     },
     /* 下から出るメニュー */
@@ -9051,13 +9315,44 @@ function showHelp() {
             two(bt('空にする'), mk(bt('次へ（整える）', 'main'))),
           ],
           [
-            '左に、見分けた結果が出ます。違っている行があれば押します。全部合っていれば、手順7に進みます。',
+            '「整える」の画面に変わり、見分けた結果が1件ずつ枠に入って出ます。左が種類、右がメモの文字です。正しいか、上から見ていきます。',
+            chk('Twitter', true, 'ついったー'),
+            line('name', 'Twitter'),
+            line('user', 'sample_id'),
+            line('pw', 'Abcd-1234'),
+          ],
+          [
+            '違うところがあれば直します。直し方は、すぐ下の「整える画面での直し方」にあります。全部合っていれば、何もしなくて大丈夫です。',
+          ],
+          [
+            '右下の「追加する」を押します。チェックの付いているものだけが入ります。',
+            two(bt('元に戻す'), mk(bt('5件を追加する', 'main'))),
+          ],
+          [
+            '一覧に戻ります。入ったものには、しばらく枠が付きます。これで終わりです。',
+            it('Twitter', 'sample_id', { marked: true }),
+          ],
+        ],
+        '取り込みを開く',
+        () => goTab('imp'),
+        [
+          '決まった書き方にそろえなくても、いろいろな書き方を読み取れます。読み取れる例は、下の「取り込める書き方」にあります。',
+          'チェックを外したものは「取り込み」に残り、あとから続けられます。',
+          '途中でほかの画面に移っても、続きからできます。',
+        ],
+      ),
+      h(
+        '整える画面での直し方',
+        'メモを取り込む途中の「整える」の画面で、見分けが違っていたときに使います。',
+        [
+          [
+            '種類が違うときは、その行を押します。',
             line('name', 'Twitter'),
             line('user', 'sample_id'),
             mk(line('memo', 'さんぷる')),
           ],
           [
-            '下に出るボタンから、正しいものを選びます。',
+            '下に出るボタンから、正しい種類を選びます。いらない行は「使わない」を選びます。',
             el(
               'div',
               { class: 'kinds' },
@@ -9069,14 +9364,36 @@ function showHelp() {
               bt('パスワード'),
             ),
           ],
-          ['「追加する」を押します。', two(bt('元に戻す'), mk(bt('5件を追加する', 'main')))],
+          [
+            '文字が違うときは、行を押してから「文字を直す」を押します。',
+            two(mk(bt('文字を直す')), bt('ここから別の1件')),
+          ],
+          [
+            '2件が1つの枠に入っているときは、2件目の最初の行を押して「ここから別の1件」を押します。',
+            line('pw', 'Abcd-1234'),
+            mk(line('name', 'Google')),
+            two(bt('文字を直す'), mk(bt('ここから別の1件'))),
+          ],
+          ['逆に、1件が2つの枠に分かれているときは、下の枠の行を押して「上の1件とつなげる」を押します。'],
+          [
+            '入れるフォルダは、枠の下の「フォルダ」で選びます。いらない1件は、その右の「削除」で消します。',
+            el('div', { class: 'three' }, bt('項目を足す'), mk(bt('フォルダ: なし')), bt('削除', 'del')),
+          ],
+          [
+            '赤い文字の注意が出ているものは、確かめてください。そのままでよければ、直さなくても構いません。',
+            el('p', { class: 'err' }, 'パスワードに全角文字か空白が入っています'),
+          ],
+          [
+            '終わったら、右下の「追加する」を押します。',
+            two(bt('元に戻す'), mk(bt('5件を追加する', 'main'))),
+          ],
         ],
         '取り込みを開く',
         () => goTab('imp'),
         [
-          '決まった書き方にそろえなくても、いろいろな書き方を読み取れます。読み取れる例は、すぐ下の「取り込める書き方」にあります。',
-          'いらない行は「使わない」を選びます。1件まるごといらないときは「削除」を押します。',
-          '途中でほかの画面に移っても、続きからできます。',
+          '間違えたときは、左下の「元に戻す」で1つずつ戻せます。',
+          '確かめたいものだけを見るときは、上の「まとめて直す」を開いて「確認が必要なものだけ表示」にチェックを付けます。',
+          '同じ書き方のメモがたくさんあるときは、1件を直してから「この並びをほかの○件にも使う」を押すと、まとめて直せます。',
         ],
       ),
       h(
@@ -9225,6 +9542,8 @@ function showHelp() {
         ],
         ...toList,
         [
+          '動かしたあとも、画面は元の場所のままです。下に出る「移動先を表示」を押すと、移した先が開きます。この案内は、10秒ほどたつか、下へ払うと消えます。',
+          '右上の「すべて選択」で、全部に印が付きます。1つでも選んでいるときは「選択を解除」に変わり、押すと全部外れます。',
           '左の四角を上下になぞると、なぞったところを続けて選べます。画面の端までなぞると、一覧が自動で動きます。',
           'なぞりすぎたら、指を離さずに戻ると、その分が外れます。',
           '選んだ行のどれかを長押しすると、選んだもの全部をまとめて運べます。フォルダに重ねると中へ入り、別の行に重ねると、その行も一緒に新しいフォルダになります。',
@@ -9296,8 +9615,8 @@ function showHelp() {
         '追加・変更・削除・移動を、なかったことにできます。',
         [
           [
-            '画面の下に出る「元に戻す」を押します。12秒ほど出ています。',
-            say('「Twitter」の削除', '元に戻す'),
+            '画面の下に出る「元に戻す」を押します。10秒ほど出ています。',
+            say('「Twitter」を削除しました', '元に戻す'),
           ],
           ['消えてしまったら、設定の「操作を元に戻す」のボタンを押します。', mk(bt('元に戻す'))],
         ],

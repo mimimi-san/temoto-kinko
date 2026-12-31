@@ -35,7 +35,8 @@ const textBox = props => {
 async function undoVault() {
   const last = undoStack[undoStack.length - 1];
   if (!last) return;
-  const now = Date.now(),
+  const before = { items: new Set(items), folders: folderMap },
+    now = Date.now(),
     current = new Map(items.map(x => [x.id, JSON.stringify(x)]));
   await commit(
     last.items.map(x => (current.get(x.id) === JSON.stringify(x) ? x : { ...x, up: now })),
@@ -57,6 +58,11 @@ async function undoVault() {
   markChanged();
   showList();
   toast('元に戻しました：' + last.label);
+  /* 戻ってきたものを示す */
+  markRows([
+    ...items.filter(x => !before.items.has(x)).map(x => 'i:' + x.id),
+    ...[...folderMap.keys()].filter(p => !before.folders.has(p)).map(p => 'f:' + p),
+  ]);
 }
 /* 中身を差し替える。前からあるものは動かさず、変わったところだけに触る */
 function replaceChanged(box, next) {
