@@ -424,7 +424,7 @@ function watchPresses() {
   });
 }
 /**
- * 下のタブと＋を押したときの、ちょんという軽い振動。
+ * 下のタブ・＋・横に払って出たボタンを押したときの、ちょんという軽い振動。
  * iPhoneのWebアプリには振動の命令がない。本物のスイッチ部品を指で押したときだけ振動するので、
  * 透明なスイッチのラベルをボタンの上に重ねておく。Androidは短く振動させる。
  */
@@ -438,6 +438,22 @@ function makeSwitch() {
   /* ラベルから渡される2つ目のクリックで、ボタンが2回押されたことにならないようにする */
   sw.addEventListener('click', e => e.stopPropagation());
   return sw;
+}
+/* 命令で振動させる。Androidだけで効く */
+function vibrate() {
+  if (!hapticsEnabled || isIOS) return;
+  try {
+    navigator.vibrate?.(8);
+  } catch {}
+}
+/* ボタンを、押すとちょんとなるようにする */
+function addTick(button) {
+  if (!isIOS || !hapticsEnabled) return;
+  const sw = makeSwitch();
+  sw.removeAttribute('tabindex');
+  /* 押して入力欄が開いたとき、スイッチが選ばれるとキーボードが閉じてしまうので、すぐ欄に返す */
+  sw.addEventListener('focus', e => e.relatedTarget?.focus({ preventScroll: true }));
+  button.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, sw));
 }
 /**
  * 指で動かしている間の、ちょん。
@@ -490,12 +506,7 @@ function dragHaptics(grip) {
     },
     tick() {
       if (!hapticsEnabled) return;
-      if (!sw) {
-        try {
-          navigator.vibrate?.(8);
-        } catch {}
-        return;
-      }
+      if (!sw) return vibrate();
       isOn = performance.now() - since < TRACK_WAIT_MS ? !sw.checked : !isOn;
       place();
     },
@@ -508,14 +519,10 @@ function dragHaptics(grip) {
 function setUpHaptics() {
   for (const b of [...$('tabs').querySelectorAll('button'), $('plus')]) {
     b.querySelector('.tick')?.remove();
-    if (!isIOS || !hapticsEnabled) continue;
-    b.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, makeSwitch()));
+    addTick(b);
   }
 }
 for (const n of ['tabs', 'plus'])
   $(n).addEventListener('click', e => {
-    if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button:not([aria-current])'))
-      try {
-        navigator.vibrate?.(8);
-      } catch {}
+    if (e.isTrusted && e.target.closest('button:not([aria-current])')) vibrate();
   });

@@ -260,6 +260,7 @@ p + .crumb {
   transform: translateX(calc(var(--far) * var(--out, 0)));
 }
 .sw button {
+  position: relative;
   flex: none;
   width: 62px;
   min-height: 0;

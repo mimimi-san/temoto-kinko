@@ -3,8 +3,8 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 59,
-  APP_DATE = '2026年12月31日',
+  APP_VERSION = 60,
+  APP_DATE = '2027年1月1日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
   isVolatile = false;

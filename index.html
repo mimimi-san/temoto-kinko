@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CGgt1HhBN1eb7WME6O1fq+DkLgpBIGdlu95+i11tllA='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gQ8eZRhGZ392r+COAyNHy6T2SyO2POXHTJR+XtvGs70='; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4bd1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てもと金庫">
@@ -1350,6 +1350,7 @@ p + .crumb {
   transform: translateX(calc(var(--far) * var(--out, 0)));
 }
 .sw button {
+  position: relative;
   flex: none;
   width: 62px;
   min-height: 0;
@@ -2547,8 +2548,8 @@ const $ = i => document.getElementById(i),
   textEncoder = new TextEncoder(),
   textDecoder = new TextDecoder(),
   KDF_ITERATIONS = 600000,
-  APP_VERSION = 59,
-  APP_DATE = '2026年12月31日',
+  APP_VERSION = 60,
+  APP_DATE = '2027年1月1日',
   STORAGE_KEY = 'temoto-kinko';
 let memoryStore = {},
   isVolatile = false;
@@ -5066,7 +5067,7 @@ function watchPresses() {
   });
 }
 /**
- * 下のタブと＋を押したときの、ちょんという軽い振動。
+ * 下のタブ・＋・横に払って出たボタンを押したときの、ちょんという軽い振動。
  * iPhoneのWebアプリには振動の命令がない。本物のスイッチ部品を指で押したときだけ振動するので、
  * 透明なスイッチのラベルをボタンの上に重ねておく。Androidは短く振動させる。
  */
@@ -5080,6 +5081,22 @@ function makeSwitch() {
   /* ラベルから渡される2つ目のクリックで、ボタンが2回押されたことにならないようにする */
   sw.addEventListener('click', e => e.stopPropagation());
   return sw;
+}
+/* 命令で振動させる。Androidだけで効く */
+function vibrate() {
+  if (!hapticsEnabled || isIOS) return;
+  try {
+    navigator.vibrate?.(8);
+  } catch {}
+}
+/* ボタンを、押すとちょんとなるようにする */
+function addTick(button) {
+  if (!isIOS || !hapticsEnabled) return;
+  const sw = makeSwitch();
+  sw.removeAttribute('tabindex');
+  /* 押して入力欄が開いたとき、スイッチが選ばれるとキーボードが閉じてしまうので、すぐ欄に返す */
+  sw.addEventListener('focus', e => e.relatedTarget?.focus({ preventScroll: true }));
+  button.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, sw));
 }
 /**
  * 指で動かしている間の、ちょん。
@@ -5132,12 +5149,7 @@ function dragHaptics(grip) {
     },
     tick() {
       if (!hapticsEnabled) return;
-      if (!sw) {
-        try {
-          navigator.vibrate?.(8);
-        } catch {}
-        return;
-      }
+      if (!sw) return vibrate();
       isOn = performance.now() - since < TRACK_WAIT_MS ? !sw.checked : !isOn;
       place();
     },
@@ -5150,16 +5162,12 @@ function dragHaptics(grip) {
 function setUpHaptics() {
   for (const b of [...$('tabs').querySelectorAll('button'), $('plus')]) {
     b.querySelector('.tick')?.remove();
-    if (!isIOS || !hapticsEnabled) continue;
-    b.append(el('label', { class: 'tick', 'aria-hidden': 'true' }, makeSwitch()));
+    addTick(b);
   }
 }
 for (const n of ['tabs', 'plus'])
   $(n).addEventListener('click', e => {
-    if (e.isTrusted && hapticsEnabled && !isIOS && e.target.closest('button:not([aria-current])'))
-      try {
-        navigator.vibrate?.(8);
-      } catch {}
+    if (e.isTrusted && e.target.closest('button:not([aria-current])')) vibrate();
   });
 
 /* ===== 08-common.js ===== */
@@ -6717,13 +6725,24 @@ function placeSwipe(li, x, width) {
   li.style.setProperty('--out', out);
   li.style.setProperty('--show', Math.min(1, out * 3));
 }
-const swipeButton = ({ id, label, icon, cls, go }) =>
-  el(
+function swipeButton({ id, label, icon, cls, go }) {
+  const button = el(
     'button',
-    { type: 'button', ...(id ? { id } : {}), class: cls || '', onclick: go },
+    {
+      type: 'button',
+      ...(id ? { id } : {}),
+      class: cls || '',
+      onclick: () => {
+        vibrate();
+        go();
+      },
+    },
     lineIcon(icon, 22),
     label,
   );
+  addTick(button);
+  return button;
+}
 const swipeWidth = actions => actions.length * SWIPE_BUTTON + 8;
 /* 行の外側に付けておくボタンの並び。行と一緒に滑り込む。side は 'l' か 'r' */
 const swipeButtons = (side, actions) => {
@@ -6762,7 +6781,8 @@ function closeSwipe(quick) {
     me.li.querySelector('.sw')?.remove();
   };
   me.li.classList.remove('free');
-  quick || !canAnimate() ? end() : setTimeout(end, 260);
+  /* 押したボタンをその場でなくすと、iPhoneの振動も消えるので、少しだけ待つ */
+  quick ? end() : setTimeout(end, canAnimate() ? 260 : 0);
 }
 function enableSwipe(list) {
   let finger = null;
@@ -6833,6 +6853,12 @@ function enableSwipe(list) {
       const raw = f.side * Math.max(0, f.side * moved),
         max = swipeWidth(openSwipe.actions[f.side < 0 ? 'r' : 'l']),
         over = Math.abs(raw) - max;
+      /* ボタンが見えてきた所で1回。iPhoneには、払っている途中で鳴らす安全な方法がない
+         （行の全部に見えないスイッチを重ねることになり、押す・送る・長押しの邪魔になる） */
+      if (!f.ticked && !f.base && Math.abs(raw) > 24) {
+        f.ticked = true;
+        vibrate();
+      }
       setX(openSwipe, over > 0 ? Math.sign(raw) * (max + over * 0.22) : raw);
       f.track.push([performance.now(), t.clientX]);
       if (f.track.length > 5) f.track.shift();
@@ -11712,7 +11738,7 @@ const hapticSection = () =>
       },
     ),
     mutedText(
-      '下のタブを押したときと、並べ替えたときに、ちょんと軽く振動します。振動しないスマホもあります。',
+      '下のタブや、行を横に払って出たボタンを押したときと、並べ替えたときに、ちょんと軽く振動します。振動しないスマホもあります。',
     ),
   );
 function lockSection() {

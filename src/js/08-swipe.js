@@ -24,13 +24,24 @@ function placeSwipe(li, x, width) {
   li.style.setProperty('--out', out);
   li.style.setProperty('--show', Math.min(1, out * 3));
 }
-const swipeButton = ({ id, label, icon, cls, go }) =>
-  el(
+function swipeButton({ id, label, icon, cls, go }) {
+  const button = el(
     'button',
-    { type: 'button', ...(id ? { id } : {}), class: cls || '', onclick: go },
+    {
+      type: 'button',
+      ...(id ? { id } : {}),
+      class: cls || '',
+      onclick: () => {
+        vibrate();
+        go();
+      },
+    },
     lineIcon(icon, 22),
     label,
   );
+  addTick(button);
+  return button;
+}
 const swipeWidth = actions => actions.length * SWIPE_BUTTON + 8;
 /* 行の外側に付けておくボタンの並び。行と一緒に滑り込む。side は 'l' か 'r' */
 const swipeButtons = (side, actions) => {
@@ -69,7 +80,8 @@ function closeSwipe(quick) {
     me.li.querySelector('.sw')?.remove();
   };
   me.li.classList.remove('free');
-  quick || !canAnimate() ? end() : setTimeout(end, 260);
+  /* 押したボタンをその場でなくすと、iPhoneの振動も消えるので、少しだけ待つ */
+  quick ? end() : setTimeout(end, canAnimate() ? 260 : 0);
 }
 function enableSwipe(list) {
   let finger = null;
@@ -140,6 +152,12 @@ function enableSwipe(list) {
       const raw = f.side * Math.max(0, f.side * moved),
         max = swipeWidth(openSwipe.actions[f.side < 0 ? 'r' : 'l']),
         over = Math.abs(raw) - max;
+      /* ボタンが見えてきた所で1回。iPhoneには、払っている途中で鳴らす安全な方法がない
+         （行の全部に見えないスイッチを重ねることになり、押す・送る・長押しの邪魔になる） */
+      if (!f.ticked && !f.base && Math.abs(raw) > 24) {
+        f.ticked = true;
+        vibrate();
+      }
       setX(openSwipe, over > 0 ? Math.sign(raw) * (max + over * 0.22) : raw);
       f.track.push([performance.now(), t.clientX]);
       if (f.track.length > 5) f.track.shift();
